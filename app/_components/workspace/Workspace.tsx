@@ -30,15 +30,15 @@ import ToolRail, { type CanvasTool } from "./ToolRail";
 import type { InkTools } from "@/app/_lib/ink/useInkTools";
 import type { EraserTool } from "@/app/_lib/ink/useEraserTool";
 import type { DrawnInk, InkInHand } from "../canvas/ExamCanvas";
+import { stampCursor } from "@/app/_lib/sheet/stampCursor";
 import ZoomBar from "./ZoomBar";
-import StampCursor from "./StampCursor";
 import ShapeTextEditor from "./ShapeTextEditor";
 import TableDrawBar from "./TableDrawBar";
 import TableDrawDock from "./TableDrawDock";
 import TableDrawLayer, { isDrawable, tableGeo, type TableDrawMode } from "./TableDrawLayer";
 import { setTableSel, useTableSel } from "../table/tableSelStore";
 import { clampSel, rangeSel, selRange } from "../table/tableSel";
-import { colsOf, rowsOf, wholeMerges } from "@/app/_lib/table";
+import { colsOf, rowsOf, setStyle, wholeMerges } from "@/app/_lib/table";
 import { cellRange, cellsOf, mergeRange, rangeIn, splitRange } from "@/app/_lib/table/draw";
 
 export interface Editing {
@@ -92,9 +92,8 @@ interface Props {
   onDrawTable: (box: DrawnBox) => void; // a box drawn on the paper with the table tools' pen: a new table of one cell
   tableMode: TableDrawMode;
   onTableMode: (mode: TableDrawMode) => void;
-  onOpenTableStudio: (id: string) => void; // the floating bar of the tables: this table in the Table Studio
   onStamp: (at: DropPoint) => void;
-  stamp: ToolAction | null; // the sticker the Stamp tool puts down (shown next to the pointer) // a click with the Stamp tool: the sticker of the correction sheet in hand goes there
+  stamp: ToolAction | null; // the sticker the Stamp tool puts down (the mouse takes its shape) // a click with the Stamp tool: the sticker of the correction sheet in hand goes there
   onSheet: (patch: Partial<SheetConfig>, key?: string) => void; // the frame of the correction sheet dragged on the page
   drawShape?: "box" | "line"; // the Shapes tool is in hand: what it draws
   shapeToDraw: string | null; // (the shape of the Shapes tool)
@@ -123,6 +122,10 @@ export default function Workspace(props: Props) {
   const erasing = props.tool === "eraser";
   const { mode: eraserMode, size: eraserSize } = props.eraser;
   const eraserInHand = useMemo(() => (erasing ? { mode: eraserMode, size: eraserSize } : null), [erasing, eraserMode, eraserSize]);
+  // The sticker in hand: the mouse takes its shape over the pages
+  const stampInHand = props.tool === "stamp" ? props.stamp : null;
+  const padMarks = !!doc.sheet?.pad;
+  const mouseSticker = useMemo(() => (stampInHand ? stampCursor(stampInHand, padMarks) : undefined), [stampInHand, padMarks]);
   const { pages } = doc;
   const scrollRef = useRef<HTMLDivElement>(null);
   const stackRef = useRef<HTMLDivElement>(null);
@@ -328,6 +331,44 @@ export default function Workspace(props: Props) {
   const pickTableTool = (m: TableDrawMode) => {
     props.onTableMode(m);
   };
+  // Closing the tools: the bar goes down first, then the tool bar comes back (it springs up only after they have been used, not when the app opens)
+  const [barLeaving, setBarLeaving] = useState(false);
+  const closeTableTools = () => {
+    if (barLeaving) return;
+    setBarLeaving(true);
+    setTimeout(() => {
+      setBarLeaving(false);
+      props.onToolChange("select");
+    }, 140);
+  };
+  const [toolsUsed, setToolsUsed] = useState(false);
+  if (tableTools && !toolsUsed) setToolsUsed(true);
+  // Selecting a table takes the Free table tool in hand (before the paint: the bar under the table is never seen), and when the tools came
+  // that way they go when no table is selected any more. Only when the selection changes: Close puts them down and the table stays selected.
+  const selectedTable = isDrawable(selected, doc.blocks) && !props.groupIds.length ? selected.id : null;
+  const toolsCameWithTable = useRef(false);
+  useLayoutEffect(() => {
+    if (props.tool !== "table") toolsCameWithTable.current = false;
+  }, [props.tool]);
+  useLayoutEffect(() => {
+    if (selectedTable) {
+      if (props.tool !== "select" || editing) return;
+      toolsCameWithTable.current = true;
+      props.onToolChange("table");
+    } else if (toolsCameWithTable.current) closeTableTools();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTable]);
+  // The bucket: it comes in hand, and what is selected takes its color at once
+  const [cellFill, setCellFill] = useState<string | undefined>("#ffff00");
+  // Its colors, open or not: kept here, so they stay open when a color chosen under a table brings the bar to the bottom of the worksheet
+  const [fillOpen, setFillOpen] = useState(false);
+  if (fillOpen && (editing || !(drawn || tableTools))) setFillOpen(false);
+  const bucket = (color: string | undefined) => {
+    setCellFill(color);
+    const patch = drawn && picked ? setStyle(drawn, picked, { fill: color }) : null;
+    if (drawn && patch) props.onPatch(drawn.id, patch as BlockPatch, tableActionKey("fill"));
+    pickTableTool("fill");
+  };
   const mergePicked = () => {
     if (!drawn || !geo || !picked) return;
     const out = mergeRange(drawn, geo.frame, picked);
@@ -345,7 +386,7 @@ export default function Workspace(props: Props) {
   };
   const tableBar = (drawn || tableTools) && (
     <TableDrawBar
-      key={drawn?.id ?? "new"}
+      key={tableTools ? "tools" : drawn?.id ?? "new"}
       mode={tableTools ? tableMode : null}
       onMode={pickTableTool}
       hasTable={!!drawn}
@@ -354,8 +395,12 @@ export default function Workspace(props: Props) {
       onMerge={mergePicked}
       onSplit={splitPicked}
       canSplit={(cols, rows) => !!(drawn && geo && picked && splitRange(drawn, geo.frame, picked, cols, rows))}
-      onOpenStudio={() => { if (drawn) { props.onToolChange("select"); props.onOpenTableStudio(drawn.id); } }}
-      onDone={() => props.onToolChange("select")}
+      fill={cellFill}
+      onBucket={() => bucket(cellFill)}
+      onFill={bucket}
+      fillOpen={fillOpen}
+      onFillOpen={setFillOpen}
+      onClose={closeTableTools}
       message={barNote}
     />
   );
@@ -378,6 +423,7 @@ export default function Workspace(props: Props) {
           dir="ltr"
           onScroll={handleScroll}
           className="workspace-dots absolute inset-0 overflow-auto"
+          style={{ cursor: mouseSticker }}
           // Clicking the grey area clears the selection.
           onMouseDown={(e) => e.target === e.currentTarget && props.onSelect(null)}
         >
@@ -414,7 +460,7 @@ export default function Workspace(props: Props) {
                     onDelete={doc.pages.length > 1 ? () => setAskDelete(page.id) : undefined}
                   />
                 ))}
-                <div className={`absolute inset-0 ${props.tool === "textbox" || props.tool === "shape" || props.tool === "stamp" ? "cursor-crosshair" : ""}`}>
+                <div className={`absolute inset-0 ${props.tool === "textbox" || props.tool === "shape" ? "cursor-crosshair" : ""}`}>
                   <ExamCanvas
                     doc={doc}
                     heights={heights}
@@ -470,14 +516,15 @@ export default function Workspace(props: Props) {
                     zoom={zoom}
                     width={canvasSize.width}
                     height={height}
-                    mode={tableTools ? tableMode : null}
+                    mode={tableTools && tableMode !== "select" ? tableMode : null}
+                    fill={cellFill}
                     selectedId={selectedId}
                     onSelect={props.onSelect}
                     onPatch={(id, patch, key) => props.onPatch(id, patch, key)}
                     onCreate={props.onDrawTable}
-                    onExit={() => props.onToolChange("select")}
+                    onExit={closeTableTools}
                     onEditCell={(id, r, c) => {
-                      props.onToolChange("select");
+                      props.onTableMode("select");
                       props.onEditStart(id, { kind: "cell", r, c });
                     }}
                     onMessage={setBarNote}
@@ -613,14 +660,11 @@ export default function Workspace(props: Props) {
           </div>
         </div>
 
-        {tableBar && !editing && (
+        {tableBar && !editing && !tableTools && (
           <TableDrawDock scroll={scrollRef} stack={stackRef} anchor={geo ? { left: geo.left * zoom, top: geo.top * zoom, bottom: (geo.top + geo.h) * zoom } : null}>
-            {tableBar}
+            <div key={drawn?.id} className="table-bar-pop">{tableBar}</div>
           </TableDrawDock>
         )}
-
-        {/* The sticker in hand rides along with the pointer */}
-        {props.tool === "stamp" && props.stamp && <StampCursor stamp={props.stamp} pad={!!doc.sheet?.pad} area={scrollRef} />}
 
         {/* Warning before a page goes */}
         {askDelete && (
@@ -663,30 +707,46 @@ export default function Workspace(props: Props) {
           />
         )}
 
-        {/* Select / Text tools, the math keyboard + zoom (bottom-right, away from the "Page 1 of 2" labels). Sits on the math keyboard
-            while it is docked at the bottom of the screen (FloatingKeyboard sets the variable). */}
+        {/* The bottom row of the worksheet: the floating tool bar in the middle (the table tools' bar in its place while they are in hand) and
+            the zoom on the right. The two sides share what is left, so the zoom, stretching under the mouse to show its slider, pushes the tool bar
+            to the left instead of going over it (its slider gets shorter when the worksheet is narrow). Sits on the math keyboard while it is docked
+            at the bottom of the screen (FloatingKeyboard sets the variable). "above": what the table bar opens goes up. */}
         <div
-          className="pointer-events-none absolute right-4 flex items-center gap-2"
+          data-side="above"
+          className="group/table-dock @container pointer-events-none absolute inset-x-0 z-30"
           style={{ bottom: `calc(var(${DOCKED_HEIGHT_VAR}, 0px) + 1rem)` }}
           dir="ltr"
         >
-          <ToolRail
-            tool={props.tool}
-            onChange={props.onToolChange}
-            shape={props.shapeToDraw}
-            onPickShape={props.onPickShape}
-            ink={props.ink}
-            eraser={props.eraser}
-            keyboardOpen={props.mathKeyboard} onToggleKeyboard={props.onToggleMathKeyboard} />
-          <ZoomBar
-            zoom={zoom}
-            fitMode={fitMode}
-            showGuides={showGuides}
-            onZoom={(z) => zoomTo(z)}
-            onFitPage={() => fitTo()}
-            onFitWidth={() => fitTo(true)}
-            onToggleGuides={() => setShowGuides(!showGuides)}
-          />
+          <div className="flex items-end gap-2 px-4">
+            <span aria-hidden className="min-w-0 flex-1" />
+            {tableTools ? (
+              <div className={`table-bar-pop min-w-0 ${barLeaving ? "table-bar-leave" : ""}`}>{tableBar}</div>
+            ) : (
+              <div className={`min-w-0 ${toolsUsed ? "tool-rail-back" : ""}`}>
+                <ToolRail
+                  tool={props.tool}
+                  onChange={props.onToolChange}
+                  shape={props.shapeToDraw}
+                  onPickShape={props.onPickShape}
+                  ink={props.ink}
+                  eraser={props.eraser}
+                  keyboardOpen={props.mathKeyboard} onToggleKeyboard={props.onToggleMathKeyboard} />
+              </div>
+            )}
+            <div className="flex min-w-max flex-1 justify-end">
+              <ZoomBar
+                zoom={zoom}
+                fitMode={fitMode}
+                showGuides={showGuides}
+                onZoom={(z) => zoomTo(z)}
+                onFitPage={() => fitTo()}
+                onFitWidth={() => fitTo(true)}
+                onToggleGuides={() => setShowGuides(!showGuides)}
+                // (the folded zoom, the row's padding and gaps: 166px; + the tool bar as wide as it is now, or it would wrap)
+                reserved={166 + (tableTools ? 314 : props.tool === "draw" ? 308 : 240)}
+              />
+            </div>
+          </div>
         </div>
       </div>
     </div>

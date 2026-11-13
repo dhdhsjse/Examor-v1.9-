@@ -35,12 +35,13 @@ import { drawInlineMath, inlineMathUrl, type InlineMath } from "@/app/_lib/inlin
 import { isRich, parseRich, plainText } from "@/app/_lib/richText";
 import { docParagraphs, richFromDoc, textboxDoc } from "@/app/_lib/textboxDoc";
 import type { StyleMark } from "@/app/_lib/textboxEditor";
-import { BUILTIN_ASSETS, svgUrl, type Asset, type AssetKind } from "@/app/_lib/library";
+import { BUILTIN_ASSETS, svgUrl, withDrawing, type Asset, type AssetKind } from "@/app/_lib/library";
 import { grayImages, imagesToPdf, stagePageImages, stagePageSvgs } from "@/app/_lib/pdf";
 import { pdfSheets, printSheets } from "@/app/_lib/print";
 import { sheetsOf, type PrintLayout } from "@/app/_lib/printLayout";
 import { examVersion, type VersionPlan } from "@/app/_lib/examVersions";
-import { dataUrlBytes, examToDocx, isPictureBlock, type Picture, type WordCopy } from "@/app/_lib/wordExport";
+// (Word export is loaded when used: the docx library is large)
+import type { Picture, WordCopy } from "@/app/_lib/wordExport";
 import { pageBoxes } from "@/app/_lib/pageStack";
 import { addMissing, addRowTotals, adoptMarks, linkReport, packRows, refitAnswers, restyleFull, refreshStale, removeOrphans, resetMarks } from "@/app/_lib/sheet/links";
 import { sheetScores } from "@/app/_lib/sheet/marks";
@@ -68,7 +69,7 @@ import { frameOf } from "@/app/_lib/sheet/frame";
 import type { TableDrawMode } from "./workspace/TableDrawLayer";
 import { setTableSel, tableSelOf } from "./table/tableSelStore";
 import { cellSel, selRange } from "./table/tableSel";
-import { clearRange, isFixedTable, wholeMerges } from "@/app/_lib/table";
+import { clearRange, colsOf, insertLines, isFixedTable, keyOf, wholeMerges } from "@/app/_lib/table";
 import { inkToShape } from "@/app/_lib/ink/engine";
 import { useInkTools } from "@/app/_lib/ink/useInkTools";
 import { useEraserTool } from "@/app/_lib/ink/useEraserTool";
@@ -166,7 +167,7 @@ export default function Editor({ start }: { start: Start }) {
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const eqTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [tool, setTool] = useState<CanvasTool>("select");
-  const [tableMode, setTableMode] = useState<TableDrawMode>("draw");
+  const [tableMode, setTableMode] = useState<TableDrawMode>("select");
   const [stamp, setStamp] = useState<ToolAction | null>(null); // (the sticker of the correction sheet the Stamp tool puts on the page)
   const [shapeToDraw, setShapeToDraw] = useState<string | null>(null); // (Insert → Shapes: what the Shapes tool draws)
   const ink = useInkTools(); // the Draw tool: its brush, pencil and highlighter and how each draws (kept between sessions)
@@ -365,7 +366,7 @@ export default function Editor({ start }: { start: Start }) {
   const setCanvasTool = (next: CanvasTool) => {
     if (next === "table") {
       setEditing(null);
-      setTableMode("draw");
+      setTableMode("select");
     }
     setTool(next);
     if (next === "textbox" && tool !== "textbox") notify(tr("Drag on the page to draw a text box — Esc to cancel"));
@@ -460,10 +461,15 @@ export default function Editor({ start }: { start: Start }) {
       case "asset": {
         const asset = [...userAssets, ...BUILTIN_ASSETS].find((a) => a.id === action.assetId);
         if (!asset) return;
-        const { type, preset } = assetToBlock(asset, doc.meta.lang);
-        exam.addBlock(type, preset, at);
-        setTab("properties");
-        setActiveInspectorId(inspectorFor({ type } as Block));
+        const add = (a: Asset) => {
+          const { type, preset } = assetToBlock(a, doc.meta.lang);
+          exam.addBlock(type, preset, at);
+          setTab("properties");
+          setActiveInspectorId(inspectorFor({ type } as Block));
+        };
+        // (a picture of the pack is read from its file first)
+        if (asset.file) void withDrawing(asset).then(add, () => notify(tr("Could not load the picture “{name}”", { name: asset.name })));
+        else add(asset);
         break;
       }
       case "importImage":
@@ -597,6 +603,19 @@ export default function Editor({ start }: { start: Start }) {
     const block = editing && doc.blocks.find((b) => b.id === editing.id);
     if (!editing || !block) return;
     const f = editing.field;
+    // A poem (Poetry verse): Enter goes to the other hemistich; Enter in the last one starts a new verse (a row like this one).
+    if (block.type === "table" && block.verse && f.kind === "cell") {
+      if (f.c < colsOf(block) - 1) return setEditing({ id: block.id, field: { kind: "cell", r: f.r, c: f.c + 1 } });
+      const patch = insertLines(block, "row", f.r + 1);
+      if (!patch) return editDone(block.id);
+      const cellStyles = { ...patch.cellStyles };
+      for (let c = 0; c < colsOf(block); c++) {
+        const s = block.cellStyles?.[keyOf(f.r, c)];
+        if (s) cellStyles[keyOf(f.r + 1, c)] = { ...s };
+      }
+      exam.updateBlock(block.id, { ...patch, cellStyles });
+      return setEditing({ id: block.id, field: { kind: "cell", r: f.r + 1, c: 0 } });
+    }
     if (!("i" in f) || !plainText(fieldValue(block, f)).trim()) return editDone(block.id);
     const i = f.i + 1;
     const insert = <T,>(list: T[], item: T) => [...list.slice(0, i), item, ...list.slice(i)];
@@ -866,6 +885,7 @@ export default function Editor({ start }: { start: Start }) {
     if (busy) return;
     setBusy(true);
     try {
+      const { dataUrlBytes, examToDocx, isPictureBlock } = await import("@/app/_lib/wordExport");
       const modes: ViewMode[] = which === "both" ? ["exam", "key"] : [which];
       const exam = viewOf(fullDoc, "exam");
       const docs = plan.count <= 1 ? [exam] : Array.from({ length: plan.count }, (_, i) => examVersion(exam, i, plan));
@@ -1064,7 +1084,9 @@ export default function Editor({ start }: { start: Start }) {
       } else if (!mod && key === "b") {
         setCanvasTool("textbox");
       } else if (!mod && key === "v") {
-        setTool("select");
+        // (with the table tools in hand: their Select, the bar of the tables stays)
+        if (tool === "table") setTableMode("select");
+        else setTool("select");
       } else if (!mod && !e.altKey && key === "p") {
         // P: the Draw tool (again: the next of its brush, pencil and highlighter)
         if (tool === "draw") ink.cycle();
@@ -1211,7 +1233,7 @@ export default function Editor({ start }: { start: Start }) {
     setStamp: (action) => {
       setStamp(action);
       setTool(action ? "stamp" : "select");
-      // (said once: the green sticker and the cross cursor tell the rest)
+      // (said once: the mouse in the shape of the sticker tells the rest)
       if (action && !stampHinted) {
         stampHinted = true;
         notify(tr("Click on the page to put the sticker — Esc to stop"));
@@ -1348,7 +1370,6 @@ export default function Editor({ start }: { start: Start }) {
               onDrawTable={drawTable}
               tableMode={tableMode}
               onTableMode={(next) => { setEditing(null); setTableMode(next); setTool("table"); }}
-              onOpenTableStudio={(id) => setTableStudio({ open: true, blockId: id, shape: undefined })}
               ink={ink}
               onInk={drawInk}
               eraser={eraser}

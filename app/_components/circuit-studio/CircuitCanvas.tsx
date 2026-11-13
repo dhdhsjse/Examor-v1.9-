@@ -7,7 +7,7 @@ import { GRID, routeNext, sectionAt, snapTarget, subPath, type P, type Section }
 import { JUNCTION_RADIUS, WIRE_STROKE, buildCircuitScene } from "@/app/_lib/circuit/scene";
 import { SYMBOL_STROKE, drawComponent, type SymbolShape } from "@/app/_lib/circuit/symbols";
 import { INK } from "@/app/_lib/circuit/svg";
-import { newComponent } from "@/app/_lib/circuit/ops";
+import { newComponentOnWire } from "@/app/_lib/circuit/ops";
 import TableDrawingLayer from "@/app/_components/table-studio/TableDrawingLayer";
 import type { EraserTool } from "@/app/_lib/ink/useEraserTool";
 import type { InkTools } from "@/app/_lib/ink/useInkTools";
@@ -99,7 +99,7 @@ export default function CircuitCanvas({ studio, ink, eraser }: { studio: Circuit
 
   const placing = isPlaceTool(tool) ? tool : null;
   const target = pointer && tool === "wire" ? snapTarget(config, pointer) : null;
-  const ghost = pointer && placing ? drawComponent(newComponent(config, placing, pointer.x, pointer.y, pendingRotation, "ghost")) : null;
+  const ghost = pointer && placing ? drawComponent(newComponentOnWire(config, placing, pointer.x, pointer.y, pendingRotation, "ghost")) : null;
   const preview = draft && target ? routeNext(draft.points, draft.startDir, target.point, shift) : null;
 
   const onBackgroundClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
@@ -121,7 +121,7 @@ export default function CircuitCanvas({ studio, ink, eraser }: { studio: Circuit
   };
 
   return (
-    <div ref={box} dir="ltr" data-testid="circuit-canvas" className="relative grid min-h-0 flex-1 place-items-center overflow-auto bg-subtle/60 p-4">
+    <div ref={box} dir="ltr" data-testid="circuit-canvas" className="studio-desk relative grid min-h-0 flex-1 place-items-center overflow-auto bg-subtle/60 p-4">
       <div className="relative shadow-sm" style={{ width: config.width * scale, height: config.height * scale, cursor: placing || tool === "wire" ? "crosshair" : undefined }} aria-label={t("Circuit drawing area")} role="img">
         <Stage
           width={config.width * scale}

@@ -17,6 +17,7 @@ import {
 } from "@/app/_lib/ink/engine";
 import type { InkTools } from "@/app/_lib/ink/useInkTools";
 import { useT } from "@/app/_lib/uiLang";
+import ColorPopover from "@/app/_components/inspector/ColorPopover";
 import InkToolArt from "./InkToolArt";
 
 // The order in the tray: the pencil is the Draw button itself; the brush slides out on its left, the highlighter on its right.
@@ -28,7 +29,7 @@ const SPRING = "cubic-bezier(0.22, 1.2, 0.36, 1)"; // (a little past the end, th
 // The Draw button of the floating tool bar: a pencil standing in it. Clicked, the tool bar stretches and the brush and the
 // highlighter come out on each side of it; the one in hand stands up higher. Over the bar, a bubble says how it draws: its color,
 // its size and how much the hand is steadied (with a picture of the stroke). Clicking the tool in hand hides / shows the bubble.
-export default function DrawTools({ open, ink, onOpen }: { open: boolean; ink: InkTools; onOpen: () => void }) {
+export default function DrawTools({ open, ink, onOpen, onDark }: { open: boolean; ink: InkTools; onOpen: () => void; /** In a dark bar (the table tools' bar): the tool in hand and the one under the mouse are lit, not shaded */ onDark?: boolean }) {
   const t = useT();
   const [bubble, setBubble] = useState(true);
   const slots = useRef<Partial<Record<InkTool, HTMLButtonElement | null>>>({});
@@ -119,7 +120,7 @@ export default function DrawTools({ open, ink, onOpen }: { open: boolean; ink: I
                 title={label}
                 tabIndex={shown ? 0 : -1}
                 data-testid={`ink-${tool}`}
-                className={`group absolute inset-y-0 ${tool === "brush" ? "right-0" : "left-0"} w-[34px] rounded-[6px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent ${inHand ? "bg-black/[0.07]" : "hover:bg-black/[0.04]"}`}
+                className={`group absolute inset-y-0 ${tool === "brush" ? "right-0" : "left-0"} w-[34px] rounded-[6px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent ${onDark ? (inHand ? "bg-[#ffffff2e]" : "hover:bg-[#ffffff1f]") : inHand ? "bg-black/[0.07]" : "hover:bg-black/[0.04]"}`}
               >
                 <span
                   className="absolute start-1/2 top-0 block"
@@ -139,7 +140,7 @@ export default function DrawTools({ open, ink, onOpen }: { open: boolean; ink: I
         })}
       </div>
 
-      {/* the bubble over the bar (bottom-right of the screen: it is held by the bar's right end, its notch points at the tool) */}
+      {/* the bubble over the bar (held by the bar's start, its notch points at the tool) */}
       <div
         ref={panel}
         role="group"
@@ -285,20 +286,15 @@ function InkPanel({ tool, settings, onChange }: { tool: InkTool; settings: InkSe
                 style={{ background: c }}
               />
             ))}
-            <label
-              title={t("Custom color")}
-              className="relative grid size-6 cursor-pointer place-items-center rounded-full border border-line bg-white text-muted hover:bg-hover hover:text-ink"
+            <ColorPopover
+              value={/^#[0-9a-f]{6}$/i.test(settings.color) ? settings.color : "#000000"}
+              onChange={(color) => onChange({ color })}
+              label={t("Custom color")}
+              tabIndex={palette ? 0 : -1}
+              className="relative grid size-6 cursor-pointer place-items-center rounded-full border border-line bg-white text-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Plus size={12} aria-hidden />
-              <input
-                type="color"
-                tabIndex={palette ? 0 : -1}
-                value={/^#[0-9a-f]{6}$/i.test(settings.color) ? settings.color : "#000000"}
-                onChange={(e) => onChange({ color: e.target.value })}
-                aria-label={t("Custom color")}
-                className="absolute inset-0 cursor-pointer opacity-0"
-              />
-            </label>
+            </ColorPopover>
           </div>
         </div>
       </div>

@@ -91,7 +91,7 @@ function Content({ block: real, number, meta, mode, interactive, selected, total
     case "textbox":
       return <TextboxView b={block} meta={meta} interactive={interactive} frameOnly={typing} />;
     case "table":
-      return <TableView b={block} meta={meta} hideCell={typingCell} />;
+      return <TableView b={block} meta={meta} hideCell={typingCell} ghost={interactive} />;
     case "equation":
       // An empty equation is only a hint on screen: it is not printed.
       return interactive || block.latex.trim() ? <EquationView b={block} /> : null;
@@ -142,7 +142,8 @@ export default function BlockNode(props: Props) {
   // The click picked another block (Alt+click on blocks over each other): this one neither moves nor types.
   const passedOn = useRef(false);
   const width = block.layout.width;
-  const media = block.type === "image" || block.type === "equation" || block.type === "shape" || block.type === "divider" || block.type === "mark" || block.type === "rule";
+  // (a page header draws its own room, cut to the page border: a white box under it could hide the border's corners)
+  const media = block.type === "image" || block.type === "equation" || block.type === "shape" || block.type === "divider" || block.type === "mark" || block.type === "rule" || (block.type === "header" && !!block.inset);
   const moveCursor = textTool ? "text" : "move";
   const groupRef = useRef<Konva.Group>(null);
 
@@ -230,7 +231,7 @@ export default function BlockNode(props: Props) {
       onMouseLeave={(e) => {
         if (props.erasable) return;
         setHover(false);
-        setCursor(e, "default");
+        setCursor(e, ""); // (back to what the workspace shows: the arrow, or the sticker in hand)
       }}
     >
       {/* Background: also the area you can click and drag. Never opaque: the blocks may lie on top of each other (the paper is white) */}

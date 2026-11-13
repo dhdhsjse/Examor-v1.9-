@@ -245,8 +245,65 @@ body[data-painter="on"] * {
 .keyboard-rise {
   animation: keyboard-rise 160ms ease-out;
 }
+/* The table tools' bar: one dark brown, the same in both looks, so it is never taken for the floating tool bar
+   (darker and warmer than that bar in both). The tool in use is written in it. */
+.table-tools-bar {
+  --table-bar: #3b1e12;
+  background: var(--table-bar);
+  border: 1px solid rgb(255 255 255 / 0.1);
+}
+/* (the page's floating tool bar is raised the same way) */
+.table-tools-bar,
+.floating-bar-shadow {
+  box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.4), 0 2px 5px rgb(0 0 0 / 0.18);
+}
+
+/* It pops up, growing from its bottom edge and going a little past its size before it settles, when it takes the place of the floating
+   tool bar or comes up next to a table, and fades on its way back. */
+@keyframes table-bar-pop {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+    scale: 0.82;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes table-bar-leave {
+  to {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes tool-rail-back {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+.table-bar-pop {
+  animation: table-bar-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  transform-origin: 50% 100%;
+}
+/* (140ms: closeTableTools in Workspace.tsx waits this long before the tool bar comes back) */
+.table-bar-pop.table-bar-leave {
+  animation: table-bar-leave 140ms ease-in forwards;
+}
+.tool-rail-back {
+  animation: tool-rail-back 180ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
 @media (prefers-reduced-motion: reduce) {
-  .keyboard-rise {
+  .keyboard-rise,
+  .table-bar-pop,
+  .table-bar-pop.table-bar-leave,
+  .tool-rail-back {
     animation: none;
   }
 }
@@ -442,6 +499,18 @@ a {
 }
 :root[data-theme="dark"] a {
   color: #a5b4fc;
+}
+
+/* The work areas of the Studios and the print preview: a light desk, as drawings and see-through pictures need (black lines vanish on navy).
+   Only the background: what floats over it (zoom, hints, tool bars) keeps the dark look, and text straight on it goes under `data-paper`. */
+:root[data-theme="dark"] .studio-desk {
+  background-color: #dfe3ec;
+}
+:root[data-theme="dark"] .studio-desk::-webkit-scrollbar-thumb {
+  background-color: rgb(60 70 100 / 0.35);
+}
+:root[data-theme="dark"] .studio-desk::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(60 70 100 / 0.55);
 }
 
 /* The desk and the paper on it */
