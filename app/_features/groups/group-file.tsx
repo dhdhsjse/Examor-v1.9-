@@ -1,6 +1,7 @@
 import { FileIcon } from "@/app/_components/icons";
 import type { Group } from "@/app/_features/core/types";
 import { fileHistoryAction } from "@/app/_features/actions/file-history";
+import { fileMyExamsAction } from "@/app/_features/actions/file-my-exams";
 import { fileNewAction } from "@/app/_features/actions/file-new";
 import { fileReconfigureAction } from "@/app/_features/actions/file-reconfigure";
 import { fileOpenAction } from "@/app/_features/actions/file-open";
@@ -30,6 +31,7 @@ export const fileGroup: Group = {
     </span>
   ),
   features: [
+    fileMyExamsAction,
     fileNewAction,
     fileReconfigureAction,
     fileOpenAction,

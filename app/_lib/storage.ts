@@ -1,5 +1,7 @@
 import type { Asset } from "./library";
 import { keepStorage, readJson, writeJson } from "./appStore";
+import { newId } from "./id";
+import { hasContent, keepExam, syncExam } from "./myExams";
 import type { ExamDoc } from "./types";
 
 // True when running inside the Tauri desktop window (not a normal browser).
@@ -124,10 +126,25 @@ export const loadUserAssets = async () => (await readMoved<Asset[]>(ASSETS, OLD_
 /** False when it could not be written. */
 export const saveUserAssets = (assets: Asset[]) => writeJson(ASSETS, assets).then(() => true, () => false);
 
+// The exam the app starts with, known to My exams. An exam from before My exams gets its id here: written back first, so that it is listed only once.
+async function startExam(doc: ExamDoc): Promise<ExamDoc> {
+  if (doc.examId) {
+    await syncExam(doc);
+    return doc;
+  }
+  const named = { ...doc, examId: newId() };
+  await saveAutosave(named);
+  if (hasContent(named)) await keepExam(named);
+  return named;
+}
+
 // What the app opens with: the exam being worked on (null: none yet) and the library. Never fails.
 export async function loadStart(): Promise<{ doc: ExamDoc | null; assets: Asset[] }> {
   keepStorage();
-  const [doc, assets] = await Promise.all([loadAutosave().catch(() => null), loadUserAssets().catch(() => [])]);
+  const exam = loadAutosave()
+    .then((doc) => doc && startExam(doc).catch(() => doc))
+    .catch(() => null);
+  const [doc, assets] = await Promise.all([exam, loadUserAssets().catch(() => [])]);
   return { doc, assets };
 }
 

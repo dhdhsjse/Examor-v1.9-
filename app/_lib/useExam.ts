@@ -33,6 +33,7 @@ import { createCorrection, dropCorrection, mergeView, partChanged, readCorrectio
 import { settleSheet } from "./sheet/settle";
 import { addTotals } from "./sheet/totals";
 import { createSaver, type Saver } from "./autosave";
+import { keepExam } from "./myExams";
 import { saveAutosave } from "./storage";
 import { moveSlotTo, removeBlock, settleTextboxes, stepSlot } from "./textboxSlots";
 import { buildDoc, type Template } from "./templates";
@@ -149,7 +150,7 @@ export function useExam(initial: ExamDoc, t?: T) {
   // Apply a change to the document shown (`whole`: to the whole file, e.g. a new exam). Edits with the same `key` within 1s become ONE undo step
   // (typing). `silent` changes never create an undo step (e.g. equation re-render). A change that changes nothing starts no step: the next one
   // with its key is a step of its own, not a part of the step before (an eraser that first touches nothing, then cuts a stroke).
-  const commit = useCallback((update: (d: ExamDoc) => ExamDoc, opts: { key?: string; silent?: boolean; whole?: boolean } = {}) => {
+  const commit = useCallback((update: (d: ExamDoc) => ExamDoc, opts: { key?: string; silent?: boolean; whole?: boolean; fresh?: boolean } = {}) => {
     const now = Date.now();
     const shown: Part = opts.whole ? "exam" : partRef.current;
     setHist((h) => {
@@ -163,6 +164,7 @@ export function useExam(initial: ExamDoc, t?: T) {
       if (changedFile === h.present) return h;
       // (a mark changed on the correction sheet sets the points of its question in the exam, in the same step: the sheet is the one followed)
       const merged = shown === "sheet" ? syncPoints(h.present, changedFile) : changedFile;
+      if (opts.fresh) return { past: [], present: merged, future: [], last: null }; // (another exam: undo stays in this one)
       const merge = opts.silent || (opts.key !== undefined && h.last?.key === opts.key && now - h.last.time < 1000);
       const last = opts.silent ? h.last : opts.key ? { key: opts.key, time: now } : null;
       if (merge) return { ...h, present: merged, last };
@@ -192,8 +194,18 @@ export function useExam(initial: ExamDoc, t?: T) {
   const savedDoc = useRef(full);
   const latest = useRef(full);
   const saver = useRef<Saver<ExamDoc> | null>(null);
+  // The exam as it was just put in (see `quiet` in replaceDoc): the autosave writes it, My exams does not count it as a change. An edit lets go of it.
+  const quietNext = useRef(false);
+  const quietDoc = useRef<ExamDoc | null>(null);
   useEffect(() => {
-    const s = createSaver<ExamDoc>(saveAutosave, (status, doc) => {
+    // (the autosave first: if the app stops between the two, the next start brings the entry up to date from it)
+    const write = async (doc: ExamDoc) => {
+      await saveAutosave(doc);
+      if (doc === quietDoc.current) return;
+      quietDoc.current = null;
+      await keepExam(doc);
+    };
+    const s = createSaver<ExamDoc>(write, (status, doc) => {
       if (status === "saved") savedDoc.current = doc;
       // (a newer change waiting keeps "Saving…")
       setSave({ status: status === "saved" && latest.current !== doc ? "saving" : status, at: Date.now() });
@@ -204,6 +216,10 @@ export function useExam(initial: ExamDoc, t?: T) {
   const debounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     latest.current = full;
+    if (quietNext.current) {
+      quietNext.current = false;
+      quietDoc.current = full;
+    }
     if (full === savedDoc.current) return; // nothing new to save
     const pending = setTimeout(() => setSave((s) => (s.status === "saving" ? s : { ...s, status: "saving" })), 0);
     debounce.current = setTimeout(() => saver.current?.request(full), 400);
@@ -667,11 +683,13 @@ export function useExam(initial: ExamDoc, t?: T) {
     setPart("exam");
   }, [commit, setPart]);
 
-  // Replace the exam (new template or opened file). Undo can bring the old one back.
+  // Replace the exam (new template or opened file). Undo can bring the old one back, except with `fresh` (another exam of My exams: undo stays in it).
+  // `quiet`: not a change for My exams (an exam opened from it, a new one nobody has touched yet).
   const replaceDoc = useCallback(
-    (incoming: ExamDoc) => {
+    (incoming: ExamDoc, opts: { quiet?: boolean; fresh?: boolean } = {}) => {
       const next = prepare(incoming);
-      commit(() => next, { whole: true });
+      quietNext.current = !!opts.quiet;
+      commit(() => next, { whole: true, fresh: opts.fresh });
       setPart("exam");
       setSelectedId(null);
       setActivePage(0);
@@ -691,7 +709,7 @@ export function useExam(initial: ExamDoc, t?: T) {
     [commit, setSelectedId],
   );
 
-  const newFromTemplate = useCallback((t: Template) => replaceDoc(buildDoc(t)), [replaceDoc]);
+  const newFromTemplate = useCallback((t: Template) => replaceDoc({ ...buildDoc(t), examId: newId() }, { quiet: true }), [replaceDoc]);
 
   return {
     doc,

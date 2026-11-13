@@ -26,9 +26,15 @@ const INDEX = "versions/index.json";
 const docFile = (id: string) => `versions/${id}.exam.json`;
 const MAX_AUTO = 40; // older automatic copies are removed
 
-export function versionInfo(doc: ExamDoc, v: Pick<VersionInfo, "id" | "time" | "kind" | "label">): VersionInfo {
+export type ExamSummary = Pick<VersionInfo, "title" | "questions" | "points" | "pages">;
+
+export function examSummary(doc: ExamDoc): ExamSummary {
   const q = doc.blocks.filter(isQuestion);
-  return { ...v, title: doc.meta.title, questions: q.length, points: q.reduce((s, x) => s + x.points, 0), pages: doc.pages.length };
+  return { title: doc.meta.title, questions: q.length, points: q.reduce((s, x) => s + x.points, 0), pages: doc.pages.length };
+}
+
+export function versionInfo(doc: ExamDoc, v: Pick<VersionInfo, "id" | "time" | "kind" | "label">): VersionInfo {
+  return { ...v, ...examSummary(doc) };
 }
 
 // The index, read once (with the copies kept where they were before, moved here the first time). Changes go one after the other.

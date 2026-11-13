@@ -105,6 +105,12 @@ export type Shell = {
   examFile: { name: string; changed: boolean } | null; // the file the exam was opened from or saved to (desktop app), and whether it changed since
   startedFresh: boolean; // the app opened with no exam of before (first launch)
   showHistory: () => void;
+  // My exams (File → My exams…): every exam, one click opens it. `flushSave`: writes what is not written yet, so that the list is up to date.
+  myExams: boolean;
+  showMyExams: () => void;
+  closeMyExams: () => void;
+  openSavedExam: (id: string) => void;
+  flushSave: () => Promise<boolean>;
   showPreview: () => void;
   // view
   mode: ViewMode;

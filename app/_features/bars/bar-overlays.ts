@@ -1,6 +1,7 @@
 import type { Bar } from "@/app/_features/core/types";
 import { exportRendererOverlay } from "@/app/_features/overlays/overlay-export-renderer";
 import { historyOverlay } from "@/app/_features/overlays/overlay-history";
+import { myExamsOverlay } from "@/app/_features/overlays/overlay-my-exams";
 import { moleculeOverlay } from "@/app/_features/overlays/overlay-molecule";
 import { circuitStudioOverlay } from "@/app/_features/overlays/overlay-circuit-studio";
 import { probaStudioOverlay } from "@/app/_features/overlays/overlay-proba-studio";
@@ -22,5 +23,5 @@ export const overlayBar: Bar = {
   order: 40,
   className: "contents",
   groups: [],
-  features: [onboardingOverlay, pickerOverlay, sheetWizardOverlay, previewOverlay, historyOverlay, moleculeOverlay, moleculeLabOverlay, graphStudioOverlay, circuitStudioOverlay, probaStudioOverlay, tableStudioOverlay, chartStudioOverlay, imageStudioOverlay, exportRendererOverlay, saveErrorOverlay, toastOverlay],
+  features: [onboardingOverlay, pickerOverlay, sheetWizardOverlay, previewOverlay, historyOverlay, myExamsOverlay, moleculeOverlay, moleculeLabOverlay, graphStudioOverlay, circuitStudioOverlay, probaStudioOverlay, tableStudioOverlay, chartStudioOverlay, imageStudioOverlay, exportRendererOverlay, saveErrorOverlay, toastOverlay],
 };

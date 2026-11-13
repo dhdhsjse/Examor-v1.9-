@@ -636,6 +636,16 @@ Insert → **Table Studio** opens a full-screen spreadsheet that makes an ordina
 
 From the cheat sheets the user gave (2026-11-06): text stays readable (the greys `muted` / `faint` keep 4.5:1; nothing under 11px, panel labels are 12px), one accent for actions and the rest neutral, one primary button per view and buttons say what they do, labels stay over their fields, more room between groups than inside them, related things close, corners nested (inner radius = outer − padding), numbers right-aligned in tables, warnings in words and not only colour, links coloured and underlined, one or two typefaces with weight for variety, headings a little tighter, and no motion for people who ask for none. `globals.css` holds the global part (smoothing, tracking, focus ring, links, selection, reduced motion). Not applicable here: dark mode (there is no dark theme) and the mobile rules (a desktop app).
 
+## My exams (File → My exams…)
+
+Every exam the teacher works on is kept with the app's own files (`app/_lib/myExams.ts`, on top of `appStore`): `exams/index.json` is what the list shows, and each exam is `exams/<id>.exam.json`, read only when it is opened. The window is `app/_components/history/MyExams.tsx`; one click opens an exam.
+
+An exam is known by `ExamDoc.examId`, which it carries with it (undo, version copies, saved files), so a write always goes to the entry of the exam it belongs to. The saver in `useExam` writes the autosave and then the entry. `replaceDoc(doc, { quiet })` is for what is not a change: an exam opened from the list (its date stays) and a new one nobody has touched (it is not listed until it is edited); `fresh` empties the undo history, so undo stays in the exam opened from the list.
+
+Nothing from elsewhere replaces another exam. A file opened (`adoptFile`) goes on in the entry that holds exactly the same exam, else gets an entry of its own: the id written in a file is never used to name an entry. A version restored (`adoptVersion`) goes on in its entry only if it is a version of the open exam. At start (`storage.ts`, `startExam`) an exam from before My exams gets its id, written back before it is listed, and an entry is brought up to date from the autosave if the app stopped between the two writes.
+
+Tested in `my-exams.test.ts`.
+
 ## Dark mode (File → Appearance)
 
 `_lib/theme.ts`: the mode (light, dark, system) is kept in the browser (`examBuilder.theme`), `useThemeMode()` is the store, `Shell.themeMode` / `setThemeMode` drive the File menu items (`actions/theme-*.ts`). `app/layout.tsx` inlines `themeBoot.ts` (no React in it: the layout is a server component) in the head, so `data-theme` is on `<html>` before the first paint and nothing flashes.
