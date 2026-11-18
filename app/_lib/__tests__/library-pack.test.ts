@@ -1,7 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FIGURES, figureDef, renderFigure } from "../figures";
+import { FIGURES, changeFigure, figureDef, renderFigure } from "../figures";
+import { GEOGRAPHY_FIGURES } from "../figures/geography";
+import { algeriaExtremes, algeriaSpans, countryRings, decodeLine } from "../figures/geography/maps";
+import { twelve } from "../figures/geography/nature";
+import { values } from "../figures/geography/population";
+import { coordText, parsePoints } from "../figures/geography/tools";
 import { titrationPH } from "../figures/physics/chemistry";
 import { PHYSICS_FIGURES } from "../figures/physics";
 import { shells } from "../figures/physics/matter";
@@ -304,5 +309,137 @@ describe("the Physics pack", () => {
     for (const q of ["pendule", "النواس البسيط"]) expect(find(q), q).toContain("pack-pc-potential-pendulum");
     for (const q of ["court-circuit", "dosage", "lentille convergente", "spectre", "condensateur", "réfraction"]) expect(find(q).some((id) => id.startsWith("pack-pc-")), q).toBe(true);
     expect(find("physique")).toHaveLength(items.length);
+  });
+});
+
+describe("the Geography pack", () => {
+  const items = PACK_ITEMS.filter((p) => p.category === "geography");
+  const geography = PACK_CATEGORIES.find((c) => c.id === "geography")!;
+  const find = (query: string) => PACK_ASSETS.filter((a) => matchesQuery(a.terms!, query)).map((a) => a.id);
+  // (option labels that are values, the same in every language)
+  const symbols = /^\d+(°| m)$/;
+  const svgOf = (id: string, params: Record<string, string | number | boolean> = {}, lang: "fr" | "ar" = "fr") => renderFigure(id, params, lang)!.svg;
+
+  it("covers every topic of the curriculum with editable figures", () => {
+    expect(geography.subject).toBe("Geography");
+    expect(geography.subcategories!.map((s) => s.id)).toEqual(["tools", "environments", "population", "algeria", "algeria-population", "disparities", "world-economy", "powers", "south"]);
+    for (const s of geography.subcategories!) expect(items.filter((p) => p.subcategory === s.id).length, s.id).toBeGreaterThanOrEqual(3);
+    expect(items.every((p) => p.figure && !p.file)).toBe(true);
+  });
+
+  it("is in the Geography shelf only, as diagrams for the lycée", () => {
+    const assets = PACK_ASSETS.filter((a) => a.pack!.category === "geography");
+    const shelf: LibraryFilter = { query: "", cycle: "lycee", year: "all", subject: "Geography", kind: "diagram" };
+    expect(assets.length).toBe(items.length);
+    expect(assets.every((a) => matchesFilter(a, shelf))).toBe(true);
+    expect(assets.some((a) => matchesFilter(a, { ...shelf, subject: "Sciences" }) || matchesFilter(a, { ...shelf, subject: "Physics" }))).toBe(false);
+  });
+
+  it("refers to figures that exist, are registered and draw in French and Arabic", () => {
+    for (const p of items) {
+      const def = figureDef(p.figure!.id);
+      expect(def, p.id).toBeDefined();
+      // (an item only sets settings its figure has)
+      const keys = new Set(["ink", "labels", "own", ...def!.params.map((q) => q.key)]);
+      for (const k of Object.keys(p.figure!.params ?? {})) expect(keys.has(k), `${p.id}: ${k}`).toBe(true);
+      for (const lang of ["fr", "ar"] as const) {
+        const svg = renderFigure(p.figure!.id, p.figure!.params, lang)!.svg;
+        expect(svg, `${p.id} ${lang}`).toMatch(/^<svg [^>]* width="\d+" height="\d+"/);
+        expect(svg, `${p.id} ${lang}`).not.toMatch(/NaN|undefined|Infinity/);
+      }
+    }
+    for (const f of GEOGRAPHY_FIGURES) {
+      expect(FIGURES).toContain(f);
+      expect(f.id.startsWith("geo-"), f.id).toBe(true);
+    }
+    expect(new Set(FIGURES.map((f) => f.id)).size).toBe(FIGURES.length);
+  });
+
+  it("draws every figure with every choice of every setting", () => {
+    for (const f of GEOGRAPHY_FIGURES) {
+      for (const param of f.params) {
+        const values = param.kind === "select" ? param.options.map((o) => o.value) : param.kind === "bool" ? [true, false] : param.kind === "number" ? [param.min, param.max] : param.kind === "text" ? ["", "x"] : [];
+        for (const v of values)
+          for (const lang of ["fr", "ar"] as const) {
+            const svg = renderFigure(f.id, { [param.key]: v }, lang)!.svg;
+            expect(svg, `${f.id} ${param.key}=${v} ${lang}`).not.toMatch(/NaN|undefined|Infinity/);
+          }
+      }
+    }
+  });
+
+  it("has the words of its figures and their settings in French and Arabic", () => {
+    const keys = ["Geography", ...GEOGRAPHY_FIGURES.flatMap((f) => [f.name, f.hint, ...f.params.flatMap((p) => [p.label, ...(p.kind === "select" ? p.options.map((o) => o.label) : [])])])].filter((k): k is string => !!k && !symbols.test(k));
+    for (const k of keys) {
+      expect(FR[k], `FR: ${k}`).toBeTruthy();
+      expect(AR[k], `AR: ${k}`).toBeTruthy();
+    }
+  });
+
+  it("decodes the outlines: Algeria where it is, and the world's countries", () => {
+    const x = algeriaExtremes();
+    // Algeria lies between about 19° and 37° N, 8.7° W and 12° E
+    expect(x.n[1]).toBeGreaterThan(36.5);
+    expect(x.n[1]).toBeLessThan(37.5);
+    expect(x.s[1]).toBeGreaterThan(18.5);
+    expect(x.s[1]).toBeLessThan(19.5);
+    expect(x.w[0]).toBeCloseTo(-8.7, 0);
+    expect(x.e[0]).toBeCloseTo(12, 0);
+    const spans = algeriaSpans();
+    expect(spans.ns).toBeGreaterThan(1900);
+    expect(spans.ns).toBeLessThan(2100);
+    for (const id of ["012", "250", "840", "156", "036"]) expect(countryRings(id).length, id).toBeGreaterThan(0);
+    // Russia across the 180th meridian: no piece jumps from one side of the map to the other
+    for (const ring of countryRings("643")) for (let i = 1; i < ring.length; i++) expect(Math.abs(ring[i][0] - ring[i - 1][0])).toBeLessThan(180);
+    expect(decodeLine("_p~iF~ps|U", 1e-5)[0][0]).toBeCloseTo(38.5, 5);
+  });
+
+  it("writes the names or numbers on a map, and draws the groups of countries apart", () => {
+    expect(svgOf("geo-algeria", { neighbours: true, labels: "names" })).toContain("Tunisie");
+    expect(svgOf("geo-algeria", { neighbours: true, labels: "names" }, "ar")).toContain("تونس");
+    const numbered = svgOf("geo-algeria", { neighbours: true, labels: "numbers" });
+    expect(numbered).not.toContain("Tunisie");
+    expect(numbered).toContain(">1<");
+    expect(svgOf("geo-algeria", { hydrocarbons: true, legend: true })).toContain("Gazoduc");
+    const blocs = svgOf("geo-world", { highlight: "blocs", legend: true });
+    for (const name of ["Union européenne", "MERCOSUR", "ASEAN"]) expect(blocs).toContain(name);
+    // two maps of one page never share a clip path of another shape
+    const ids = ["world", "africa", "europe", "mediterranean"].map((view) => /<clipPath id="([^"]+)"/.exec(svgOf("geo-world", { view }))![1]);
+    expect(new Set(ids).size).toBe(4);
+  });
+
+  it("works out the climate diagram and the scale", () => {
+    // P = 2T: 60 mm of rain sits at the height of 30 °C; a dry month (P < 2T) is hatched
+    const climate = svgOf("geo-climate", { preset: "custom", temps: "30 30 30 30 30 30 30 30 30 30 30 30", rain: "60 0 60 60 60 60 60 60 60 60 60 60", dry: true, totals: true });
+    expect(climate.match(/fill="url\(#d\)"/g)).toHaveLength(1 + 1); // the dry month, and its legend
+    expect(climate).toContain("660 mm");
+    expect(twelve("11,5 12;13")).toEqual([11.5, 12, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    // a preset draws its own values; editing a value turns it to "My values"
+    const def = figureDef("geo-climate")!;
+    expect(changeFigure(def, { preset: "desert", temps: "1" }, "temps", "2").preset).toBe("custom");
+    expect(changeFigure(def, { preset: "custom", temps: "1", station: "X" }, "preset", "desert")).toMatchObject({ station: "", temps: expect.stringContaining("13,1") });
+    expect(svgOf("geo-scale", { denominator: 50000, segments: 4, show: "both" })).toContain("1 / 50 000");
+    expect(svgOf("geo-scale", { denominator: 50000, segments: 4, show: "both" })).toContain("2000 m");
+  });
+
+  it("reads geographic coordinates and age pyramids as the teacher writes them", () => {
+    expect(parsePoints("A 36,5 3; B -10 -20 ;bad; C 95 0")).toEqual([
+      { name: "A", lat: 36.5, lon: 3 },
+      { name: "B", lat: -10, lon: -20 },
+    ]);
+    expect(coordText(36.5, 3, "fr")).toBe("36,5° N, 3° E");
+    expect(coordText(-10, -20, "ar")).toBe("10° جنوبا ، 20° غربا");
+    expect(values("7,8 6,9; 6 x")).toEqual([7.8, 6.9, 6]);
+    expect(svgOf("geo-pyramid", { preset: "custom", men: "5 4 3", women: "5 4 3" })).toContain(">10+<");
+  });
+
+  it("is found by its topics and names in the three languages", () => {
+    for (const q of ["ombrothermique", "climate diagram", "منحنى حراري"]) expect(find(q), q).toContain("pack-geo-environments-climate-mediterranean");
+    for (const q of ["pyramide des âges", "age pyramid", "هرم الأعمار"]) expect(find(q), q).toContain("pack-geo-population-pyramid-young");
+    for (const q of ["hauts plateaux", "الهضاب العليا", "tell"]) expect(find(q), q).toContain("pack-geo-disparities-regions");
+    for (const q of ["séisme", "earthquake", "الزلزال"]) expect(find(q), q).toContain("pack-geo-environments-earthquake");
+    for (const q of ["gazoduc", "hassi messaoud", "المحروقات"]) expect(find(q), q).toContain("pack-geo-disparities-hydrocarbons");
+    // (every item of the pack, and the pictures that are about geography too: the globe)
+    expect(find("géographie")).toEqual(expect.arrayContaining(items.map((p) => `pack-${p.id}`)));
   });
 });

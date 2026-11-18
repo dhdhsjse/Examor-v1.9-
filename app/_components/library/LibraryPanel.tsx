@@ -97,6 +97,7 @@ function buildShelves(userAssets: Asset[], subject: Subject, t: T, uiLang: "en" 
     subjectShelf("Math"),
     subjectShelf("Physics"),
     subjectShelf("Sciences"),
+    subjectShelf("Geography"),
     shelf("languages", t("Languages"), of(["French", "Arabic"]), [
       { id: "French", label: t("French"), items: of(["French"]) },
       { id: "Arabic", label: t("Arabic"), items: of(["Arabic"]) },

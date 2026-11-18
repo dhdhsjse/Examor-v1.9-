@@ -15,7 +15,8 @@
 //
 // A subject's category (`subject`, e.g. Sciences) is not a shelf of pictures: its items are diagrams of that subject's shelf,
 // and its subcategories (the topics of the curriculum) are the parts of that shelf. Its items are either a drawing
-// (`file`) or a figure drawn from settings (`figure`: see figures/sciences/), which the teacher changes on the page.
+// (`file`) or a figure drawn from settings (`figure`: see figures/sciences/, figures/physics/, figures/geography/), which the
+// teacher changes on the page.
 
 import type { Params } from "./figures/types";
 import type { Cycle, SchoolSubject } from "./subjects";
@@ -211,6 +212,26 @@ export const PACK_CATEGORIES: PackCategory[] = [
       { id: "nuclear", names: { en: "Nuclear transformations", fr: "Transformations nucléaires", ar: "التحولات النووية" }, aliases: { en: ["radioactivity", "nucleus", "half-life", "fission", "fusion"], fr: ["radioactivité", "noyau", "demi-vie", "fission", "fusion"], ar: ["النشاط الإشعاعي", "النواة", "عمر النصف", "الانشطار", "الاندماج"] } },
       { id: "mechanics", names: { en: "Evolution of a mechanical system", fr: "Évolution d'un système mécanique", ar: "تطور المجموعات الميكانيكية" }, aliases: { en: ["newton", "free fall", "projectile", "oscillator", "pendulum", "satellite"], fr: ["lois de newton", "chute libre", "projectile", "oscillateur", "pendule", "satellite"], ar: ["قوانين نيوتن", "السقوط الحر", "قذيفة", "المتذبذب", "النواس", "قمر اصطناعي"] } },
       { id: "equilibrium", names: { en: "Chemical systems toward equilibrium", fr: "Évolution d'un système chimique vers l'équilibre", ar: "تطور مجموعة كيميائية نحو حالة التوازن" }, aliases: { en: ["equilibrium", "acid base", "ph", "cell", "electrolysis", "esterification"], fr: ["équilibre", "acide base", "ph", "pile", "électrolyse", "estérification"], ar: ["التوازن", "حمض قاعدة", "pH", "العمود", "التحليل الكهربائي", "الأسترة"] } },
+    ],
+  },
+  {
+    id: "geography",
+    group: "subjects",
+    subject: "Geography",
+    cycles: ["lycee"],
+    names: { en: "Geography", fr: "Géographie", ar: "الجغرافيا" },
+    aliases: { en: ["geography", "map", "maps"], fr: ["géographie", "carte", "cartes", "histoire-géographie"], ar: ["جغرافيا", "خريطة", "خرائط", "التاريخ والجغرافيا"] },
+    // the topics of the curriculum (the parts of the Geography shelf)
+    subcategories: [
+      { id: "tools", names: { en: "Geography tools", fr: "Outils de la géographie", ar: "أدوات الجغرافيا" }, aliases: { en: ["scale", "compass", "coordinates", "latitude", "longitude", "contour lines", "legend"], fr: ["échelle", "orientation", "coordonnées", "latitude", "longitude", "courbes de niveau", "légende"], ar: ["مقياس الرسم", "الاتجاهات", "الإحداثيات", "دوائر العرض", "خطوط الطول", "خطوط التسوية", "المفتاح"] } },
+      { id: "environments", names: { en: "Natural environments and major risks", fr: "Environnements naturels et risques majeurs", ar: "الأوساط الطبيعية والأخطار الكبرى" }, aliases: { en: ["climate", "earthquake", "volcano", "flood", "natural hazard", "risk"], fr: ["climat", "séisme", "volcan", "inondation", "aléa", "risque"], ar: ["المناخ", "الزلزال", "البركان", "الفيضان", "الأخطار الطبيعية", "الخطر"] } },
+      { id: "population", names: { en: "Population and resources", fr: "Population et ressources", ar: "السكان والموارد" }, aliases: { en: ["demography", "birth rate", "death rate", "age pyramid"], fr: ["démographie", "natalité", "mortalité", "pyramide des âges"], ar: ["الديموغرافيا", "المواليد", "الوفيات", "هرم الأعمار"] } },
+      { id: "algeria", names: { en: "Algeria: location and size", fr: "Algérie : situation et dimensions", ar: "الجزائر: الموقع والأبعاد" }, aliases: { en: ["algeria", "location", "borders", "neighbours", "area"], fr: ["algérie", "situation", "frontières", "pays voisins", "superficie"], ar: ["الجزائر", "الموقع", "الحدود", "دول الجوار", "المساحة"] } },
+      { id: "algeria-population", names: { en: "Population and development in Algeria", fr: "Population et développement en Algérie", ar: "السكان والتنمية في الجزائر" }, aliases: { en: ["algeria", "cities", "towns", "distribution"], fr: ["algérie", "villes", "répartition", "développement"], ar: ["الجزائر", "المدن", "توزيع السكان", "التنمية"] } },
+      { id: "disparities", names: { en: "Regional disparities in Algeria", fr: "Disparités régionales en Algérie", ar: "التباين الجهوي في الجزائر" }, aliases: { en: ["algeria", "regions", "tell", "high plateaus", "sahara", "hydrocarbons"], fr: ["algérie", "régions", "tell", "hauts plateaux", "sahara", "hydrocarbures"], ar: ["الجزائر", "الأقاليم", "التل", "الهضاب العليا", "الصحراء", "المحروقات"] } },
+      { id: "world-economy", names: { en: "The world economy today", fr: "Réalité de l'économie mondiale", ar: "واقع الاقتصاد العالمي" }, aliases: { en: ["globalization", "trade", "economic blocs", "opec"], fr: ["mondialisation", "échanges", "blocs économiques", "opep"], ar: ["العولمة", "المبادلات", "التكتلات الاقتصادية", "أوبك"] } },
+      { id: "powers", names: { en: "The great economic powers", fr: "Grandes puissances économiques mondiales", ar: "القوى الاقتصادية الكبرى في العالم" }, aliases: { en: ["united states", "european union", "china", "japan", "triad"], fr: ["états-unis", "union européenne", "chine", "japon", "triade"], ar: ["الولايات المتحدة", "الاتحاد الأوروبي", "الصين", "اليابان"] } },
+      { id: "south", names: { en: "Economy and development in the South", fr: "Économie et développement dans les pays du Sud", ar: "الاقتصاد والتنمية في دول الجنوب" }, aliases: { en: ["developing countries", "north south", "emerging", "brics"], fr: ["pays en développement", "nord sud", "émergents", "brics"], ar: ["الدول النامية", "الشمال والجنوب", "الدول الصاعدة", "بريكس"] } },
     ],
   },
 ];
@@ -1094,7 +1115,102 @@ const PHYSICS: PackItem[] = [
   pcFigure("equilibrium", "ph-strong", "pc-ph-curve", { kind: "strong-acid", equivalence: true, halfway: false }, ["pH curve: strong acid by strong base", "Courbe pH : acide fort par base forte", "منحنى pH: حمض قوي بقاعدة قوية"], [["strong acid", "neutral"], ["acide fort", "neutre"], ["حمض قوي", "محايد"]]),
 ];
 
-export const PACK_ITEMS: PackItem[] = [...DRAWN, ...NUMBERS, ...FRACTIONS, ...TIME, ...LATIN, ...ARABIC, ...SCIENCES, ...PHYSICS].sort(
+// ---- Geography: the topics of the lycée curriculum ----
+// Figures drawn from settings (figures/geography/): maps, diagrams and graphs the teacher changes on the page. A diagram
+// with labels comes labeled and to label; a graph comes drawn and as a frame to complete.
+const geo = (topic: string, key: string, id: string, params: Params, names: Three, aliases?: Words): PackItem => ({
+  id: `geo-${topic}-${key}`,
+  category: "geography",
+  subcategory: topic,
+  figure: { id, params },
+  names: sciNames(names),
+  aliases: sciAliases(aliases),
+});
+const geoPair = (topic: string, key: string, id: string, params: Params, [en, fr, ar]: Three, aliases?: Words): PackItem[] => [
+  geo(topic, key, id, { ...params, labels: "names" }, [`${en} (labeled)`, `${fr} (légendé)`, `${ar} (مع البيانات)`], aliases),
+  geo(topic, `${key}-to-label`, id, { ...params, labels: "numbers" }, [`${en} (to label)`, `${fr} (à légender)`, `${ar} (للتسمية)`], aliases),
+];
+// The maps of Algeria start from a plain map: only what an item turns on is drawn.
+const DZ_PLAIN: Params = { neighbours: false, graticule: false, cities: "none", regions: false, relief: false, hydrocarbons: false, mines: false, dimensions: "none", fill: false, legend: true, compass: true, scale: true };
+const WORLD_PLAIN: Params = { view: "world", highlight: "none", lines: "main", grid: false, legend: true, sea: false };
+
+const GEOGRAPHY: PackItem[] = [
+  // Geography tools
+  geo("tools", "compass", "geo-compass", { points: "8", names: "letters" }, ["Compass rose", "Rose des vents", "وردة الرياح"], [["cardinal points", "directions", "north"], ["points cardinaux", "orientation", "nord"], ["الاتجاهات الأصلية", "الشمال"]]),
+  geo("tools", "compass-to-fill", "geo-compass", { points: "8", names: "boxes" }, ["Compass rose (to fill)", "Rose des vents (à compléter)", "وردة الرياح (للإكمال)"], [["cardinal points", "exercise"], ["points cardinaux", "exercice"], ["الاتجاهات", "تمرين"]]),
+  geo("tools", "scale", "geo-scale", { denominator: 1000000, segments: 4, show: "both" }, ["Numeric and graphic scale", "Échelle numérique et graphique", "المقياس العددي والمقياس الخطي"], [["map scale", "distance"], ["échelle", "distance réelle"], ["مقياس الرسم", "المسافة الحقيقية"]]),
+  geo("tools", "scale-to-find", "geo-scale", { denominator: 50000, segments: 4, show: "graphic" }, ["Graphic scale (numeric scale to find)", "Échelle graphique (échelle numérique à trouver)", "مقياس خطي (المقياس العددي للاستخراج)"], [["map scale", "exercise"], ["échelle", "exercice"], ["مقياس الرسم", "تمرين"]]),
+  ...geoPair("tools", "globe", "geo-globe", { degrees: true, meridians: true }, ["Parallels and meridians", "Parallèles et méridiens", "دوائر العرض وخطوط الطول"], [["equator", "tropic", "polar circle", "greenwich", "hemisphere"], ["équateur", "tropique", "cercle polaire", "greenwich", "hémisphère"], ["خط الاستواء", "المدار", "الدائرة القطبية", "غرينتش", "نصف الكرة"]]),
+  geo("tools", "coordinates", "geo-coordinates", { points: "A 40 -20; B 20 30; C -10 10; D 0 -30; E -30 40", step: "10", answers: false }, ["Geographic coordinates (to find)", "Coordonnées géographiques (à trouver)", "الإحداثيات الجغرافية (للاستخراج)"], [["latitude", "longitude", "grid", "exercise"], ["latitude", "longitude", "quadrillage", "exercice"], ["دائرة العرض", "خط الطول", "تمرين"]]),
+  geo("tools", "coordinates-answers", "geo-coordinates", { points: "A 40 -20; B 20 30; C -10 10; D 0 -30; E -30 40", step: "10", answers: true }, ["Geographic coordinates (answers)", "Coordonnées géographiques (corrigé)", "الإحداثيات الجغرافية (الحل)"], [["latitude", "longitude"], ["latitude", "longitude"], ["دائرة العرض", "خط الطول"]]),
+  geo("tools", "contours", "geo-contours", { summit: 650, interval: "100", steep: "east", profile: "drawn", values: true, line: true }, ["Contour lines and topographic profile", "Courbes de niveau et profil topographique", "خطوط التسوية والمقطع الطبوغرافي"], [["relief", "altitude", "slope", "summit"], ["relief", "altitude", "pente", "sommet"], ["التضاريس", "الارتفاع", "الانحدار", "القمة"]]),
+  geo("tools", "contours-to-draw", "geo-contours", { summit: 850, interval: "100", steep: "west", profile: "frame", values: true, line: true }, ["Topographic profile to draw", "Profil topographique à construire", "مقطع طبوغرافي للإنجاز"], [["relief", "altitude", "exercise"], ["relief", "altitude", "exercice"], ["التضاريس", "الارتفاع", "تمرين"]]),
+  geo("tools", "signs", "geo-signs", { names: "names", columns: 2, frame: true }, ["Conventional signs (legend)", "Signes conventionnels (légende)", "الرموز الاصطلاحية (مفتاح الخريطة)"], [["symbols", "key", "sketch map"], ["symboles", "croquis", "figurés"], ["الرموز", "المفتاح", "الرسم التخطيطي"]]),
+  geo("tools", "signs-to-fill", "geo-signs", { names: "lines", columns: 2, frame: true }, ["Conventional signs (to fill)", "Signes conventionnels (à compléter)", "الرموز الاصطلاحية (للإكمال)"], [["symbols", "key", "exercise"], ["symboles", "légende", "exercice"], ["الرموز", "المفتاح", "تمرين"]]),
+  ...geoPair("tools", "world", "geo-world", WORLD_PLAIN, ["World map: continents and oceans", "Carte du monde : continents et océans", "خريطة العالم: القارات والمحيطات"], [["world map", "planisphere", "continents", "oceans"], ["planisphère", "carte du monde", "continents", "océans"], ["خريطة العالم", "القارات", "المحيطات"]]),
+  geo("tools", "world-blank", "geo-world", { ...WORLD_PLAIN, labels: "none", lines: "none", grid: true }, ["World map (blank, with grid)", "Planisphère muet (quadrillage)", "خريطة صماء للعالم (مع الشبكة)"], [["world map", "blank map"], ["planisphère", "fond de carte", "carte muette"], ["خريطة العالم", "خريطة صماء"]]),
+
+  // Natural environments and major risks
+  geo("environments", "climate-mediterranean", "geo-climate", { preset: "mediterranean", style: "bars", data: "drawn", dry: true, totals: false }, ["Climate diagram: Mediterranean (Algiers)", "Diagramme ombrothermique : climat méditerranéen (Alger)", "منحنى حراري مطري: مناخ متوسطي (الجزائر العاصمة)"], [["ombrothermic", "rainfall", "temperature", "dry season"], ["ombrothermique", "précipitations", "températures", "saison sèche"], ["التساقط", "الحرارة", "فصل الجفاف"]]),
+  geo("environments", "climate-semiarid", "geo-climate", { preset: "semiarid", style: "bars", data: "drawn", dry: true, totals: false }, ["Climate diagram: semi-arid (Djelfa)", "Diagramme ombrothermique : climat semi-aride (Djelfa)", "منحنى حراري مطري: مناخ شبه جاف (الجلفة)"], [["ombrothermic", "steppe", "high plateaus"], ["ombrothermique", "steppe", "hauts plateaux"], ["السهوب", "الهضاب العليا"]]),
+  geo("environments", "climate-desert", "geo-climate", { preset: "desert", style: "bars", data: "drawn", dry: true, totals: false }, ["Climate diagram: desert (Tamanrasset)", "Diagramme ombrothermique : climat désertique (Tamanrasset)", "منحنى حراري مطري: مناخ صحراوي (تمنراست)"], [["ombrothermic", "sahara", "arid"], ["ombrothermique", "sahara", "aride"], ["الصحراء", "جاف"]]),
+  geo("environments", "climate-tropical", "geo-climate", { preset: "tropical", style: "bars", data: "drawn", dry: true, totals: false }, ["Climate diagram: tropical", "Diagramme ombrothermique : climat tropical", "منحنى حراري مطري: مناخ مداري"], [["ombrothermic", "rainy season", "savanna"], ["ombrothermique", "saison des pluies", "savane"], ["فصل الأمطار", "السافانا"]]),
+  geo("environments", "climate-equatorial", "geo-climate", { preset: "equatorial", style: "bars", data: "drawn", dry: true, totals: false }, ["Climate diagram: equatorial", "Diagramme ombrothermique : climat équatorial", "منحنى حراري مطري: مناخ استوائي"], [["ombrothermic", "rainforest", "humid"], ["ombrothermique", "forêt dense", "humide"], ["الغابة الاستوائية", "رطب"]]),
+  geo("environments", "climate-to-draw", "geo-climate", { preset: "mediterranean", style: "bars", data: "frame", dry: false, totals: false }, ["Climate diagram to draw (frame)", "Diagramme ombrothermique à construire", "منحنى حراري مطري للإنجاز"], [["ombrothermic", "exercise", "frame"], ["ombrothermique", "exercice", "repère"], ["تمرين", "معلم"]]),
+  ...geoPair("environments", "earthquake", "geo-earthquake", { waves: true }, ["Earthquake", "Séisme", "الزلزال"], [["focus", "epicentre", "seismic waves", "fault"], ["foyer", "épicentre", "ondes sismiques", "faille", "tremblement de terre"], ["البؤرة", "المركز السطحي", "الموجات الزلزالية", "الصدع"]]),
+  ...geoPair("environments", "volcano", "geo-volcano", { eruption: true }, ["Volcano", "Volcan", "البركان"], [["crater", "lava", "magma chamber", "eruption"], ["cratère", "lave", "chambre magmatique", "éruption"], ["الفوهة", "الحمم", "الصهارة", "ثوران"]]),
+  ...geoPair("environments", "subduction", "geo-plates", { kind: "convergent" }, ["Plate convergence (subduction)", "Convergence des plaques (subduction)", "تقارب الصفائح (الاندساس)"], [["tectonic plates", "subduction", "trench"], ["plaques tectoniques", "subduction", "fosse"], ["الصفائح التكتونية", "الاندساس", "الخندق"]]),
+  geo("environments", "ridge", "geo-plates", { kind: "divergent", labels: "names" }, ["Plate divergence (ocean ridge, labeled)", "Divergence des plaques (dorsale, légendé)", "تباعد الصفائح (الظهرة، مع البيانات)"], [["tectonic plates", "ridge", "rift"], ["plaques tectoniques", "dorsale", "rift"], ["الصفائح التكتونية", "الظهرة", "الأخدود"]]),
+  ...geoPair("environments", "flood", "geo-flood", { flood: true }, ["River in flood", "Crue d'un oued (inondation)", "فيضان واد"], [["flood", "flood plain", "river bed"], ["inondation", "lit majeur", "lit mineur", "crue"], ["الفيضان", "المجرى الأكبر", "المجرى الأصغر"]]),
+  geo("environments", "risk", "geo-risk", { words: "names", examples: true, formula: true }, ["Major risk: hazard and stakes", "Risque majeur : aléa et enjeux", "الخطر الكبير: الحدث الطبيعي والعناصر المعرضة"], [["hazard", "vulnerability", "stakes"], ["aléa", "vulnérabilité", "enjeux"], ["الهشاشة", "الحدث الطبيعي"]]),
+  geo("environments", "risk-to-fill", "geo-risk", { words: "blank", examples: false, formula: true }, ["Major risk (to fill)", "Risque majeur (à compléter)", "الخطر الكبير (للإكمال)"], [["hazard", "vulnerability", "exercise"], ["aléa", "vulnérabilité", "exercice"], ["الهشاشة", "تمرين"]]),
+
+  // Population and resources
+  geo("population", "pyramid-young", "geo-pyramid", { preset: "young", step: "5", unit: "%", title: "", frame: false }, ["Age pyramid: young population", "Pyramide des âges : population jeune", "هرم الأعمار: مجتمع فتي"], [["high birth rate", "developing country"], ["forte natalité", "pays en développement"], ["ارتفاع المواليد", "دولة نامية"]]),
+  geo("population", "pyramid-ageing", "geo-pyramid", { preset: "ageing", step: "5", unit: "%", title: "", frame: false }, ["Age pyramid: ageing population", "Pyramide des âges : population vieillissante", "هرم الأعمار: مجتمع مسن"], [["ageing", "developed country"], ["vieillissement", "pays développé"], ["الشيخوخة", "دولة متقدمة"]]),
+  geo("population", "pyramid-to-draw", "geo-pyramid", { preset: "young", step: "5", unit: "%", title: "", frame: true }, ["Age pyramid to draw (frame)", "Pyramide des âges à construire", "هرم أعمار للإنجاز"], [["exercise", "frame"], ["exercice", "repère"], ["تمرين"]]),
+  ...geoPair("population", "transition", "geo-transition", { increase: true, population: false, phases: true, scale: true }, ["Demographic transition", "Transition démographique", "التحول الديموغرافي"], [["birth rate", "death rate", "natural increase"], ["natalité", "mortalité", "accroissement naturel"], ["معدل المواليد", "معدل الوفيات", "الزيادة الطبيعية"]]),
+  geo("population", "opec", "geo-world", { ...WORLD_PLAIN, highlight: "opec", labels: "names" }, ["OPEC countries (world map)", "Pays de l'OPEP (planisphère)", "دول أوبك (خريطة العالم)"], [["oil", "energy", "resources"], ["pétrole", "énergie", "ressources"], ["النفط", "الطاقة", "الموارد"]]),
+
+  // Algeria: location and size
+  ...geoPair("algeria", "neighbours", "geo-algeria", { ...DZ_PLAIN, neighbours: true, cities: "capital" }, ["Algeria and its neighbours", "L'Algérie et ses pays voisins", "الجزائر ودول الجوار"], [["borders", "map of algeria"], ["frontières", "carte de l'algérie"], ["الحدود", "خريطة الجزائر"]]),
+  geo("algeria", "blank", "geo-algeria", { ...DZ_PLAIN, labels: "none" }, ["Blank map of Algeria", "Carte muette de l'Algérie", "خريطة صماء للجزائر"], [["outline", "blank map", "sketch map"], ["fond de carte", "croquis"], ["رسم تخطيطي"]]),
+  geo("algeria", "dimensions", "geo-algeria", { ...DZ_PLAIN, labels: "names", neighbours: true, graticule: true, dimensions: "values", fill: true }, ["Algeria: latitudes, longitudes and distances", "Algérie : latitudes, longitudes et dimensions", "الجزائر: الموقع الفلكي والأبعاد"], [["coordinates", "north south", "east west", "extent"], ["position astronomique", "étendue", "nord sud", "est ouest"], ["الموقع الفلكي", "الامتداد", "من الشمال إلى الجنوب"]]),
+  geo("algeria", "dimensions-to-find", "geo-algeria", { ...DZ_PLAIN, labels: "names", neighbours: true, graticule: true, dimensions: "blank", fill: true }, ["Algeria: distances to find", "Algérie : dimensions à calculer", "الجزائر: الأبعاد للحساب"], [["coordinates", "scale", "exercise"], ["échelle", "exercice"], ["مقياس الرسم", "تمرين"]]),
+  geo("algeria", "in-africa", "geo-world", { ...WORLD_PLAIN, view: "africa", highlight: "algeria", labels: "names" }, ["Algeria in Africa", "L'Algérie en Afrique", "الجزائر في إفريقيا"], [["location", "continent"], ["situation", "continent africain"], ["الموقع", "القارة الإفريقية"]]),
+  geo("algeria", "in-mediterranean", "geo-world", { ...WORLD_PLAIN, view: "mediterranean", highlight: "algeria", labels: "names" }, ["Algeria in the Mediterranean", "L'Algérie dans le bassin méditerranéen", "الجزائر في حوض البحر المتوسط"], [["location", "mediterranean"], ["situation", "méditerranée"], ["الموقع", "المتوسط"]]),
+  geo("algeria", "in-world", "geo-world", { ...WORLD_PLAIN, highlight: "algeria", labels: "names" }, ["Algeria on the world map", "L'Algérie sur le planisphère", "الجزائر على خريطة العالم"], [["location", "world"], ["situation", "monde"], ["الموقع", "العالم"]]),
+  geo("algeria", "maghreb", "geo-world", { ...WORLD_PLAIN, view: "mediterranean", highlight: "maghreb", labels: "names", lines: "none" }, ["Arab Maghreb Union", "Union du Maghreb arabe (UMA)", "اتحاد المغرب العربي"], [["maghreb", "uma"], ["maghreb", "uma"], ["المغرب العربي"]]),
+
+  // Population and development in Algeria
+  ...geoPair("algeria-population", "cities", "geo-algeria", { ...DZ_PLAIN, cities: "main" }, ["Algeria: main cities", "Algérie : principales villes", "الجزائر: أهم المدن"], [["towns", "population distribution"], ["villes", "répartition de la population"], ["المدن", "توزيع السكان"]]),
+  geo("algeria-population", "cities-more", "geo-algeria", { ...DZ_PLAIN, cities: "all", labels: "names" }, ["Algeria: cities of the North and the South", "Algérie : villes du Nord et du Sud", "الجزائر: مدن الشمال والجنوب"], [["towns", "densities", "littoral"], ["villes", "densités", "littoral"], ["المدن", "الكثافة", "الساحل"]]),
+  geo("algeria-population", "pyramid-transition", "geo-pyramid", { preset: "transition", step: "5", unit: "%", title: "", frame: false }, ["Age pyramid: population in transition", "Pyramide des âges : population en transition", "هرم الأعمار: مجتمع في مرحلة التحول"], [["falling birth rate", "young adults"], ["baisse de la natalité", "jeunes adultes"], ["انخفاض المواليد", "الشباب"]]),
+  geo("algeria-population", "transition-population", "geo-transition", { increase: true, population: true, phases: true, scale: true, labels: "names" }, ["Demographic transition and population growth", "Transition démographique et croissance de la population", "التحول الديموغرافي ونمو السكان"], [["population growth", "phases"], ["croissance démographique", "phases"], ["النمو السكاني", "المراحل"]]),
+
+  // Regional disparities in Algeria
+  ...geoPair("disparities", "regions", "geo-algeria", { ...DZ_PLAIN, regions: true }, ["Algeria: the great natural regions", "Algérie : les grands ensembles naturels", "الجزائر: الأقاليم الطبيعية الكبرى"], [["tell", "high plateaus", "sahara", "atlas"], ["tell", "hauts plateaux", "sahara", "atlas tellien", "atlas saharien"], ["التل", "الهضاب العليا", "الصحراء", "الأطلس التلي", "الأطلس الصحراوي"]]),
+  geo("disparities", "regions-relief", "geo-algeria", { ...DZ_PLAIN, regions: true, relief: true, labels: "names" }, ["Algeria: regions, Hoggar and ergs", "Algérie : régions, Hoggar et ergs", "الجزائر: الأقاليم والهقار والعروق"], [["hoggar", "tassili", "erg", "relief"], ["hoggar", "tassili", "erg", "relief"], ["الهقار", "الطاسيلي", "العرق", "التضاريس"]]),
+  geo("disparities", "regions-cities", "geo-algeria", { ...DZ_PLAIN, regions: true, cities: "main", labels: "names" }, ["Algeria: regions and main cities", "Algérie : régions et principales villes", "الجزائر: الأقاليم وأهم المدن"], [["north south", "imbalance", "towns"], ["nord sud", "déséquilibre", "villes"], ["الشمال والجنوب", "عدم التوازن", "المدن"]]),
+  ...geoPair("disparities", "hydrocarbons", "geo-algeria", { ...DZ_PLAIN, hydrocarbons: true, mines: true, cities: "capital" }, ["Algeria: hydrocarbons and mines", "Algérie : hydrocarbures et mines", "الجزائر: المحروقات والمناجم"], [["oil", "gas", "pipeline", "hassi messaoud", "hassi r'mel"], ["pétrole", "gaz", "gazoduc", "oléoduc", "hassi messaoud", "hassi r'mel"], ["النفط", "الغاز", "أنابيب", "حاسي مسعود", "حاسي الرمل"]]),
+
+  // The world economy today
+  geo("world-economy", "blocs", "geo-world", { ...WORLD_PLAIN, highlight: "blocs", labels: "names", lines: "none" }, ["Regional economic blocs", "Les grands ensembles économiques régionaux", "التكتلات الاقتصادية الإقليمية"], [["eu", "usmca", "nafta", "mercosur", "asean"], ["ue", "aceum", "alena", "mercosur", "asean"], ["الاتحاد الأوروبي", "ألينا", "ميركوسور", "آسيان"]]),
+  geo("world-economy", "blocs-to-find", "geo-world", { ...WORLD_PLAIN, highlight: "blocs", labels: "none", lines: "none", legend: false }, ["Regional economic blocs (to name)", "Ensembles économiques régionaux (à identifier)", "التكتلات الاقتصادية (للتعرف)"], [["exercise", "integration"], ["exercice", "intégration régionale"], ["تمرين", "التكامل"]]),
+  geo("world-economy", "north-south", "geo-world", { ...WORLD_PLAIN, highlight: "north", labels: "names" }, ["North and South", "Le Nord et le Sud", "الشمال والجنوب"], [["developed", "developing", "brandt line"], ["pays développés", "pays en développement", "limite nord sud"], ["الدول المتقدمة", "الدول النامية", "خط الفصل"]]),
+
+  // The great economic powers
+  geo("powers", "powers", "geo-world", { ...WORLD_PLAIN, highlight: "powers", labels: "names" }, ["The great economic powers", "Les grandes puissances économiques", "القوى الاقتصادية الكبرى"], [["united states", "european union", "china", "japan"], ["états-unis", "union européenne", "chine", "japon"], ["الولايات المتحدة", "الاتحاد الأوروبي", "الصين", "اليابان"]]),
+  geo("powers", "triad", "geo-world", { ...WORLD_PLAIN, highlight: "triad", labels: "names" }, ["The Triad", "La Triade", "الثالوث الاقتصادي (الترياد)"], [["north america", "europe", "japan"], ["amérique du nord", "europe", "japon"], ["أمريكا الشمالية", "أوروبا", "اليابان"]]),
+  geo("powers", "eu", "geo-world", { ...WORLD_PLAIN, view: "europe", highlight: "eu", labels: "names", lines: "none" }, ["The European Union (27 countries)", "L'Union européenne (27 pays)", "الاتحاد الأوروبي (27 دولة)"], [["eu", "europe", "member states"], ["ue", "europe", "états membres"], ["أوروبا", "الدول الأعضاء"]]),
+
+  // Economy and development in the South
+  geo("south", "south", "geo-world", { ...WORLD_PLAIN, highlight: "north", labels: "numbers" }, ["Countries of the South (to label)", "Les pays du Sud (à légender)", "دول الجنوب (للتسمية)"], [["developing countries", "north south", "exercise"], ["pays en développement", "nord sud", "exercice"], ["الدول النامية", "تمرين"]]),
+  geo("south", "brics", "geo-world", { ...WORLD_PLAIN, highlight: "brics", labels: "names" }, ["BRICS countries", "Les pays des BRICS", "دول بريكس"], [["emerging countries", "brazil", "india", "china"], ["pays émergents", "brésil", "inde", "chine"], ["الدول الصاعدة", "البرازيل", "الهند", "الصين"]]),
+  geo("south", "opec-south", "geo-world", { ...WORLD_PLAIN, view: "africa", highlight: "opec", labels: "names" }, ["OPEC countries in Africa and the Middle East", "Pays de l'OPEP en Afrique et au Moyen-Orient", "دول أوبك في إفريقيا والشرق الأوسط"], [["oil", "rent", "exports"], ["pétrole", "rente", "exportations"], ["النفط", "الريع", "الصادرات"]]),
+];
+
+export const PACK_ITEMS: PackItem[] = [...DRAWN, ...NUMBERS, ...FRACTIONS, ...TIME, ...LATIN, ...ARABIC, ...SCIENCES, ...PHYSICS, ...GEOGRAPHY].sort(
   (a, b) => PACK_CATEGORIES.findIndex((c) => c.id === a.category) - PACK_CATEGORIES.findIndex((c) => c.id === b.category),
 );
 

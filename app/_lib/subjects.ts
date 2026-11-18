@@ -1,5 +1,5 @@
 // "General" = only the tools every subject shares.
-export const SUBJECTS = ["General", "Math", "Physics", "Sciences", "Arabic", "French"] as const;
+export const SUBJECTS = ["General", "Math", "Physics", "Sciences", "Geography", "Arabic", "French"] as const;
 export type Subject = (typeof SUBJECTS)[number];
 export type SchoolSubject = Exclude<Subject, "General">;
 

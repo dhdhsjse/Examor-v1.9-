@@ -8,6 +8,7 @@ import { circleFigure } from "./circle";
 import { circuitFigure } from "./circuit";
 import { foodChainFigure } from "./foodChain";
 import { fractionFigure } from "./fraction";
+import { GEOGRAPHY_FIGURES } from "./geography";
 import { gridFigure } from "./grid";
 import { inclineFigure } from "./incline";
 import { lensFigure } from "./lens";
@@ -42,6 +43,7 @@ export const FIGURES: FigureDef[] = [
   waterCycleFigure,
   ...SCIENCE_FIGURES,
   ...PHYSICS_FIGURES,
+  ...GEOGRAPHY_FIGURES,
 ];
 
 // Every figure can change the color of its lines.
