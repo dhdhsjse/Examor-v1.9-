@@ -46,7 +46,7 @@ import { pageBoxes } from "@/app/_lib/pageStack";
 import { addMissing, addRowTotals, adoptMarks, linkReport, packRows, refitAnswers, restyleFull, refreshStale, removeOrphans, resetMarks } from "@/app/_lib/sheet/links";
 import { sheetScores } from "@/app/_lib/sheet/marks";
 import { viewOf } from "@/app/_lib/sheet/part";
-import { isTauri, openExamFile, parseExamFile, pickFile, saveExamAs, saveFile, saveUserAssets, writeExamAt, fileNameOf } from "@/app/_lib/storage";
+import { isTauri, loadUserAssets, openExamFile, parseExamFile, pickFile, saveExamAs, saveFile, saveUserAssets, writeExamAt, fileNameOf } from "@/app/_lib/storage";
 import { ALL_CYCLES, type Subject } from "@/app/_lib/subjects";
 import { buildDoc, templateById, type Template } from "@/app/_lib/templates";
 import { assetToBlock, type ToolAction } from "@/app/_lib/tools";
@@ -150,6 +150,32 @@ export default function Editor({ start }: { start: Start }) {
   const [library, setLibrary] = useState<{ kind: AssetKind | "all"; n: number }>({ kind: "all", n: 0 });
   const [picker, setPicker] = useState<{ open: boolean; mustPick: boolean }>({ open: false, mustPick: false });
   const [userAssets, setUserAssets] = useState<Asset[]>(start.assets);
+  // Pictures another part of Examor put in the library while this exam was open (the chemistry and electricity labs' exports):
+  // taken in when the window comes back to the front, so the next save of the library keeps them.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "hidden") return;
+      void loadUserAssets()
+        .then((disk) =>
+          setUserAssets((mine) => {
+            const known = new Set(mine.map((a) => a.id));
+            const fresh = disk.filter((a) => !known.has(a.id));
+            // a picture a lab saved again (the same id) is replaced by its new version
+            const fromLab = (id: string) => id.startsWith("chem-") || id.startsWith("elec-");
+            const updated = mine.map((a) => (fromLab(a.id) ? (disk.find((d) => d.id === a.id) ?? a) : a));
+            const changed = fresh.length > 0 || updated.some((a, i) => a !== mine[i]);
+            return changed ? [...fresh, ...updated] : mine;
+          }),
+        )
+        .catch(() => {});
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const [exportJob, setExportJob] = useState<Shell["exportJob"]>(null);
   const [preview, setPreview] = useState(false);
   const [history, setHistory] = useState(false);
