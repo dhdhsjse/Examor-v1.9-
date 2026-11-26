@@ -1,0 +1,102 @@
+/* The electricity lab's own look, apart from the exam app's theme (like the chemistry lab). Every colour is a variable on
+   the lab's root (.elec), used in the components as Tailwind arbitrary values: bg-(--e-panel), text-(--e-ink)…
+   The lab never uses palette classes such as bg-white: the exam app's dark mode remaps those. Light by default; dark when
+   the exam app is in its dark look (data-theme="dark" on <html>). The schematic and the data graph are white paper in
+   both looks, as they are printed in an exam. */
+
+.elec {
+  --e-paper: #e8ecf2; /* around the panels */
+  --e-panel: #ffffff; /* bars, panels, menus, dialogs */
+  --e-glass: rgb(255 255 255 / 0.94); /* panels floating over the bench */
+  --e-sheet: #ffffff; /* schematic and graph paper (both looks) */
+  --e-edge: #d9dee7; /* borders */
+  --e-edge-soft: #e9edf3; /* separators */
+  --e-ink: #1d222c; /* text */
+  --e-ink-2: #3a4252; /* labels */
+  --e-soft: #566073; /* secondary text (≥ 4.5:1 on panel and field) */
+  --e-faint: #7c8598; /* placeholders, disabled */
+  --e-hover: #eef2f8;
+  --e-field: #f0f3f8; /* inputs, quiet buttons */
+  --e-field-hover: #e2e9f5;
+  --e-line: rgb(29 34 44 / 0.55); /* outline of stickers */
+
+  --e-accent: #2f6fdf; /* main actions (white text 4.6:1) */
+  --e-accent-hover: #255fc6;
+  --e-accent-soft: #dde9fc;
+  --e-accent-ink: #1d58bd;
+  --e-on-accent: #ffffff;
+
+  --e-yellow: #fde9a6; /* the lab's sticker */
+  --e-blue: #d6e6fb; /* a view that is on */
+  --e-red-ink: #b92e2e;
+  --e-red-soft: #fde8e8;
+  --e-red-soft-hover: #fbd6d6;
+  --e-green-ink: #1d7340;
+  --e-green-soft: #dff3e6;
+  --e-orange-ink: #9a5800;
+  --e-orange-soft: #fff0d6;
+
+  --e-pop: #1f2430; /* notices: dark in both looks */
+  --e-on-pop: #ffffff;
+  --e-overlay: rgb(20 25 35 / 0.32);
+  --e-shadow: 0 8px 28px rgb(30 40 60 / 0.14);
+  --e-shadow-lg: 0 20px 60px rgb(20 30 50 / 0.28);
+
+  color-scheme: light;
+  font-variant-numeric: tabular-nums;
+  background: var(--e-paper);
+  color: var(--e-ink);
+}
+
+:root[data-theme="dark"] .elec {
+  --e-paper: #10141b;
+  --e-panel: #1a1f29;
+  --e-glass: rgb(26 31 41 / 0.95);
+  --e-edge: #333b4a;
+  --e-edge-soft: #272e3a;
+  --e-ink: #eceef2;
+  --e-ink-2: #d0d5de;
+  --e-soft: #a9b1be;
+  --e-faint: #7f8796;
+  --e-hover: #262c38;
+  --e-field: #232a36;
+  --e-field-hover: #2d3544;
+  --e-line: rgb(236 238 242 / 0.5);
+
+  --e-accent: #3d7be6;
+  --e-accent-hover: #4b88f0;
+  --e-accent-soft: #213552;
+  --e-accent-ink: #a3c6f7;
+
+  --e-yellow: #4a3f17;
+  --e-blue: #24395a;
+  --e-red-ink: #f39a9a;
+  --e-red-soft: #43262a;
+  --e-red-soft-hover: #522d32;
+  --e-green-ink: #92d6a0;
+  --e-green-soft: #1f3a29;
+  --e-orange-ink: #f2b679;
+  --e-orange-soft: #3f2e1d;
+
+  --e-pop: #eceef2;
+  --e-on-pop: #1d222c;
+  --e-overlay: rgb(0 0 0 / 0.5);
+  --e-shadow: 0 8px 28px rgb(0 0 0 / 0.4);
+  --e-shadow-lg: 0 20px 60px rgb(0 0 0 / 0.55);
+
+  color-scheme: dark;
+}
+
+/* a sticker: a little dark lip under it, pressed on click */
+.elec .sticker {
+  box-shadow: 0 2px 0 rgb(29 34 44 / 0.18);
+}
+.elec button.sticker:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgb(29 34 44 / 0.18);
+}
+
+.elec :focus-visible {
+  outline: 2px solid var(--e-accent);
+  outline-offset: 2px;
+}
