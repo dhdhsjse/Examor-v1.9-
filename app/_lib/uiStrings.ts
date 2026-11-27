@@ -558,6 +558,7 @@ export const FR: Record<string, string> = {
 
   // ---- My exams ----
   "My exams…": "Mes examens…",
+  "Electricity Lab…": "Labo d'électricité…",
   "My exams": "Mes examens",
   "Every exam you work on is kept here, on this computer. Click one to open it.": "Chaque examen sur lequel vous travaillez est gardé ici, sur cet ordinateur. Cliquez sur l'un d'eux pour l'ouvrir.",
   "Search your exams…": "Rechercher dans vos examens…",
@@ -1776,6 +1777,7 @@ export const AR: Record<string, string> = {
 
   // ---- My exams ----
   "My exams…": "امتحاناتي…",
+  "Electricity Lab…": "مخبر الكهرباء…",
   "My exams": "امتحاناتي",
   "Every exam you work on is kept here, on this computer. Click one to open it.": "يُحفظ هنا، على هذا الحاسوب، كل امتحان تعمل عليه. انقر على أحدها لفتحه.",
   "Search your exams…": "ابحث في امتحاناتك…",

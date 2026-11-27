@@ -6,6 +6,7 @@
 import type { Part } from "./doc";
 import { rotXZ } from "./doc";
 import { ROD } from "../catalog/alternating";
+import { PITH } from "../catalog/extras";
 
 export type P3 = [number, number, number];
 
@@ -29,6 +30,14 @@ export function rodEnds(p: Part, swing = 0): [P3, P3] {
     [p.x - ex, y, p.z - ez],
     [p.x + ex, y, p.z + ez],
   ];
+}
+
+/** the point of a segment closest to a point */
+function closestOnSegment(pt: P3, a: P3, b: P3): P3 {
+  const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const ap = [pt[0] - a[0], pt[1] - a[1], pt[2] - a[2]];
+  const t = Math.max(0, Math.min(1, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2 || 1)));
+  return [a[0] + t * ab[0], a[1] + t * ab[1], a[2] + t * ab[2]];
 }
 
 /** distance from a point to a segment (cm) */
@@ -67,9 +76,10 @@ export function shareOnContact(parts: Part[], touching: Set<string>): { id: stri
     if (r.kind !== "rod") continue;
     const [a, b] = rodEnds(r);
     for (const es of parts) {
-      if (es.kind !== "electroscope") continue;
+      if (es.kind !== "electroscope" && es.kind !== "pithBall") continue;
       const key = `${r.id}|${es.id}`;
-      if (distToSegment(knobOf(es), a, b) > TOUCH_CM) continue;
+      const at = es.kind === "electroscope" ? knobOf(es) : pithPoint(es, parts);
+      if (distToSegment(at, a, b) > TOUCH_CM) continue;
       now.add(key);
       if (touching.has(key)) continue;
       const qr = changes.get(r.id) ?? chargeOf(r);
@@ -104,4 +114,46 @@ export function pivotSwing(r: Part, parts: Part[]): number {
     torque += -strength * side * 60;
   }
   return Math.max(-0.7, Math.min(0.7, torque));
+}
+
+// ---- Pith ball ---------------------------------------------------------------------------------------------------------
+/** where the pith ball hangs at rest */
+export const pithRest = (p: Part): P3 => [p.x, PITH.y, p.z];
+
+/** how far the ball swings (cm, along the table): a neutral ball is drawn to a charged rod (influence), a charged one is
+ *  drawn by the other sign and pushed away by the same */
+export function pithSwing(ball: Part, parts: Part[]): [number, number] {
+  const rest = pithRest(ball);
+  const qb = chargeOf(ball);
+  let dx = 0;
+  let dz = 0;
+  const range = NEAR_CM * 1.3;
+  for (const r of parts) {
+    if (r.kind !== "rod" || !chargeOf(r)) continue;
+    const [a, b] = rodEnds(r);
+    const c = closestOnSegment(rest, a, b);
+    const d = Math.hypot(c[0] - rest[0], c[1] - rest[1], c[2] - rest[2]);
+    if (d > range) continue;
+    const flat = Math.hypot(c[0] - rest[0], c[2] - rest[2]) || 1;
+    const ux = (c[0] - rest[0]) / flat;
+    const uz = (c[2] - rest[2]) / flat;
+    const qr = chargeOf(r);
+    // > 0: towards the rod
+    const pull = Math.abs(qb) < 0.005 ? Math.abs(qr) * 0.6 : -Math.sign(qb * qr) * Math.min(1, Math.abs(qb * qr) * 4);
+    const k = pull * (1 - d / range) * 9;
+    dx += ux * k;
+    dz += uz * k;
+  }
+  const len = Math.hypot(dx, dz);
+  if (len > PITH.reach) {
+    dx *= PITH.reach / len;
+    dz *= PITH.reach / len;
+  }
+  return [dx, dz];
+}
+
+/** where the ball is now */
+export function pithPoint(ball: Part, parts: Part[]): P3 {
+  const [dx, dz] = pithSwing(ball, parts);
+  return [ball.x + dx, PITH.y, ball.z + dz];
 }

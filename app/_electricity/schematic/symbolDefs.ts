@@ -22,7 +22,11 @@ export type SymbolKind =
   | "coil"
   | "speaker"
   | "acsource"
-  | "capacitor";
+  | "capacitor"
+  | "microphone"
+  | "diode"
+  | "button"
+  | "buzzer";
 
 export interface SymbolDef {
   label: string;
@@ -84,6 +88,10 @@ export const SYMBOLS: Record<SymbolKind, SymbolDef> = {
   speaker: { label: "Loudspeaker", terms: TWO, perms: EITHER },
   acsource: { label: "AC source", terms: TWO, perms: EITHER },
   capacitor: { label: "Capacitor", terms: TWO, perms: EITHER },
+  microphone: { label: "Microphone", terms: TWO, perms: EITHER },
+  diode: { label: "Diode", terms: TWO, perms: ONE_WAY },
+  button: { label: "Push button", terms: TWO, perms: EITHER },
+  buzzer: { label: "Buzzer", terms: TWO, perms: ONE_WAY },
 };
 
 export const SYMBOL_ORDER: SymbolKind[] = [
@@ -104,6 +112,10 @@ export const SYMBOL_ORDER: SymbolKind[] = [
   "speaker",
   "acsource",
   "capacitor",
+  "microphone",
+  "diode",
+  "button",
+  "buzzer",
 ];
 
 /** Where terminal `term` of a placed symbol is, and which way it faces (outwards). */

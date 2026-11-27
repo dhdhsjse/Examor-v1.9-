@@ -59,7 +59,11 @@ describe("1AM parts", () => {
       const s = solve([part("G", "battery"), part("T", "tester", { props: { material: m } }), part("L", "lamp")], [w("G:+", "T:a"), w("T:b", "L:b"), w("L:a", "G:-")]);
       const i = Math.abs(s.el.get("L")!.i);
       if (info.r === null) expect(i, m).toBeLessThan(1e-6);
-      else expect(i, m).toBeGreaterThan(0.2);
+      // salt water conducts, but poorly: the lamp only just glows
+      else if (info.r > 10) {
+        expect(i, m).toBeGreaterThan(0.02);
+        expect(i, m).toBeLessThan(0.2);
+      } else expect(i, m).toBeGreaterThan(0.2);
     }
   });
 

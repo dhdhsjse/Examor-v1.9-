@@ -4,7 +4,7 @@
 //   a file: Save / Save as write a ".elec.json" file the user picks (a download in a browser); Open reads one.
 
 import { defOf } from "../catalog/parts";
-import { type BenchDoc, type Drawing, type Part, type Rot, type SymbolPlace, type Wire, emptyDoc } from "./doc";
+import { type BenchDoc, type Drawing, type FitModel, type Part, type Rot, type SymbolPlace, type Wire, emptyDoc } from "./doc";
 import { readJson, removeJson, writeJson } from "./files";
 import type { BenchStore } from "./store";
 
@@ -88,7 +88,8 @@ export function readDoc(v: unknown): BenchDoc {
     }
     return [{ id: r.id, v, ...(typeof r.t === "number" && Number.isFinite(r.t) ? { t: r.t } : {}) }];
   });
-  const data = { rows, x: typeof da.x === "string" ? da.x : null, y: typeof da.y === "string" ? da.y : null };
+  const model: FitModel | undefined = da.model === "rise" || da.model === "fall" ? da.model : undefined;
+  const data = { rows, x: typeof da.x === "string" ? da.x : null, y: typeof da.y === "string" ? da.y : null, ...(model ? { model } : {}) };
   return { ...emptyDoc(str(o.benchId) || undefined), title: str(o.title), level: str(o.level), parts: kept, wires, schematic, drawing, data };
 }
 
@@ -145,6 +146,11 @@ function onChanges(store: BenchStore, write: (doc: BenchDoc, before: BenchDoc) =
   };
 }
 
+/** writes the bench now (autosave and My benches), before leaving the lab */
+export async function saveNow(doc: BenchDoc): Promise<void> {
+  await Promise.all([writeJson(AUTOSAVE_FILE, toFile(doc)).catch(() => {}), keepBench(doc).catch(() => {})]);
+}
+
 export const startAutosave = (store: BenchStore) =>
   onChanges(store, (doc) => void writeJson(AUTOSAVE_FILE, toFile(doc)).catch(() => {}), 500);
 
@@ -199,3 +205,37 @@ export const startKeeping = (store: BenchStore) =>
     },
     1500,
   );
+
+// ---- Versions: a bench as it was at each Save, and before another bench replaced it (the last 30) ----
+
+export interface VersionEntry {
+  stamp: string;
+  savedAt: string;
+  title: string;
+  parts: number;
+  why: "save" | "replaced";
+}
+
+export const MAX_VERSIONS = 30;
+const versionFile = (id: string, stamp: string) => `versions/${id}/${stamp}.json`;
+const versionIndex = (id: string) => `versions/${id}/index.json`;
+
+export async function listVersions(id: string): Promise<VersionEntry[]> {
+  const v = await readJson<VersionEntry[]>(versionIndex(id));
+  return Array.isArray(v) ? v.filter((e) => e && typeof e.stamp === "string") : [];
+}
+
+export async function addVersion(doc: BenchDoc, why: VersionEntry["why"]): Promise<void> {
+  if (!doc.parts.length) return;
+  const f = toFile(doc);
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  await writeJson(versionFile(doc.benchId, stamp), f, { backup: false });
+  const all = [{ stamp, savedAt: f.savedAt, title: doc.title, parts: doc.parts.length, why }, ...(await listVersions(doc.benchId))];
+  for (const old of all.slice(MAX_VERSIONS)) await removeJson(versionFile(doc.benchId, old.stamp)).catch(() => {});
+  await writeJson(versionIndex(doc.benchId), all.slice(0, MAX_VERSIONS), { backup: true });
+}
+
+export async function readVersion(id: string, stamp: string): Promise<BenchDoc | null> {
+  const v = await readJson<unknown>(versionFile(id, stamp));
+  return v ? parseBench(JSON.stringify(v)) : null;
+}

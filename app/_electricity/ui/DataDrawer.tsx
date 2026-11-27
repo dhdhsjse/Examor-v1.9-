@@ -5,7 +5,7 @@
 import { Circle, Trash2, X } from "lucide-react";
 import { useRef } from "react";
 import { defOf } from "../catalog/parts";
-import { type BenchDoc, type DataRow, newId } from "../core/doc";
+import { type BenchDoc, type DataRow, type FitModel, newId } from "../core/doc";
 import type { V3 } from "../core/field";
 import { type Solution, reader } from "../core/solver";
 import { clockStore } from "../core/clock";
@@ -45,6 +45,57 @@ export function fitLine(pts: { x: number; y: number }[]): { a: number; b: number
   const a = pts.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) / sxx;
   return { a, b: my - a * mx };
 }
+
+/** an exponential through the points, from the first one's time t0:
+ *    rise — y = A·(1 − e^(−(t − t0)/τ))   (a capacitor charging, a coil's current growing)
+ *    fall — y = A·e^(−(t − t0)/τ)         (a capacitor discharging, a coil's current dying)
+ *  τ is searched (A follows from it by least squares); null with fewer than three points */
+export function fitExp(pts: { x: number; y: number }[], kind: "rise" | "fall"): { a: number; tau: number; t0: number } | null {
+  if (pts.length < 3) return null;
+  const t0 = Math.min(...pts.map((p) => p.x));
+  const span = Math.max(...pts.map((p) => p.x)) - t0;
+  if (span <= 0) return null;
+  const g = (t: number, tau: number) => (kind === "rise" ? 1 - Math.exp(-(t - t0) / tau) : Math.exp(-(t - t0) / tau));
+  const best = (tau: number) => {
+    let sgy = 0;
+    let sgg = 0;
+    for (const p of pts) {
+      const k = g(p.x, tau);
+      sgy += k * p.y;
+      sgg += k * k;
+    }
+    const a = sgg > 0 ? sgy / sgg : 0;
+    const err = pts.reduce((e, p) => e + (p.y - a * g(p.x, tau)) ** 2, 0);
+    return { a, err };
+  };
+  // a coarse search over τ (log steps), then a golden-section search around the best
+  let lo = Math.log(span / 2000);
+  let hi = Math.log(span * 20);
+  let bestK = lo;
+  let bestErr = Infinity;
+  for (let k = 0; k <= 200; k++) {
+    const l = lo + ((hi - lo) * k) / 200;
+    const e = best(Math.exp(l)).err;
+    if (e < bestErr) {
+      bestErr = e;
+      bestK = l;
+    }
+  }
+  const step = (hi - lo) / 200;
+  lo = bestK - step;
+  hi = bestK + step;
+  const r = (Math.sqrt(5) - 1) / 2;
+  for (let k = 0; k < 60; k++) {
+    const m1 = hi - r * (hi - lo);
+    const m2 = lo + r * (hi - lo);
+    if (best(Math.exp(m1)).err < best(Math.exp(m2)).err) hi = m2;
+    else lo = m1;
+  }
+  const tau = Math.exp((lo + hi) / 2);
+  return { a: best(tau).a, tau, t0 };
+}
+
+const fmtTau = (s: number) => (s < 1 ? `${+(s * 1000).toPrecision(3)} ms` : `${+s.toPrecision(3)} s`);
 
 /** the unit of a slope: V per A is Ω, A per V is S */
 const slopeUnit = (yu: string, xu: string) => (yu === "V" && xu === "A" ? "Ω" : yu === "A" && xu === "V" ? "S" : `${yu}/${xu}`);
@@ -123,26 +174,29 @@ export function DataDrawer({
           return a === null || a === undefined || b === null || b === undefined ? [] : [{ x: a, y: b }];
         })
       : [];
-  const fit = fitLine(pts);
+  const model: FitModel = (xc?.id === "t" && doc.data.model) || "line";
+  const fit = model === "line" ? fitLine(pts) : null;
+  const exp = model === "line" ? null : fitExp(pts, model);
+  const setModel = (m: FitModel) => benchStore.change((d) => edit.setData(d, (dd) => ({ ...dd, model: m })));
 
   return (
-    <div className="flex h-64 shrink-0 border-t border-(--e-edge) bg-(--e-panel)" data-testid="data-drawer">
+    <div className="flex h-64 shrink-0 border-t border-(--e-sep) bg-(--e-panel)" data-testid="data-drawer">
       <div className="flex w-[46%] min-w-0 flex-col">
         <div className="flex items-center gap-2 px-3 py-2">
-          <div className="text-[13px] font-extrabold">{S.data.title}</div>
+          <div className="text-[13px] font-semibold">{S.data.title}</div>
           <button
             onClick={record}
             disabled={!meters.length}
-            className="ml-2 flex items-center gap-1.5 rounded-full bg-(--e-accent) px-3 py-1 text-[12px] font-bold text-(--e-on-accent) hover:bg-(--e-accent-hover) disabled:opacity-40"
+            className="ml-2 flex items-center gap-1.5 rounded-full bg-(--e-accent) px-3 py-1 text-[12px] font-medium text-(--e-on-accent) hover:bg-(--e-accent-hover) disabled:opacity-40"
           >
             <Circle size={10} fill="currentColor" />
             {S.data.record}
           </button>
           {timedBench && (
-            <label className="flex items-center gap-1 text-[12px] font-bold text-(--e-ink-2)">
+            <label className="flex items-center gap-1 text-[12px] font-medium text-(--e-ink-2)">
               {S.data.every}
               <select
-                className="rounded-lg bg-(--e-field) px-1.5 py-0.5 text-[12px] font-bold text-(--e-ink) outline-none"
+                className="rounded-[7px] bg-(--e-field) px-2 py-0.5 hover:bg-(--e-field-hover) text-[12px] font-medium text-(--e-ink) outline-none"
                 value={autoEvery}
                 onChange={(e) => setAutoEvery(Number(e.target.value))}
               >
@@ -155,22 +209,22 @@ export function DataDrawer({
             </label>
           )}
           {rows.length > 0 && (
-            <button onClick={() => benchStore.change((d) => edit.setData(d, (dd) => ({ ...dd, rows: [] })))} className="rounded-full px-2 py-1 text-[12px] font-bold text-(--e-red-ink) hover:bg-(--e-red-soft)">
+            <button onClick={() => benchStore.change((d) => edit.setData(d, (dd) => ({ ...dd, rows: [] })))} className="rounded-full px-2 py-1 text-[12px] font-medium text-(--e-red-ink) hover:bg-(--e-red-soft)">
               {S.data.clear}
             </button>
           )}
           {rows.length > 0 && (
             <>
-              <button onClick={() => void copyTable()} className="ml-auto rounded-full px-2 py-1 text-[12px] font-bold text-(--e-ink) hover:bg-(--e-hover)">
+              <button onClick={() => void copyTable()} className="ml-auto rounded-full px-2 py-1 text-[12px] font-medium text-(--e-accent-ink) hover:bg-(--e-hover)">
                 {S.data.copyTable}
               </button>
-              <button onClick={() => void tableToExam()} className="rounded-full px-2 py-1 text-[12px] font-bold text-(--e-ink) hover:bg-(--e-hover)">
+              <button onClick={() => void tableToExam()} className="rounded-full px-2 py-1 text-[12px] font-medium text-(--e-accent-ink) hover:bg-(--e-hover)">
                 {S.data.tableToExam}
               </button>
             </>
           )}
-          <button onClick={onClose} title={S.close} className={`${rows.length ? "" : "ml-auto"} rounded-lg p-1 hover:bg-(--e-hover)`}>
-            <X size={15} />
+          <button onClick={onClose} title={S.close} className={`${rows.length ? "" : "ml-auto"} grid h-7 w-7 place-items-center rounded-full bg-(--e-field) text-(--e-soft) hover:bg-(--e-field-hover)`}>
+            <X size={14} strokeWidth={2.4} />
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-auto px-3 pb-2">
@@ -180,9 +234,9 @@ export function DataDrawer({
             <table className="w-full border-collapse text-[12px] tabular-nums" data-testid="data-table">
               <thead>
                 <tr className="text-left text-(--e-soft)">
-                  <th className="w-8 py-1 font-bold">#</th>
+                  <th className="w-8 py-1 font-medium">#</th>
                   {cols.map((c) => (
-                    <th key={c.id} className="py-1 font-bold">
+                    <th key={c.id} className="py-1 font-medium">
                       {c.label} ({c.unit})
                     </th>
                   ))}
@@ -191,10 +245,10 @@ export function DataDrawer({
               </thead>
               <tbody>
                 {rows.map((r, i) => (
-                  <tr key={r.id} className="border-t border-(--e-edge-soft)">
+                  <tr key={r.id} className="border-t border-(--e-sep)">
                     <td className="py-1 text-(--e-soft)">{i + 1}</td>
                     {cols.map((c) => (
-                      <td key={c.id} className="py-1 font-bold">
+                      <td key={c.id} className="py-1 font-medium">
                         {c.id === "t" ? `${(r.t ?? 0).toFixed(1)} s` : fmtValue(r.v[c.id]?.value, r.v[c.id]?.unit ?? c.unit)}
                       </td>
                     ))}
@@ -215,8 +269,8 @@ export function DataDrawer({
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col border-l border-(--e-edge-soft)">
-        <div className="flex items-center gap-2 px-3 py-2 text-[12px] font-bold">
+      <div className="flex min-w-0 flex-1 flex-col border-l border-(--e-sep)">
+        <div className="flex items-center gap-2 px-3 py-2 text-[12px] font-medium">
           {cols.length >= 2 && (
             <>
               <AxisPick label={S.data.y} value={yc?.id} cols={cols} onChange={(id) => benchStore.change((d) => edit.setData(d, (dd) => ({ ...dd, y: id })))} />
@@ -224,17 +278,36 @@ export function DataDrawer({
             </>
           )}
           {pts.length > 0 && (
-            <button onClick={() => void graphToExam()} className="rounded-full px-2 py-0.5 text-[12px] font-bold text-(--e-ink) hover:bg-(--e-hover)">
+            <button onClick={() => void graphToExam()} className="rounded-full px-2 py-0.5 text-[12px] font-medium text-(--e-accent-ink) hover:bg-(--e-hover)">
               {S.data.graphToExam}
             </button>
+          )}
+          {xc?.id === "t" && pts.length > 0 && (
+            <select
+              aria-label={S.data.model}
+              title={S.data.model}
+              className="rounded-[7px] bg-(--e-field) px-2 py-0.5 hover:bg-(--e-field-hover) text-[12px] font-medium text-(--e-ink) outline-none"
+              value={model}
+              onChange={(e) => setModel(e.target.value as FitModel)}
+              data-testid="fit-model"
+            >
+              <option value="line">{S.data.fitLine}</option>
+              <option value="rise">{S.data.fitRise}</option>
+              <option value="fall">{S.data.fitFall}</option>
+            </select>
           )}
           {fit && xc && yc && (
             <span className="ml-auto tabular-nums text-(--e-ink)" data-testid="fit">
               {S.data.slope} = {+fit.a.toPrecision(3)} {slopeUnit(yc.unit, xc.unit)}
             </span>
           )}
+          {exp && yc && (
+            <span className="ml-auto whitespace-nowrap tabular-nums text-(--e-ink)" data-testid="fit">
+              τ = {fmtTau(exp.tau)} · A = {fmtValue(exp.a, yc.unit)}
+            </span>
+          )}
         </div>
-        <div ref={plotRef} className={`mx-3 mb-3 min-h-0 flex-1 rounded-xl p-1 ${rows.length && xc && yc ? "bg-(--e-sheet)" : ""}`}>{rows.length > 0 && xc && yc && <Plot pts={pts} fit={fit} xu={xc.unit} yu={yc.unit} />}</div>
+        <div ref={plotRef} className={`mx-3 mb-3 min-h-0 flex-1 rounded-xl p-1 ${rows.length && xc && yc ? "bg-(--e-sheet)" : ""}`}>{rows.length > 0 && xc && yc && <Plot pts={pts} fit={fit} exp={exp && { ...exp, kind: model === "fall" ? "fall" : "rise" }} xu={xc.unit} yu={yc.unit} />}</div>
       </div>
     </div>
   );
@@ -244,7 +317,7 @@ function AxisPick({ label, value, cols, onChange }: { label: string; value?: str
   return (
     <label className="flex items-center gap-1 text-(--e-ink-2)">
       {label}
-      <select className="rounded-lg bg-(--e-field) px-2 py-0.5 text-[12px] font-bold text-(--e-ink) outline-none" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select className="rounded-[7px] bg-(--e-field) px-2 py-0.5 hover:bg-(--e-field-hover) text-[12px] font-medium text-(--e-ink) outline-none" value={value} onChange={(e) => onChange(e.target.value)}>
         {cols.map((c) => (
           <option key={c.id} value={c.id}>
             {c.label} ({c.unit})
@@ -272,7 +345,19 @@ function ticks(max: number): number[] {
   return Array.from({ length: Math.ceil(max / step - 1e-9) + 1 }, (_, i) => +(i * step).toPrecision(6));
 }
 
-function Plot({ pts, fit, xu, yu }: { pts: { x: number; y: number }[]; fit: { a: number; b: number } | null; xu: string; yu: string }) {
+function Plot({
+  pts,
+  fit,
+  exp,
+  xu,
+  yu,
+}: {
+  pts: { x: number; y: number }[];
+  fit: { a: number; b: number } | null;
+  exp: { a: number; tau: number; t0: number; kind: "rise" | "fall" } | null;
+  xu: string;
+  yu: string;
+}) {
   const W = 420;
   const H = 180;
   const L = 46;
@@ -337,9 +422,58 @@ function Plot({ pts, fit, xu, yu }: { pts: { x: number; y: number }[]; fit: { a:
           clipPath="url(#elec-plot-area)"
         />
       )}
+      {exp && <ExpCurve exp={exp} X={X} Y={Y} kx={kx} ky={ky} xEnd={tx[tx.length - 1] / kx} />}
       {pts.map((p, i) => (
         <circle key={i} cx={X(p.x * kx)} cy={Y(p.y * ky)} r={3.5} fill="#e5484d" />
       ))}
     </svg>
+  );
+}
+
+/** the fitted exponential, the level reached at t0 + τ (63 % rising, 37 % falling), and the tangent at the start that
+ *  meets the asymptote at t0 + τ */
+function ExpCurve({
+  exp,
+  X,
+  Y,
+  kx,
+  ky,
+  xEnd,
+}: {
+  exp: { a: number; tau: number; t0: number; kind: "rise" | "fall" };
+  X: (v: number) => number;
+  Y: (v: number) => number;
+  kx: number;
+  ky: number;
+  xEnd: number;
+}) {
+  const { a, tau, t0, kind } = exp;
+  const f = (t: number) => (kind === "rise" ? a * (1 - Math.exp(-(t - t0) / tau)) : a * Math.exp(-(t - t0) / tau));
+  const n = 120;
+  const curve = Array.from({ length: n + 1 }, (_, k) => {
+    const t = t0 + ((xEnd - t0) * k) / n;
+    return `${X(t * kx)},${Y(f(t) * ky)}`;
+  }).join(" ");
+  const level = kind === "rise" ? a * (1 - Math.exp(-1)) : a * Math.exp(-1);
+  const tt = t0 + tau;
+  const guide = "#f08a24";
+  const top = (kind === "rise" ? a : 0) * ky;
+  return (
+    <g clipPath="url(#elec-plot-area)" data-testid="exp-curve">
+      <polyline points={curve} fill="none" stroke="#5b8def" strokeWidth={1.6} />
+      {/* asymptote */}
+      <line x1={X(t0 * kx)} x2={X(xEnd * kx)} y1={Y(top)} y2={Y(top)} stroke="#5b8def" strokeWidth={1} strokeDasharray="2 3" />
+      {/* tangent at the start */}
+      <line x1={X(t0 * kx)} y1={Y((kind === "rise" ? 0 : a) * ky)} x2={X(tt * kx)} y2={Y(top)} stroke={guide} strokeWidth={1.2} />
+      {/* 63 % / 37 % and t0 + τ */}
+      <line x1={X(t0 * kx)} x2={X(tt * kx)} y1={Y(level * ky)} y2={Y(level * ky)} stroke={guide} strokeWidth={1} strokeDasharray="4 3" />
+      <line x1={X(tt * kx)} x2={X(tt * kx)} y1={Y(level * ky)} y2={Y(0)} stroke={guide} strokeWidth={1} strokeDasharray="4 3" />
+      <text x={X(tt * kx) + 3} y={Y(0) - 4} fontSize={10} fontWeight={700} fill={guide}>
+        τ
+      </text>
+      <text x={X(t0 * kx) + 3} y={Y(level * ky) - 3} fontSize={9} fontWeight={700} fill={guide}>
+        {kind === "rise" ? "63 %" : "37 %"}
+      </text>
+    </g>
   );
 }

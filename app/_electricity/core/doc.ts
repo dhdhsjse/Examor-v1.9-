@@ -73,7 +73,10 @@ export interface BenchData {
   /** the graph's axes (instrument ids) */
   x: string | null;
   y: string | null;
+  /** the curve fitted to the points: a straight line, or an exponential rise / fall (gives τ) */
+  model?: FitModel;
 }
+export type FitModel = "line" | "rise" | "fall";
 
 export interface BenchDoc {
   benchId: string;

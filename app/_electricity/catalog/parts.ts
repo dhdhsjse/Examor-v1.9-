@@ -22,6 +22,7 @@ import { calorimeter, calorimeterReading, hoist, hoistReading } from "./energy";
 import { capacitor, gbf, inductor, negResistance } from "./rlc";
 import { barMagnet, coil, compass, filings, laplace, objects, oersted, speaker, teslameter, teslameterReading, uMagnet } from "./magnets";
 import type { FieldSource, V3 } from "../core/field";
+import { bbButton, bbCapacitor, bbDiode, button, buzzer, cell, diode, frame, microphone, pithBall, potentiometer } from "./extras";
 
 export type MeterReadingLike = MeterReading;
 
@@ -45,6 +46,8 @@ export interface PropDef {
   options: { value: PropValue; label: string }[];
   /** a number set with a slider instead of a list */
   range?: { min: number; max: number; step: number; unit: string };
+  /** shown only when this is true (the oscilloscope's cursors when they are on) */
+  when?: (p: Part) => boolean;
 }
 
 export interface SocketDef {
@@ -151,6 +154,7 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 // ---- Values -------------------------------------------------------------------------------------------------------
 export const LAMP_RATINGS: Record<string, { u: number; i: number }> = {
   "2V": { u: 2, i: 0.25 },
+  "3.5V": { u: 3.5, i: 0.2 },
   "4.5V": { u: 4.5, i: 0.3 },
   "6V": { u: 6, i: 0.2 },
   "12V": { u: 12, i: 0.1 },
@@ -188,6 +192,8 @@ export const MATERIALS: Record<string, { label: string; r: number | null }> = {
   glass: { label: "Glass", r: null },
   rubber: { label: "Eraser", r: null },
   paper: { label: "Paper", r: null },
+  saltwater: { label: "Salt water", r: 60 },
+  water: { label: "Pure water", r: null },
 };
 
 export const STEEL_WOOL = { r: 0.8, glowFrom: 0.6, burnAt: 1.5, burnMs: 1800 };
@@ -517,14 +523,18 @@ export const PARTS: Record<string, PartDef> = Object.fromEntries(
   [
     battery,
     battery9,
+    cell,
     supply,
     lamp,
     motor,
     ledModule,
+    diode,
+    buzzer,
     resistorModule,
     rheostat,
     knifeSwitch,
     twoWay,
+    button,
     fuse,
     breaker,
     multimeter,
@@ -535,6 +545,10 @@ export const PARTS: Record<string, PartDef> = Object.fromEntries(
     breadboard,
     resistor,
     led,
+    bbDiode,
+    bbCapacitor,
+    bbButton,
+    potentiometer,
     barMagnet,
     uMagnet,
     compass,
@@ -545,6 +559,8 @@ export const PARTS: Record<string, PartDef> = Object.fromEntries(
     teslameter,
     laplace,
     speaker,
+    microphone,
+    frame,
     calorimeter,
     hoist,
     gbf,
@@ -557,6 +573,7 @@ export const PARTS: Record<string, PartDef> = Object.fromEntries(
     rod,
     electroscope,
     paperBits,
+    pithBall,
     house,
   ].map((d) => [d.kind, d]),
 );

@@ -160,10 +160,12 @@ export const coil: PartDef = {
       options: [
         { value: "none", label: "None (air)" },
         { value: "iron", label: "Iron nail" },
+        { value: "steel", label: "Steel rod" },
       ],
     },
   ],
-  defaults: { turns: 500, core: "none" },
+  // mag: the steel core's lasting magnetisation (−1, 0, 1: which end it made north)
+  defaults: { turns: 500, core: "none", mag: 0 },
   symbol: { kind: "coil", terms: ["a", "b"] },
   elements: (p) => [{ type: "R", key: "", a: "a", b: "b", r: COIL_R[str(p, coil, "turns")] ?? 5 }],
   // current from a to b makes north at the +x end
@@ -174,10 +176,30 @@ export const coil: PartDef = {
       axis: dirWorld(p.rot, 1, 0, 0),
       length: COIL.length,
       radius: COIL.radius,
-      ni: num(p, coil, "turns") * (el("")?.i ?? 0) * (str(p, coil, "core") === "iron" ? COIL.coreFactor : 1),
+      ni: coilNI(p, el("")?.i ?? 0),
     },
   ],
+  // a steel core stays magnetised once a strong enough current has gone through the coil (a permanent magnet); soft
+  // iron loses it when the current stops (a temporary one)
+  trips(p, el) {
+    if (str(p, coil, "core") !== "steel") return [];
+    const ni = num(p, coil, "turns") * (el("")?.i ?? 0);
+    if (Math.abs(ni) < STEEL.magnetiseFrom) return [];
+    const sign = Math.sign(ni);
+    return num(p, coil, "mag") === sign ? [] : [{ ms: 150, props: { mag: sign } }];
+  },
 };
+
+/** a steel core: weaker than soft iron while the current flows, but it keeps part of it (amp-turns it stays worth) */
+export const STEEL = { factor: 10, remanentNI: 16000, magnetiseFrom: 50 };
+/** the coil's amp-turns as seen from outside, its core included */
+export function coilNI(p: Part, i: number): number {
+  const ni = num(p, coil, "turns") * i;
+  const core = str(p, coil, "core");
+  if (core === "iron") return ni * COIL.coreFactor;
+  if (core === "steel") return ni * STEEL.factor + num(p, coil, "mag") * STEEL.remanentNI;
+  return ni;
+}
 
 // ---- Teslameter --------------------------------------------------------------------------------------------------------
 /** where the probe's tip is, in the teslameter's own coordinates */

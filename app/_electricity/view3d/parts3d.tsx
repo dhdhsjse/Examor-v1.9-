@@ -15,6 +15,7 @@ import { Calorimeter3D, Hoist3D } from "./energy3d";
 import { Capacitor3D, Gbf3D, Inductor3D, NegR3D } from "./rlc3d";
 import { AcSupply3D, Alternator3D, Electroscope3D, Oscilloscope3D, PaperBits3D, Rod3D } from "./ac3d";
 import { BarMagnet3D, Coil3D, Compass3D, Filings3D, Laplace3D, Objects3D, Oersted3D, Speaker3D, Teslameter3D, UMagnet3D } from "./magnets3d";
+import { BbButton3D, BbCapacitor3D, BbDiode3D, Button3D, Buzzer3D, Cell3D, Diode3D, Frame3D, Microphone3D, PithBall3D, Potentiometer3D } from "./extras3d";
 import { glowTexture, labelTexture } from "./textures";
 import { ACCENT, PLATE_COLOR, setCursor } from "./theme";
 
@@ -162,7 +163,7 @@ function Sockets({ part, v, h }: { part: Part; v: Visual; h: Handlers }) {
 }
 
 // ---- Halo + light for anything that glows ------------------------------------------------------------------------
-function Glow({ glow, color, size, y, light }: { glow: number; color: string; size: number; y: number; light: number }) {
+export function Glow({ glow, color, size, y, light }: { glow: number; color: string; size: number; y: number; light: number }) {
   const tex = useMemo(() => glowTexture(), []);
   if (glow <= 0.01) return null;
   return (
@@ -429,7 +430,7 @@ function Breadboard3D({ part, v, h }: { part: Part; v: Visual; h: Handlers }) {
 }
 
 // ---- Board parts --------------------------------------------------------------------------------------------------------
-const LEAD = "#b9bec6";
+export const LEAD = "#b9bec6";
 const BANDS = ["#1b1b1b", "#7a4a24", "#d23b3b", "#f08a24", "#f2d22e", "#2f9e44", "#2f6fdf", "#8a4fd8", "#8b8f96", "#f4f4f4"];
 
 /** colour bands of a resistor value: two digits and the multiplier */
@@ -439,7 +440,7 @@ function bandsOf(ohms: number): string[] {
   return [BANDS[Math.floor(two / 10) % 10], BANDS[two % 10], BANDS[exp] ?? BANDS[0]];
 }
 
-function BoardFrame({ host, children }: { host: Part; children: React.ReactNode }) {
+export function BoardFrame({ host, children }: { host: Part; children: React.ReactNode }) {
   return (
     <group position={[host.x, 0, host.z]} rotation={[0, (host.rot * Math.PI) / 2, 0]}>
       {children}
@@ -447,7 +448,7 @@ function BoardFrame({ host, children }: { host: Part; children: React.ReactNode 
   );
 }
 
-function boardDownProps(part: Part, h: Handlers) {
+export function boardDownProps(part: Part, h: Handlers) {
   return {
     onPointerDown: (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation();
@@ -564,7 +565,7 @@ function Led3D({ part, host, v, h }: { part: Part; host: Part; v: Visual; h: Han
 }
 
 // ---- Shared bits for the 1AM modules ----------------------------------------------------------------------------------
-const METAL = { color: "#c7ccd4", metalness: 0.85, roughness: 0.25 } as const;
+export const METAL = { color: "#c7ccd4", metalness: 0.85, roughness: 0.25 } as const;
 const BRASS = { color: "#d0a24c", metalness: 0.8, roughness: 0.3 } as const;
 
 /** a crocodile clip on a post, its jaws pointing to the middle of the plate (side −1 = left, +1 = right) */
@@ -590,7 +591,7 @@ function Clip({ x, y0, side, color }: { x: number; y0: number; side: -1 | 1; col
 }
 
 /** a lever you click (switches, breakers): toggles without dragging the part */
-function toggleProps(part: Part, h: Handlers) {
+export function toggleProps(part: Part, h: Handlers) {
   return {
     onPointerDown: (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation();
@@ -605,7 +606,7 @@ function toggleProps(part: Part, h: Handlers) {
 }
 
 /** eases a group's rotation towards a target (switch blades and levers) */
-function useEase(target: number, axis: "x" | "y" | "z") {
+export function useEase(target: number, axis: "x" | "y" | "z") {
   const ref = useRef<THREE.Group>(null);
   const { invalidate } = useThree();
   useFrame((_, dt) => {
@@ -951,6 +952,21 @@ function Sample({ material }: { material: string }) {
           <meshStandardMaterial color="#f29bb0" roughness={0.8} />
         </mesh>
       );
+    case "saltwater":
+    case "water":
+      // a small beaker with both clips dipping in
+      return (
+        <group position={[0, -0.6, 0]}>
+          <mesh castShadow>
+            <cylinderGeometry args={[1.3, 1.2, 2.2, 28, 1, true]} />
+            <meshStandardMaterial color="#e6f2f6" transparent opacity={0.35} roughness={0.05} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh position={[0, -0.25, 0]}>
+            <cylinderGeometry args={[1.22, 1.18, 1.6, 28]} />
+            <meshStandardMaterial color={material === "saltwater" ? "#bfe0ef" : "#d8eef7"} transparent opacity={0.65} roughness={0.1} />
+          </mesh>
+        </group>
+      );
     default:
       return (
         <mesh castShadow rotation={[0.15, 0, 0]}>
@@ -1113,6 +1129,28 @@ export function Part3D({ part, parts, v, h }: { part: Part; parts: Part[]; v: Vi
       return host ? <Resistor3D part={part} host={host} v={v} h={h} /> : null;
     case "led":
       return host ? <Led3D part={part} host={host} v={v} h={h} /> : null;
+    case "bbDiode":
+      return host ? <BbDiode3D part={part} host={host} v={v} h={h} /> : null;
+    case "bbCapacitor":
+      return host ? <BbCapacitor3D part={part} host={host} v={v} h={h} /> : null;
+    case "bbButton":
+      return host ? <BbButton3D part={part} host={host} v={v} h={h} /> : null;
+    case "potentiometer":
+      return host ? <Potentiometer3D part={part} host={host} v={v} h={h} /> : null;
+    case "cell":
+      return <Cell3D part={part} v={v} h={h} />;
+    case "button":
+      return <Button3D part={part} v={v} h={h} />;
+    case "buzzer":
+      return <Buzzer3D part={part} v={v} h={h} />;
+    case "diode":
+      return <Diode3D part={part} v={v} h={h} />;
+    case "microphone":
+      return <Microphone3D part={part} v={v} h={h} />;
+    case "frame":
+      return <Frame3D part={part} v={v} h={h} />;
+    case "pithBall":
+      return <PithBall3D part={part} parts={parts} v={v} h={h} />;
     default:
       return null;
   }

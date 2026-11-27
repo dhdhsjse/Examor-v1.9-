@@ -54,7 +54,16 @@ export const alternator: PartDef = {
 
 // ---- Oscilloscope ----------------------------------------------------------------------------------------------------------
 export const TIME_DIV = [0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5];
-export const VOLT_DIV = [0.5, 1, 2, 5, 10];
+export const VOLT_DIV = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10];
+const fmtVolts = (v: number) => (v < 1 ? `${+(v * 1000).toPrecision(3)} mV` : `${v} V`);
+export type Coupling = "DC" | "AC" | "GND";
+const COUPLING = [
+  { value: "DC", label: "DC" },
+  { value: "AC", label: "AC" },
+  { value: "GND", label: "GND" },
+];
+/** where the screen's cursors are: two times (divisions from the left) or two voltages (divisions from the middle) */
+export type CursorMode = "off" | "time" | "volt";
 const fmtTime = (s: number) => (s < 1e-3 ? `${s * 1e6} µs` : s < 1 ? `${+(s * 1000).toPrecision(3)} ms` : `${s} s`);
 export const oscilloscope: PartDef = {
   kind: "oscilloscope",
@@ -70,10 +79,25 @@ export const oscilloscope: PartDef = {
   ],
   props: [
     { key: "tdiv", label: "Time / div", options: TIME_DIV.map((t) => ({ value: t, label: fmtTime(t) })) },
-    { key: "v1", label: "Y1 volts / div", options: VOLT_DIV.map((v) => ({ value: v, label: `${v} V` })) },
-    { key: "v2", label: "Y2 volts / div", options: VOLT_DIV.map((v) => ({ value: v, label: `${v} V` })) },
+    { key: "v1", label: "Y1 volts / div", options: VOLT_DIV.map((v) => ({ value: v, label: fmtVolts(v) })) },
+    { key: "c1", label: "Y1 coupling", options: COUPLING },
+    { key: "v2", label: "Y2 volts / div", options: VOLT_DIV.map((v) => ({ value: v, label: fmtVolts(v) })) },
+    { key: "c2", label: "Y2 coupling", options: COUPLING },
+    {
+      key: "cursors",
+      label: "Cursors",
+      options: [
+        { value: "off", label: "Off" },
+        { value: "time", label: "Time" },
+        { value: "volt", label: "Voltage" },
+      ],
+    },
+    { key: "tA", label: "Cursor 1", options: [], range: { min: 0, max: 10, step: 0.1, unit: "div" }, when: (p) => p.props.cursors === "time" },
+    { key: "tB", label: "Cursor 2", options: [], range: { min: 0, max: 10, step: 0.1, unit: "div" }, when: (p) => p.props.cursors === "time" },
+    { key: "yA", label: "Cursor 1", options: [], range: { min: -4, max: 4, step: 0.1, unit: "div" }, when: (p) => p.props.cursors === "volt" },
+    { key: "yB", label: "Cursor 2", options: [], range: { min: -4, max: 4, step: 0.1, unit: "div" }, when: (p) => p.props.cursors === "volt" },
   ],
-  defaults: { tdiv: 0.005, v1: 2, v2: 2 },
+  defaults: { tdiv: 0.005, v1: 2, v2: 2, c1: "DC", c2: "DC", cursors: "off", tA: 2, tB: 6, yA: 2, yB: -2 },
   // its inputs: 1 MΩ each to the ground
   elements: () => [
     { type: "R", key: "y1", a: "Y1", b: "GND", r: 1e6 },
@@ -140,3 +164,29 @@ export const paperBits: PartDef = {
   defaults: {},
   elements: () => [],
 };
+
+/** what an input shows with its coupling: AC takes the signal's average (its DC part) away, GND shows the zero line.
+ *  `dc`: the signal's true average over its period; without it, the average of the window (exact over whole periods) */
+export function coupled(trace: number[], coupling: Coupling, dc?: number): number[] {
+  if (coupling === "GND") return trace.map(() => 0);
+  if (coupling !== "AC" || !trace.length) return trace;
+  const mean = dc ?? trace.reduce((a, b) => a + b, 0) / trace.length;
+  return trace.map((v) => v - mean);
+}
+
+/** the cursors' readings: Δt (and 1/Δt) or ΔU on each channel */
+export function cursorReading(p: Part): { mode: CursorMode; text: string[] } {
+  const mode = String(p.props.cursors ?? oscilloscope.defaults.cursors) as CursorMode;
+  const n = (k: string) => num(p, oscilloscope, k);
+  if (mode === "time") {
+    const dt = Math.abs(n("tB") - n("tA")) * n("tdiv");
+    const ms = dt * 1000;
+    return { mode, text: [`Δt = ${ms < 10 ? ms.toFixed(2) : ms.toFixed(1)} ms`, dt > 0 ? `1/Δt = ${+(1 / dt).toPrecision(3)} Hz` : ""] };
+  }
+  if (mode === "volt") {
+    const div = Math.abs(n("yB") - n("yA"));
+    const u = (v: number) => (div * v < 1 ? `${+(div * v * 1000).toPrecision(3)} mV` : `${+(div * v).toPrecision(3)} V`);
+    return { mode, text: [`ΔY1 = ${u(n("v1"))}`, `ΔY2 = ${u(n("v2"))}`] };
+  }
+  return { mode, text: [] };
+}

@@ -179,3 +179,25 @@ Sources: middle school — the ministry's 2016 program (منهاج العلوم 
 - 2026-11-26: 3AS confirmed from the official progressions; 1AS confirmed (official); 2AS from a teacher's copy of the progression (official PDF not reachable).
 
 Still open: Arduino / robot projects (outside the program): later or never.
+
+## Study of parts (2026-11-27)
+
+A screen beside the bench (toolbar **Study**, or **Study** on a part in the Inspector) where one part floats in 3D,
+alone, to see how it is made and how it works. Code in `study/`.
+
+Decided with the user: light and clean scene (follows the dark look like the bench), parts stylised like the bench,
+a **short** summary on the side (what it is, symbol, formulas, unit, uses, this model), 3AS parts first.
+
+- Four views for every part: **Outside**, **Cut open** (the front-right quarter taken away, cut faces filled),
+  **Exploded** (pieces pulled apart, each named), **X-ray** (casings see-through).
+- The model and the values can be changed; the 3D part follows (size, printing on the case).
+
+| Phase | Content | State |
+|---|---|---|
+| 1 | Study screen, the 4 views, labels, summary, links from the toolbar and the Inspector; the **capacitor**: plane (S, d, insulator → C = ε0·εr·S/d), ceramic (code 104), electrolytic (rolled foils, oxide, polarity), film (stacked metal-coated film) | done |
+| 2 | The capacitor working: charge and discharge in a small circuit (generator, R, switch), electrons moving, +q/−q on the plates, field between them, uc(t) and i(t) with τ = RC, energy ½CU² | done |
+| 3 | The coil: solenoid (N, ℓ, r, core → L = μ0·μr·N²·S/ℓ), lab coil (laminated core in/out), ferrite (code); RL circuit K 1 rise / 2 fall / open = spark; electrons round the turns, field lines, N and S | done |
+| 4 | Resistor (carbon / metal film with bands, wirewound; heats past its rating), lamp (screw bulb, halogen; filament T from the power balance, burns at 2.2 × P like the bench), diode (PN junction made large with carriers and depletion zone, 1N4007, LED); DC card with I(U) and the working point | done |
+| 5 | Cell (Daniell with ions, zinc–carbon AA, flat 4.5 V; U = E − r·I on a load, U(I)), DC motor (school model with Laplace forces, small 130 motor; back e.m.f., start current, held shaft, speed and current curves), loudspeaker and microphone (cone moved by the current, sound waves, induced voltage, tone played) | done |
+| 6 | Fuse (glass, ceramic with sand, car blade; the wire heats with I², glows, melts; time–current curve), breaker (MCB: bimetal thermal trip, coil and plunger magnetic trip, arc chute, trip curve; RCD 30 mA: toroid, leak, test button), switches (knife, push button, two-way with a staircase circuit) | done |
+| 7 | Export menu in the Study screen: picture with names, with numbers (+ key table), without labels → exam images (white, cropped, labels drawn in the language in use); circuit card's graph → exam images; picture to a file | done |

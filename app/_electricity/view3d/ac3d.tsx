@@ -4,7 +4,7 @@ import { RoundedBox } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { ROD } from "../catalog/alternating";
+import { ROD, cursorReading } from "../catalog/alternating";
 import { defOf, propOf } from "../catalog/parts";
 import { KNOB_HEIGHT, chargeOf, distToSegment, leavesAngle, leavesCharge, pivotSwing, rodEnds, rodHeight, rodHold } from "../core/charges";
 import type { Part } from "../core/doc";
@@ -91,7 +91,15 @@ export function Alternator3D({ part, v, h }: { part: Part; v: Visual; h: Handler
 // ---- Oscilloscope ----------------------------------------------------------------------------------------------------------------------
 const SCREEN = { w: 512, h: 410, divX: 10, divY: 8 };
 
-function drawScreen(tex: THREE.CanvasTexture, traces: number[][] | undefined, vdiv: number[]) {
+interface ScreenSettings {
+  vdiv: number[];
+  /** cursors: two x positions (divisions from the left) or two y positions (divisions from the middle) */
+  cursors: { mode: "off" | "time" | "volt"; a: number; b: number; text: string[] };
+}
+
+/** `traces`: what each input shows, its coupling already applied */
+function drawScreen(tex: THREE.CanvasTexture, traces: number[][] | undefined, set: ScreenSettings) {
+  const { vdiv } = set;
   const c = tex.image as HTMLCanvasElement;
   const g = c.getContext("2d")!;
   const { w, h, divX, divY } = SCREEN;
@@ -131,6 +139,36 @@ function drawScreen(tex: THREE.CanvasTexture, traces: number[][] | undefined, vd
     });
     g.stroke();
   });
+  const cur = set.cursors;
+  if (cur.mode !== "off") {
+    g.strokeStyle = "#ff8a3d";
+    g.lineWidth = 1.5;
+    g.setLineDash([8, 6]);
+    for (const at of [cur.a, cur.b]) {
+      g.beginPath();
+      if (cur.mode === "time") {
+        const x = (at / divX) * w;
+        g.moveTo(x, 0);
+        g.lineTo(x, h);
+      } else {
+        const y = h / 2 - at * (h / divY);
+        g.moveTo(0, y);
+        g.lineTo(w, y);
+      }
+      g.stroke();
+    }
+    g.setLineDash([]);
+    if (traces) {
+      g.font = "bold 22px Segoe UI, Arial, sans-serif";
+      g.textBaseline = "top";
+      const lines = cur.text.filter(Boolean);
+      const bw = Math.max(...lines.map((t) => g.measureText(t).width)) + 16;
+      g.fillStyle = "rgba(13, 31, 22, 0.85)";
+      g.fillRect(w - bw - 6, 6, bw, lines.length * 26 + 8);
+      g.fillStyle = "#ffb27a";
+      lines.forEach((t, i) => g.fillText(t, w - bw + 2, 10 + i * 26));
+    }
+  }
   tex.needsUpdate = true;
 }
 
@@ -147,8 +185,20 @@ export function Oscilloscope3D({ part, v, h }: { part: Part; v: Visual; h: Handl
   }, []);
   const v1 = Number(propOf(part, "v1"));
   const v2 = Number(propOf(part, "v2"));
+  const cur = cursorReading(part);
+  const time = cur.mode === "time";
+  const ca = Number(propOf(part, time ? "tA" : "yA"));
+  const cb = Number(propOf(part, time ? "tB" : "yB"));
+  const curText = cur.text.join("|");
   const hide = useHideReadings();
-  useEffect(() => drawScreen(tex, hide ? undefined : v.traces, [v1, v2]), [tex, v.traces, v1, v2, hide]);
+  useEffect(
+    () =>
+      drawScreen(tex, hide ? undefined : v.traces, {
+        vdiv: [v1, v2],
+        cursors: { mode: hide ? "off" : cur.mode, a: ca, b: cb, text: curText.split("|") },
+      }),
+    [tex, v.traces, v1, v2, cur.mode, ca, cb, curText, hide],
+  );
   useEffect(() => () => tex.dispose(), [tex]);
   return (
     <Shell part={part} v={v} h={h}>

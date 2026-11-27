@@ -2,10 +2,11 @@
 // Electricity Lab: the inspector — the selected part's name, settings, actions and readings; with nothing selected, the
 // readings of every part.
 
-import { Eye, Hand, Lightbulb, RotateCcw, RotateCw, Sparkles, ToggleLeft, Trash2 } from "lucide-react";
+import { CopyPlus, Focus, Hand, Lightbulb, RotateCcw, RotateCw, ScanSearch, Sparkles, Trash2 } from "lucide-react";
 import type { HouseReadings } from "../catalog/house";
 import { calorimeterReading, heatOf, hoistEnergies, hoistReading } from "../catalog/energy";
 import { laplaceForce } from "../catalog/magnets";
+import { frameTorque } from "../catalog/extras";
 import { clockStore, useSim } from "../core/clock";
 import type { V3 } from "../core/field";
 import { defOf, propOf, symbolFor } from "../catalog/parts";
@@ -15,7 +16,9 @@ import { L } from "../i18n/lang";
 import { type Solution, canonical, elementKey, reader } from "../core/solver";
 import { benchStore, edit } from "../core/store";
 import { S } from "../strings";
+import { STUDIED } from "../study/StudyScreen";
 import type { Selection } from "../view3d/Bench3D";
+import { Action, Button, Caption, Group, Popup, Row, Segmented, Switch, Value } from "./kit";
 
 export const fmtV = (v: number) => `${Math.abs(v) < 0.005 ? "0.00" : v.toFixed(2)} V`;
 export function fmtA(a: number) {
@@ -30,6 +33,16 @@ export function stateWord(p: Part): string | null {
   if (p.kind === "switch") return p.state.closed ? S.inspector.closed : S.inspector.open;
   if (p.kind === "twoway") return p.state.closed ? S.inspector.pos2 : S.inspector.pos1;
   if (p.kind === "breaker") return p.state.closed ? S.inspector.on : S.inspector.off;
+  if (p.kind === "button" || p.kind === "bbButton") return p.state.closed ? S.inspector.pressed : S.inspector.released;
+  return null;
+}
+
+/** The word for the "on" side of a part with a switch-like state, shown next to an on/off switch (two-way switches have
+ * two positions instead). */
+function onWord(p: Part): string | null {
+  if (p.kind === "switch") return S.inspector.closed;
+  if (p.kind === "breaker") return S.inspector.on;
+  if (p.kind === "button" || p.kind === "bbButton") return S.inspector.pressed;
   return null;
 }
 
@@ -57,7 +70,11 @@ export function readingsOf(p: Part, sol: Solution, field?: (at: V3) => V3, rms?:
       { label: "I", value: fmtA(e?.i ?? 0) },
     ];
     if (p.kind === "calorimeter")
-      return [{ label: "θ", value: `${calorimeterReading(p).text} °C` }, ...base, { label: S.inspector.heat, value: `${heatOf(s, p.id).toFixed(0)} J` }];
+      return [
+        { label: "θ", value: `${calorimeterReading(p).text} °C` },
+        ...base,
+        { label: S.inspector.heat, value: `${heatOf(s, p.id).toFixed(0)} J` },
+      ];
     const en = hoistEnergies(p, s);
     return [
       { label: "h", value: `${hoistReading(p).text} cm` },
@@ -66,9 +83,16 @@ export function readingsOf(p: Part, sol: Solution, field?: (at: V3) => V3, rms?:
       { label: S.inspector.ep, value: `${en.ep.toFixed(2)} J` },
     ];
   }
-  if (p.kind === "rod" || p.kind === "electroscope") {
+  if (p.kind === "rod" || p.kind === "electroscope" || p.kind === "pithBall") {
     const q = Number(p.props.charge ?? 0);
     return [{ label: "q", value: q > 0.005 ? `+${q.toFixed(2)}` : q < -0.005 ? q.toFixed(2) : S.inspector.neutral }];
+  }
+  if (p.kind === "frame" && !Number(propOf(p, "hand"))) {
+    const i = sol.el.get(elementKey(p.id, ""))?.i ?? 0;
+    return [
+      { label: "I", value: fmtA(i) },
+      { label: "Γ", value: `${(Math.abs(frameTorque(i)) * 1000).toFixed(2)} mN·m` },
+    ];
   }
   if (p.kind === "laplace") {
     const i = sol.el.get(elementKey(p.id, ""))?.i ?? 0;
@@ -135,6 +159,9 @@ export function Inspector({
   sol,
   selected,
   onFocus,
+  focused,
+  onDuplicate,
+  onStudy,
   house,
   field,
   rms,
@@ -143,6 +170,11 @@ export function Inspector({
   sol: Solution;
   selected: Selection;
   onFocus: (id: string) => void;
+  /** the part looked at closely now */
+  focused: string | null;
+  onDuplicate: (id: string) => void;
+  /** opens the study of a part (for the parts that can be studied) */
+  onStudy: (part: Part) => void;
   house?: HouseInfo;
   field?: (at: V3) => V3;
   rms?: Solution;
@@ -156,34 +188,37 @@ export function Inspector({
     return (
       <Card>
         <Title>{S.inspector.cable}</Title>
-        <div className="flex flex-wrap gap-2">
-          <Chip
-            danger
-            onClick={() => benchStore.change((d) => edit.removeWire(d, selected.id))}
-            icon={<Trash2 size={14} />}
-            label={S.inspector.remove}
-          />
-        </div>
+        <Button
+          variant="destructive"
+          className="bg-(--e-red-soft)"
+          icon={<Trash2 size={14} />}
+          onClick={() => benchStore.change((d) => edit.removeWire(d, selected.id))}
+        >
+          {S.inspector.remove}
+        </Button>
       </Card>
     );
 
   if (!part || !def) {
-    const rows = doc.parts.filter((p) => defOf(p.kind)?.symbol || defOf(p.kind)?.reading || ["laplace", "rod", "electroscope"].includes(p.kind));
+    const rows = doc.parts.filter(
+      (p) => defOf(p.kind)?.symbol || defOf(p.kind)?.reading || ["laplace", "rod", "electroscope", "pithBall"].includes(p.kind),
+    );
     if (!rows.length) return null;
     return (
       <Card>
         <Title>{S.inspector.readings}</Title>
-        <div className="flex flex-col gap-1 text-[13px]" data-testid="readings">
-          {rows.map((p) => (
-            <div key={p.id} className="flex items-baseline justify-between gap-3">
-              <span className="font-bold">{p.label}</span>
-              <span className="tabular-nums text-(--e-ink-2)">
-                {readingsOf(p, sol, field, rms)
-                  .map((r) => (["AC", "CB", "F", "h", "θ"].includes(r.label) ? `${r.label} ${r.value}` : r.value))
-                  .join(" · ")}
-              </span>
-            </div>
-          ))}
+        <div className="max-h-[52vh] overflow-y-auto">
+          <Group testid="readings">
+            {rows.map((p) => (
+              <Row key={p.id} label={p.label} strong>
+                <Value>
+                  {readingsOf(p, sol, field, rms)
+                    .map((r) => (["AC", "CB", "F", "h", "θ"].includes(r.label) ? `${r.label} ${r.value}` : r.value))
+                    .join(" · ")}
+                </Value>
+              </Row>
+            ))}
+          </Group>
         </div>
       </Card>
     );
@@ -191,13 +226,17 @@ export function Inspector({
 
   if (part.kind === "house" && house) return <HousePanel part={part} def={def} house={house} />;
   const readings = readingsOf(part, sol, field, rms);
+  const props = def.props.filter((pd) => !pd.when || pd.when(part));
+  const toggle = () => benchStore.change((d) => edit.setState(d, part.id, { closed: !part.state.closed }));
+  const word = onWord(part);
+  const duplicate = S.inspector.duplicate.replace(/\s*\(.*\)\s*$/, "");
   return (
     <Card>
-      <div className="flex items-center gap-2">
+      <div className="flex items-baseline gap-2 px-1">
         <input
           key={`${part.id}:${part.label}`}
           aria-label={S.inspector.label}
-          className="w-20 rounded-md bg-transparent px-1 text-[15px] font-extrabold outline-none focus:bg-(--e-field)"
+          className="-ms-1 w-24 rounded-md bg-transparent px-1 text-[17px] font-semibold tracking-[-0.02em] outline-none hover:bg-(--e-hover) focus:bg-(--e-field)"
           defaultValue={part.label}
           onBlur={(e) => {
             const v = e.target.value.trim();
@@ -205,82 +244,98 @@ export function Inspector({
           }}
           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
         />
-        <span className="ml-auto text-[12px] font-bold text-(--e-soft)">{L(def.name)}</span>
+        <span className="ms-auto truncate text-[12px] text-(--e-soft)">{L(def.name)}</span>
       </div>
 
-      {def.props.map((pd) =>
-        pd.range ? (
-          <RangeProp key={pd.key} part={part} pd={pd} />
-        ) : (
-          <label key={pd.key} className="flex items-center justify-between gap-3 text-[13px]">
-            <span className="font-bold text-(--e-ink-2)">{L(pd.label)}</span>
-            <select
-              className="rounded-lg bg-(--e-field) px-2 py-1 text-[13px] font-bold outline-none"
-              value={String(propOf(part, pd.key))}
-              onChange={(e) => {
-                const opt = pd.options.find((o) => String(o.value) === e.target.value);
-                if (opt) benchStore.change((d) => edit.setProp(d, part.id, pd.key, opt.value));
-              }}
-            >
-              {pd.options.map((o) => (
-                <option key={String(o.value)} value={String(o.value)}>
-                  {L(o.label)}
-                </option>
-              ))}
-            </select>
-          </label>
-        ),
+      {(props.length > 0 || word || part.kind === "twoway") && (
+        <Group>
+          {word && (
+            <Row label={word}>
+              <Switch checked={!!part.state.closed} onChange={toggle} label={word} />
+            </Row>
+          )}
+          {part.kind === "twoway" && (
+            <div className="p-1.5">
+              <Segmented
+                label={stateWord(part)!}
+                stretch
+                value={part.state.closed ? 2 : 1}
+                onChange={(v) => v !== (part.state.closed ? 2 : 1) && toggle()}
+                options={[
+                  { value: 1, label: S.inspector.pos1 },
+                  { value: 2, label: S.inspector.pos2 },
+                ]}
+              />
+            </div>
+          )}
+          {props.map((pd) =>
+            pd.range ? (
+              <RangeProp key={pd.key} part={part} pd={pd} />
+            ) : (
+              <Row key={pd.key} label={L(pd.label)}>
+                <Popup
+                  label={L(pd.label)}
+                  value={String(propOf(part, pd.key))}
+                  options={pd.options.map((o) => ({ value: String(o.value), label: L(o.label) }))}
+                  onChange={(v) => {
+                    const opt = pd.options.find((o) => String(o.value) === v);
+                    if (opt) benchStore.change((d) => edit.setProp(d, part.id, pd.key, opt.value));
+                  }}
+                />
+              </Row>
+            ),
+          )}
+        </Group>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        {stateWord(part) && (
-          <Chip
-            on={!!part.state.closed}
-            onClick={() => benchStore.change((d) => edit.setState(d, part.id, { closed: !part.state.closed }))}
-            icon={<ToggleLeft size={14} />}
-            label={stateWord(part)!}
-          />
-        )}
+      <div className="grid grid-cols-4 gap-x-1 gap-y-1.5">
+        <Action on={focused === part.id} onClick={() => onFocus(part.id)} icon={<Focus size={17} />} label={S.focus.focus} />
+        {part.kind in STUDIED && <Action onClick={() => onStudy(part)} icon={<ScanSearch size={17} />} label={S.study.study} />}
         {part.state.blown && (
-          <Chip
+          <Action
             onClick={() => benchStore.change((d) => edit.setState(d, part.id, { blown: false }))}
-            icon={<Lightbulb size={14} />}
+            icon={<Lightbulb size={17} />}
             label={part.kind === "multimeter" ? S.inspector.replaceFuse : S.inspector.replace}
           />
         )}
-        {(def.reading || def.kind === "supply" || def.kind === "oscilloscope") && <Chip onClick={() => onFocus(part.id)} icon={<Eye size={14} />} label={S.inspector.lookCloser} />}
         {part.kind === "rod" && (
-          <Chip
+          <Action
             onClick={() => benchStore.change((d) => edit.setProps(d, part.id, { charge: propOf(part, "material") === "glass" ? 1 : -1 }))}
-            icon={<Sparkles size={14} />}
+            icon={<Sparkles size={17} />}
             label={S.inspector.rub}
           />
         )}
-        {(part.kind === "rod" || part.kind === "electroscope") && (
-          <Chip onClick={() => benchStore.change((d) => edit.setProps(d, part.id, { charge: 0 }))} icon={<Hand size={14} />} label={S.inspector.touchHand} />
+        {(part.kind === "rod" || part.kind === "electroscope" || part.kind === "pithBall") && (
+          <Action
+            onClick={() => benchStore.change((d) => edit.setProps(d, part.id, { charge: 0 }))}
+            icon={<Hand size={17} />}
+            label={S.inspector.touchHand}
+          />
         )}
-        <Chip
+        <Action
           onClick={() => benchStore.change((d) => edit.rotate(d, part.id))}
-          icon={<RotateCw size={14} />}
+          icon={<RotateCw size={17} />}
           label={def.mount === "board" ? S.inspector.turnRound : S.inspector.rotate}
         />
-        <Chip
+        {part.kind !== "house" && (
+          <Action onClick={() => onDuplicate(part.id)} icon={<CopyPlus size={17} />} label={duplicate} title={S.inspector.duplicate} />
+        )}
+        <Action
           danger
           onClick={() => benchStore.change((d) => edit.removeParts(d, [part.id]))}
-          icon={<Trash2 size={14} />}
+          icon={<Trash2 size={17} />}
           label={S.inspector.remove}
         />
       </div>
 
       {readings.length > 0 && (
-        <div className="flex flex-col gap-1 text-[13px]" data-testid="part-readings">
+        <Group testid="part-readings">
           {readings.map((r, i) => (
-            <div key={i} className="flex items-baseline justify-between">
-              <span className="font-bold text-(--e-ink-2)">{L(r.label)}</span>
-              <span className="tabular-nums font-bold">{r.value}</span>
-            </div>
+            <Row key={i} label={L(r.label) || S.inspector.readings}>
+              <span className="text-[13px] font-semibold tabular-nums text-(--e-ink)">{r.value}</span>
+            </Row>
           ))}
-        </div>
+        </Group>
       )}
     </Card>
   );
@@ -288,43 +343,14 @@ export function Inspector({
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      className="pointer-events-auto flex w-60 flex-col gap-3 rounded-2xl bg-(--e-glass) p-4 shadow-(--e-shadow) backdrop-blur"
-      data-testid="inspector"
-    >
+    <div className="e-glass pointer-events-auto flex w-[264px] flex-col gap-2.5 rounded-[22px] p-3" data-testid="inspector">
       {children}
     </div>
   );
 }
 
 function Title({ children }: { children: React.ReactNode }) {
-  return <div className="text-[11px] font-extrabold uppercase tracking-wide text-(--e-soft)">{children}</div>;
-}
-
-export function Chip({
-  on,
-  onClick,
-  icon,
-  label,
-  danger,
-}: {
-  on?: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-  danger?: boolean;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
-        danger ? "bg-(--e-red-soft) text-(--e-red-ink) hover:bg-(--e-red-soft-hover)" : on ? "bg-(--e-accent) text-(--e-on-accent)" : "bg-(--e-field) text-(--e-ink) hover:bg-(--e-field-hover)"
-      }`}
-    >
-      {icon}
-      {label}
-    </button>
-  );
+  return <div className="px-1 text-[15px] font-semibold tracking-[-0.01em]">{children}</div>;
 }
 
 /** a setting moved with a slider: one undo step per drag */
@@ -332,11 +358,12 @@ function RangeProp({ part, pd }: { part: Part; pd: NonNullable<ReturnType<typeof
   const r = pd.range!;
   const value = Number(propOf(part, pd.key));
   const shown = r.unit ? `${value.toFixed(r.step < 1 ? 1 : 0)} ${r.unit}` : `${Math.round(value * 100)} %`;
+  const pct = `${((value - r.min) / (r.max - r.min || 1)) * 100}%`;
   return (
-    <label className="flex flex-col gap-1 text-[13px]">
-      <span className="flex justify-between font-bold text-(--e-ink-2)">
+    <label className="flex flex-col gap-0.5 px-3 pb-1.5 pt-2.5 text-[13px]">
+      <span className="flex justify-between">
         {L(pd.label)}
-        <span className="tabular-nums text-(--e-ink)">{shown}</span>
+        <span className="font-medium tabular-nums text-(--e-soft)">{shown}</span>
       </span>
       <input
         type="range"
@@ -350,7 +377,8 @@ function RangeProp({ part, pd }: { part: Part; pd: NonNullable<ReturnType<typeof
         onKeyDown={() => benchStore.begin()}
         onKeyUp={() => benchStore.end()}
         onChange={(e) => benchStore.live((d) => edit.setProp(d, part.id, pd.key, Number(e.target.value)))}
-        className="accent-(--e-accent)"
+        className="e-range w-full"
+        style={{ "--p": pct } as React.CSSProperties}
       />
     </label>
   );
@@ -377,43 +405,42 @@ function HousePanel({ part, def, house }: { part: Part; def: NonNullable<ReturnT
   return (
     <Card>
       <Title>{S.house.title}</Title>
-      <div className="flex max-h-[38vh] flex-col gap-2 overflow-y-auto pr-1">
-        {def.props.map((pd) => (
-          <label key={pd.key} className="flex flex-col gap-1 text-[12px]">
-            <span className="font-bold text-(--e-ink-2)">{L(pd.label)}</span>
-            <select
-              className="rounded-lg bg-(--e-field) px-2 py-1 text-[12px] font-bold outline-none"
-              value={String(propOf(part, pd.key))}
-              onChange={(e) => {
-                const opt = pd.options.find((o) => String(o.value) === e.target.value);
-                if (opt) benchStore.change((d) => edit.setProps(d, part.id, { [pd.key]: opt.value }));
-              }}
-            >
-              {pd.options.map((o) => (
-                <option key={String(o.value)} value={String(o.value)}>
-                  {L(o.label)}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
+      <div className="max-h-[34vh] overflow-y-auto">
+        <Group>
+          {def.props.map((pd) => (
+            <Row key={pd.key} label={L(pd.label)}>
+              <Popup
+                small
+                label={L(pd.label)}
+                value={String(propOf(part, pd.key))}
+                options={pd.options.map((o) => ({ value: String(o.value), label: L(o.label) }))}
+                onChange={(v) => {
+                  const opt = pd.options.find((o) => String(o.value) === v);
+                  if (opt) benchStore.change((d) => edit.setProps(d, part.id, { [pd.key]: opt.value }));
+                }}
+              />
+            </Row>
+          ))}
+        </Group>
       </div>
       {danger && (
         <div
-          className={`rounded-xl px-3 py-2 text-[13px] font-bold ${r.danger === "felt" ? "bg-(--e-orange-soft) text-(--e-orange-ink)" : "bg-(--e-red-soft) text-(--e-red-ink)"}`}
+          className={`rounded-xl px-3 py-2 text-[13px] font-semibold ${r.danger === "felt" ? "bg-(--e-orange-soft) text-(--e-orange-ink)" : "bg-(--e-red-soft) text-(--e-red-ink)"}`}
         >
           {danger}
         </div>
       )}
-      <div className="flex flex-col gap-1 text-[12px]" data-testid="house-readings">
+      <Caption>{S.inspector.readings}</Caption>
+      <Group testid="house-readings" className="-mt-1.5">
         {rows.map(([k, v]) => (
-          <div key={k} className="flex items-baseline justify-between gap-3">
-            <span className="font-bold text-(--e-ink-2)">{k}</span>
-            <span className="tabular-nums font-bold">{v}</span>
-          </div>
+          <Row key={k} label={k}>
+            <span className="text-[13px] font-semibold tabular-nums">{v}</span>
+          </Row>
         ))}
-      </div>
-      <Chip onClick={house.onResetEnergy} icon={<RotateCcw size={14} />} label={S.house.resetMeter} />
+      </Group>
+      <Button onClick={house.onResetEnergy} icon={<RotateCcw size={14} />}>
+        {S.house.resetMeter}
+      </Button>
     </Card>
   );
 }

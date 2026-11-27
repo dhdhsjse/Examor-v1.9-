@@ -220,13 +220,13 @@ export function SchematicPanel({
 
   return (
     <div className="flex h-full flex-col bg-(--e-panel)" tabIndex={0} onKeyDown={onKeyDown} data-testid="schematic-panel">
-      <div className="flex items-center gap-2 border-b border-(--e-edge) px-3 py-2">
-        <div className="flex rounded-full bg-(--e-field) p-0.5 text-[12px] font-bold">
+      <div className="flex items-center gap-2 border-b border-(--e-sep) px-3 py-2">
+        <div className="flex rounded-[9px] bg-(--e-field) p-0.5 text-[12px] font-medium">
           {(["auto", "draw"] as const).map((m) => (
             <button
               key={m}
               onClick={() => switchMode(m)}
-              className={`rounded-full px-3 py-1 ${mode === m ? "bg-(--e-panel) text-(--e-ink) shadow-sm" : "text-(--e-soft)"}`}
+              className={`rounded-[7px] px-3 py-1 ${mode === m ? "bg-(--e-knob) font-semibold text-(--e-ink) shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-(--e-soft) hover:text-(--e-ink)"}`}
             >
               {m === "auto" ? S.schematic.auto : S.schematic.draw}
             </button>
@@ -242,13 +242,13 @@ export function SchematicPanel({
       </div>
 
       {mode === "draw" && (
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-(--e-edge) px-3 py-2">
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-(--e-sep) px-3 py-2">
           {SYMBOL_KINDS.map((k) => (
             <button
               key={k.kind}
               title={L(k.label)}
               onClick={() => addSymbol(k.kind)}
-              className="flex h-9 w-12 items-center justify-center rounded-lg bg-(--e-field) text-(--e-ink) hover:bg-(--e-field-hover)"
+              className="flex h-9 w-12 items-center justify-center rounded-[10px] bg-(--e-field) text-(--e-ink) hover:bg-(--e-field-hover)"
             >
               <svg viewBox="-34 -22 68 44" width={44} height={28}>
                 <SymbolBody kind={k.kind} />
@@ -257,7 +257,7 @@ export function SchematicPanel({
           ))}
           <button
             onClick={check}
-            className="ml-auto flex items-center gap-1.5 rounded-full bg-(--e-accent) px-3 py-1.5 text-[12px] font-bold text-(--e-on-accent) hover:bg-(--e-accent-hover)"
+            className="ml-auto flex items-center gap-1.5 rounded-full bg-(--e-accent) px-3 py-1.5 text-[12px] font-medium text-(--e-on-accent) hover:bg-(--e-accent-hover)"
           >
             <Check size={14} />
             {S.schematic.check}
@@ -266,7 +266,7 @@ export function SchematicPanel({
       )}
       {mode === "draw" && verdict && (
         <div
-          className={`px-3 py-1.5 text-[12px] font-bold ${verdict === "match" ? "bg-(--e-green-soft) text-(--e-green-ink)" : "bg-(--e-red-soft) text-(--e-red-ink)"}`}
+          className={`px-3 py-1.5 text-[12px] font-medium ${verdict === "match" ? "bg-(--e-green-soft) text-(--e-green-ink)" : "bg-(--e-red-soft) text-(--e-red-ink)"}`}
           data-testid="verdict"
         >
           {verdict === "match" ? S.schematic.match : S.schematic.differ}
@@ -395,7 +395,7 @@ export function SchematicPanel({
 
 function IconBtn({ title, onClick, icon }: { title: string; onClick: () => void; icon: React.ReactNode }) {
   return (
-    <button title={title} onClick={onClick} className="flex h-7 w-7 items-center justify-center rounded-lg text-(--e-ink-2) hover:bg-(--e-hover)">
+    <button title={title} onClick={onClick} className="flex h-7 w-7 items-center justify-center rounded-full text-(--e-ink-2) hover:bg-(--e-hover)">
       {icon}
     </button>
   );

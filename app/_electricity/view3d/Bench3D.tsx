@@ -6,7 +6,8 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { defOf, propOf } from "../catalog/parts";
-import { scopeTraces } from "../core/ac";
+import { type Coupling, coupled } from "../catalog/alternating";
+import { analyze, scopeTraces } from "../core/ac";
 import { scopeHistory } from "../core/clock";
 import { BB_COLS, BB_MAIN_ROWS, BB_PITCH, type BenchDoc, type Part, TABLE, type TerminalId, isHole, rotXZ, rowZ } from "../core/doc";
 import { canPlace, terminalWorld, usedHoles } from "../core/geometry";
@@ -15,6 +16,7 @@ import { benchStore, edit } from "../core/store";
 import type { HouseReadings } from "../catalog/house";
 import type { V3 } from "../core/field";
 import { Cable, PLUG_H, PreviewCable } from "./cables3d";
+import { type Focus, type Pose, type Zoom, focusPose, partBox } from "./camera";
 import HouseCanvas from "./House3D";
 import { RHEOSTAT_TRACK } from "./instruments3d";
 import { type Handlers, Part3D } from "./parts3d";
@@ -42,12 +44,18 @@ export interface BenchProps {
   house?: { part: Part; r: HouseReadings; kwh: number };
   /** the magnetic field on the bench now */
   field: (at: V3) => V3;
-  /** the instrument to look at closely (n changes on each request) */
-  focus: { id: string; n: number } | null;
+  /** the part looked at closely, and from which side (null: the bench as it was before) */
+  focus: Focus | null;
+  /** the camera moved nearer or further (the buttons; the wheel zooms where the pointer is) */
+  zoom: Zoom | null;
   onSelect: (s: Selection) => void;
   onTerminal: (t: TerminalId) => void;
   onToggleSwitch: (id: string) => void;
   onBackground: () => void;
+  /** a part double-clicked: look at it closely */
+  onFocusPart: (id: string) => void;
+  /** the table double-clicked */
+  onBackgroundDouble: () => void;
 }
 
 const CAMERA_HOME: [number, number, number] = [-4, 43, 54];
@@ -114,31 +122,74 @@ function Scene(props: BenchProps & { high: boolean }) {
     get().invalidate();
   }, [size, get]);
 
-  // "Look closer": fly the camera to an instrument, in front of it
-  const focusTo = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
+  // Focus: fly the camera to a part (seen from the side asked), back to where it was when the focus ends
+  const flyTo = useRef<Pose | null>(null);
+  const before = useRef<Pose | null>(null);
+  const groups = useRef(new Map<string, THREE.Object3D>());
+  const groupRef = useCallback(
+    (id: string) => (o: THREE.Object3D | null) => {
+      if (o) groups.current.set(id, o);
+      else groups.current.delete(id);
+    },
+    [],
+  );
   useEffect(() => {
-    const p = props.focus && parts.find((q) => q.id === props.focus!.id);
-    if (!p) return;
-    const target = new THREE.Vector3(p.x, 5.5, p.z);
-    const [dx, dz] = rotXZ(0, 1, p.rot);
-    focusTo.current = { target, pos: new THREE.Vector3(p.x + dx * 25, 15, p.z + dz * 25) };
+    const c = get().controls as OrbitControlsImpl | null;
+    const cam = get().camera as THREE.PerspectiveCamera;
+    const f = props.focus;
+    if (!f) {
+      if (before.current) flyTo.current = before.current;
+      before.current = null;
+      get().invalidate();
+      return;
+    }
+    const p = parts.find((q) => q.id === f.id);
+    const obj = groups.current.get(f.id);
+    const box = obj && partBox(obj);
+    if (!p || !box || !c) return;
+    if (!before.current) before.current = { pos: cam.position.clone(), target: c.target.clone() };
+    const host = p.host ? parts.find((q) => q.id === p.host) : undefined;
+    flyTo.current = focusPose(box, f.view, host ? host.rot : p.rot, cam);
     get().invalidate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.focus]);
+  // the zoom buttons: nearer to (or further from) what the camera turns around
+  useEffect(() => {
+    const c = get().controls as OrbitControlsImpl | null;
+    if (!props.zoom || !c) return;
+    const from = flyTo.current ?? { pos: get().camera.position.clone(), target: c.target.clone() };
+    const off = from.pos.clone().sub(from.target);
+    const len = Math.max(c.minDistance, Math.min(c.maxDistance, off.length() * props.zoom.k));
+    flyTo.current = { target: from.target.clone(), pos: from.target.clone().addScaledVector(off.normalize(), len) };
+    get().invalidate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.zoom]);
   useFrame((_, dt) => {
-    const f = focusTo.current;
+    const f = flyTo.current;
     const c = get().controls as OrbitControlsImpl | null;
     if (!f || !c) return;
-    const k = Math.min(1, dt * 5);
+    const k = Math.min(1, dt * 6);
     get().camera.position.lerp(f.pos, k);
     c.target.lerp(f.target, k);
     c.update();
-    if (get().camera.position.distanceTo(f.pos) < 0.05) focusTo.current = null;
+    if (get().camera.position.distanceTo(f.pos) < 0.02 && c.target.distanceTo(f.target) < 0.02) flyTo.current = null;
     get().invalidate();
   });
+  // turning the camera by hand stops a flight under way
+  useEffect(() => {
+    const el = gl.domElement;
+    const stop = () => (flyTo.current = null);
+    el.addEventListener("pointerdown", stop);
+    el.addEventListener("wheel", stop, { passive: true });
+    return () => {
+      el.removeEventListener("pointerdown", stop);
+      el.removeEventListener("wheel", stop);
+    };
+  }, [gl]);
 
   useEffect(() => {
-    focusTo.current = null;
+    flyTo.current = null;
+    before.current = null;
     camera.position.set(...CAMERA_HOME);
     controls?.target.set(...TARGET_HOME);
     controls?.update();
@@ -164,6 +215,8 @@ function Scene(props: BenchProps & { high: boolean }) {
         return toScreen(at[0], at[1] + (isHole(t) ? 0.03 : stack ? PLUG_H * stack - 0.6 : 0.4), at[2]);
       },
       projectWorld: toScreen,
+      /** where the camera is and what it turns around */
+      camera: () => ({ pos: camera.position.toArray(), target: (get().controls as OrbitControlsImpl | null)?.target.toArray() ?? null }),
       /** a board part's body on screen */
       projectBoardPart: (id: string) => {
         const p = parts.find((q) => q.id === id);
@@ -174,7 +227,7 @@ function Scene(props: BenchProps & { high: boolean }) {
         return toScreen(host.x + dx, 1.2 + (p.kind === "led" ? 1.2 : 0.55), host.z + dz);
       },
     };
-  }, [parts, wires, camera, gl]);
+  }, [parts, wires, camera, gl, get]);
 
   /** a drag on the table plane at height y: calls `move` with the hit point; `onClick` when the pointer did not move */
   const drag = useCallback(
@@ -317,17 +370,25 @@ function Scene(props: BenchProps & { high: boolean }) {
   const clockT = props.clockT;
   const traces = useMemo(() => {
     const m = new Map<string, number[][]>();
+    // AC coupling takes away each input's true average (over a period of the bench's alternating sources)
+    let avg: Solution | null = null;
     for (const p of parts) {
       if (p.kind !== "oscilloscope") continue;
       const tdiv = Number(propOf(p, "tdiv"));
-      if (clockT !== null) {
-        // what the inputs did over the last ten divisions of bench time
-        const to = Math.max(clockT, 10 * tdiv);
-        m.set(
-          p.id,
-          ["y1", "y2"].map((k) => scopeHistory.window(`${p.id}:${k}`, to - 10 * tdiv, to, 240)),
-        );
-      } else m.set(p.id, scopeTraces(parts, wires, p, tdiv, ["y1", "y2"]));
+      const raw =
+        clockT !== null
+          ? // what the inputs did over the last ten divisions of bench time
+            ["y1", "y2"].map((k) => {
+              const to = Math.max(clockT, 10 * tdiv);
+              return scopeHistory.window(`${p.id}:${k}`, to - 10 * tdiv, to, 240);
+            })
+          : scopeTraces(parts, wires, p, tdiv, ["y1", "y2"]);
+      const couplings = ["c1", "c2"].map((k) => String(propOf(p, k)) as Coupling);
+      if (clockT === null && couplings.includes("AC")) avg ??= analyze(parts, wires).avg;
+      m.set(
+        p.id,
+        raw.map((tr, k) => coupled(tr, couplings[k], avg?.el.get(`${p.id}:y${k + 1}`)?.u)),
+      );
     }
     return m;
   }, [parts, wires, clockT]);
@@ -348,6 +409,14 @@ function Scene(props: BenchProps & { high: boolean }) {
     if (e.delta > 5) return; // that was a camera drag
     props.onBackground();
   };
+  const { onFocusPart } = props;
+  const onPartDouble = useCallback(
+    (id: string) => (e: ThreeEvent<MouseEvent>) => {
+      e.stopPropagation();
+      onFocusPart(id);
+    },
+    [onFocusPart],
+  );
 
   return (
     <>
@@ -375,7 +444,7 @@ function Scene(props: BenchProps & { high: boolean }) {
         </Environment>
       )}
 
-      <group onClick={background}>
+      <group onClick={background} onDoubleClick={() => props.onBackgroundDouble()}>
         <RoundedBox args={[TABLE.w, 3, TABLE.d]} radius={1.2} smoothness={4} position={[0, -1.5, 0]} receiveShadow>
           <meshStandardMaterial color="#f3eee6" roughness={0.85} />
         </RoundedBox>
@@ -389,26 +458,27 @@ function Scene(props: BenchProps & { high: boolean }) {
       {parts.map((p) => {
         const def = defOf(p.kind);
         return (
-          <Part3D
-            key={p.id}
-            part={p}
-            parts={parts}
-            h={handlers}
-            v={{
-              selected: selected?.kind === "part" && selected.id === p.id,
-              pending,
-              glow: def?.glow?.(p, reader(props.acFast ? props.rms : sol, p.id)) ?? 0,
-              shorted: sol.shortCircuit.includes(p.id),
-              used: boardUse.get(p.id),
-              speed: def?.speed?.(p, reader(sol, p.id)) ?? 0,
-              reading: def?.reading?.(p, reader(sol, p.id), props.field, reader(props.rms, p.id)),
-              traces: traces.get(p.id),
-              field: props.field,
-              current: sol.el.get(p.id)?.i ?? 0,
-              limited: sol.limited.includes(p.id),
-              supplyCurrent: p.kind === "supply" ? -(sol.el.get(p.id)?.i ?? 0) : undefined,
-            }}
-          />
+          <group key={p.id} ref={groupRef(p.id)} onDoubleClick={onPartDouble(p.id)}>
+            <Part3D
+              part={p}
+              parts={parts}
+              h={handlers}
+              v={{
+                selected: selected?.kind === "part" && selected.id === p.id,
+                pending,
+                glow: def?.glow?.(p, reader(props.acFast ? props.rms : sol, p.id)) ?? 0,
+                shorted: sol.shortCircuit.includes(p.id),
+                used: boardUse.get(p.id),
+                speed: def?.speed?.(p, reader(sol, p.id)) ?? 0,
+                reading: def?.reading?.(p, reader(sol, p.id), props.field, reader(props.rms, p.id)),
+                traces: traces.get(p.id),
+                field: props.field,
+                current: sol.el.get(p.id)?.i ?? 0,
+                limited: sol.limited.includes(p.id),
+                supplyCurrent: p.kind === "supply" ? -(sol.el.get(p.id)?.i ?? 0) : undefined,
+              }}
+            />
+          </group>
         );
       })}
 
@@ -444,7 +514,8 @@ function Scene(props: BenchProps & { high: boolean }) {
         makeDefault
         enableDamping
         dampingFactor={0.12}
-        minDistance={14}
+        minDistance={3}
+        zoomToCursor
         maxDistance={200}
         maxPolarAngle={Math.PI / 2 - 0.08}
         target={TARGET_HOME}

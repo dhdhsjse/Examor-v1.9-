@@ -304,7 +304,8 @@ export function Oersted3D({ part, v, h }: { part: Part; v: Visual; h: Handlers }
 }
 
 export function Coil3D({ part, v, h }: { part: Part; v: Visual; h: Handlers }) {
-  const iron = propOf(part, "core") === "iron";
+  const core = String(propOf(part, "core"));
+  const iron = core === "iron" || core === "steel";
   const turns = Number(propOf(part, "turns"));
   const rings = Math.round(10 + turns / 50);
   return (
@@ -333,7 +334,7 @@ export function Coil3D({ part, v, h }: { part: Part; v: Visual; h: Handlers }) {
       {iron && (
         <mesh castShadow position={[0.8, COIL.height, 0]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.35, 0.35, COIL.length + 3, 12]} />
-          <meshStandardMaterial color="#8d939b" metalness={0.8} roughness={0.4} />
+          <meshStandardMaterial color={core === "steel" ? "#5d6b7d" : "#8d939b"} metalness={0.85} roughness={core === "steel" ? 0.25 : 0.4} />
         </mesh>
       )}
       <FlatLabel text={part.label} x={0} z={2.4} y={0.02} w={2.4} color="#55607a" />

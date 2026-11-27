@@ -4,6 +4,7 @@
 
 import dynamic from "next/dynamic";
 import "./electricity.css";
+import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HOUSE, houseReadings } from "./catalog/house";
 import { defOf } from "./catalog/parts";
@@ -15,19 +16,23 @@ import { stepEnergy } from "./catalog/energy";
 import { analyze } from "./core/ac";
 import { circuitState, clockStore, scopeHistory, useClock, withCircuitState } from "./core/clock";
 import { shareOnContact } from "./core/charges";
+import { copyPart, hasCopy, pasteCopy } from "./core/clipboard";
 import { benchFieldOf, overloads, reactiveKeys, reader, solve, stepCircuit, trips } from "./core/solver";
 import { benchStore, edit, nextLabel, useBench } from "./core/store";
 import { SchematicPanel } from "./schematic/SchematicPanel";
 import { useAppLang } from "./i18n/lang";
 import { S } from "./strings";
-import { Library, MyBenches, ReadyBenches, TopBar } from "./ui/Chrome";
+import { Library, MyBenches, ReadyBenches, TopBar, Versions } from "./ui/Chrome";
 import { openBench, saveBench } from "./ui/fileActions";
 import { ClockDock } from "./ui/ClockDock";
 import { DataDrawer, makeRow } from "./ui/DataDrawer";
 import { schematicSvg, svgToPng, toExam, toFile } from "./ui/exports";
 import { takePhoto } from "./view3d/photo";
+import { FocusBar } from "./ui/FocusBar";
 import { Inspector } from "./ui/Inspector";
+import { STUDIED, type StudyState, StudyScreen, studyDefaults } from "./study/StudyScreen";
 import type { Selection } from "./view3d/Bench3D";
+import type { Focus, FocusView, Zoom } from "./view3d/camera";
 
 const Bench3D = dynamic(() => import("./view3d/Bench3D"), { ssr: false });
 
@@ -75,10 +80,18 @@ export default function ElectricityClient() {
   const [viewKey, setViewKey] = useState(0);
   const [schematic, setSchematic] = useState<"off" | "auto" | "draw">("off");
   const [dataOpen, setDataOpen] = useState(false);
-  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
+  const [focusRaw, setFocus] = useState<Focus | null>(null);
+  // a focused part that no longer exists (removed, undo, another bench) ends the focus
+  const focus = focusRaw && doc.parts.some((p) => p.id === focusRaw.id) ? focusRaw : null;
+  const focusedPart = focus ? doc.parts.find((p) => p.id === focus.id) : undefined;
+  const [zoom, setZoom] = useState<Zoom | null>(null);
   const [myBenches, setMyBenches] = useState(false);
   const [readyOpen, setReadyOpen] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // the study of parts: open or not, and what it shows (kept while the bench is shown)
+  const [studyOpen, setStudyOpen] = useState(false);
+  const [studySt, setStudySt] = useState<StudyState>(studyDefaults);
 
   // the bench kept last time (or the starter bench), then keep saving it
   useEffect(() => {
@@ -246,10 +259,25 @@ export default function ElectricityClient() {
   const onToggleSwitch = useCallback((id: string) => {
     benchStore.change((d) => edit.setState(d, id, { closed: !d.parts.find((p) => p.id === id)?.state.closed }));
   }, []);
+  /** the copied part put on the bench, selected */
+  const pasteHere = useCallback(() => {
+    const out = pasteCopy(benchStore.get().doc);
+    if (!out) return setNotice(S.library.boardFull);
+    benchStore.change(() => out.doc);
+    setPending(null);
+    setSelected({ kind: "part", id: out.id });
+  }, []);
   const onBackground = useCallback(() => {
     setPending(null);
     setSelected(null);
   }, []);
+  /** look at a part closely (from the side asked, or the one in use), selected; the same part again ends it */
+  const focusOn = useCallback((id: string, view?: FocusView, toggle = false) => {
+    setPending(null);
+    setSelected({ kind: "part", id });
+    setFocus((f) => (toggle && f?.id === id ? null : { id, view: view ?? (f?.id === id ? f.view : "angle"), n: (f?.n ?? 0) + 1 }));
+  }, []);
+  const unfocus = useCallback(() => setFocus(null), []);
 
   const add = (kind: string) => {
     const def = defOf(kind);
@@ -292,10 +320,10 @@ export default function ElectricityClient() {
     } else pic = await takePhoto(what === "photoHiddenExam");
     if (!pic) return setNotice(S.file.nothing);
     if (what.endsWith("File")) {
-      await toFile(pic.url, `${d.title || "bench"} - ${what === "schematicFile" ? "schematic" : "photo"}`);
+      await toFile(pic.url, `${d.title || S.untitled} - ${what === "schematicFile" ? S.exportName.schematic : S.exportName.photo}`);
       return;
     }
-    const name = what === "schematicExam" ? "schematic" : what === "photoExam" ? "photo" : "photo (readings hidden)";
+    const name = what === "schematicExam" ? "schematic" : what === "photoExam" ? "photo" : "photoHidden";
     setNotice((await toExam(d, name, pic.url, pic.w / pic.h)) ? S.file.added : S.file.failed);
   };
 
@@ -308,6 +336,8 @@ export default function ElectricityClient() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // the bench's keys do nothing while a part is studied
+      if (studyOpen) return;
       const el = e.target as HTMLElement | null;
       if (el?.closest("input,textarea,select")) return;
       const mod = e.ctrlKey || e.metaKey;
@@ -324,103 +354,163 @@ export default function ElectricityClient() {
       } else if (mod && k === "o") {
         e.preventDefault();
         void openBench().then((ok) => !ok && setNotice(S.file.invalid));
+      } else if (mod && (k === "c" || k === "d") && selected?.kind === "part") {
+        e.preventDefault();
+        copyPart(benchStore.get().doc, selected.id);
+        if (k === "d") pasteHere();
+      } else if (mod && k === "v" && hasCopy()) {
+        e.preventDefault();
+        pasteHere();
       } else if (mod) return;
       else if (e.key === "Delete" || e.key === "Backspace") removeSelected();
       else if (k === "r" && selected?.kind === "part") benchStore.change((d) => edit.rotate(d, selected.id));
-      else if (e.key === "Escape") onBackground();
+      else if (e.key === "Escape") {
+        // a cable being drawn first, then the focus, then the selection
+        if (pending) setPending(null);
+        else if (focus) unfocus();
+        else onBackground();
+      } else if (k === "f" && selected?.kind === "part") focusOn(selected.id, undefined, true);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [removeSelected, selected, onBackground]);
+  }, [removeSelected, selected, onBackground, pasteHere, pending, focus, unfocus, focusOn, studyOpen]);
 
   const selectedPart = selected?.kind === "part" ? selected.id : null;
 
   return (
-    <div key={lang} className="elec flex h-full w-full select-none flex-col font-[family-name:var(--font-nunito)]">
+    <div key={lang} className="elec flex h-full w-full select-none flex-col">
       <TopBar
         dots={dots}
         setDots={setDots}
         quality={quality}
         setQuality={setQuality}
-        onResetView={() => setViewKey((k) => k + 1)}
+        onResetView={() => {
+          setFocus(null);
+          setViewKey((k) => k + 1);
+        }}
         schematicOpen={schematic !== "off"}
         toggleSchematic={() => setSchematic((s) => (s === "off" ? "auto" : "off"))}
         dataOpen={dataOpen}
         toggleData={() => setDataOpen((o) => !o)}
         onMyBenches={() => setMyBenches(true)}
+        onVersions={() => setVersionsOpen(true)}
         onReady={() => setReadyOpen(true)}
         onExport={(w) => void exportPicture(w)}
         onNotice={setNotice}
+        study={studyOpen}
+        toggleStudy={() => setStudyOpen((o) => !o)}
       />
-      <div className="flex min-h-0 flex-1">
-        {!housePart && <Library onAdd={add} />}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="relative min-h-0 flex-1">
-            {ready && (
-              <Bench3D
+      {studyOpen ? (
+        <StudyScreen st={studySt} set={setStudySt} onClose={() => setStudyOpen(false)} quality={quality} />
+      ) : (
+        <div className="flex min-h-0 flex-1">
+          {!housePart && <Library onAdd={add} />}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="relative min-h-0 flex-1">
+              {ready && (
+                <Bench3D
+                  doc={doc}
+                  sol={sol}
+                  rms={rms}
+                  acFast={acFast}
+                  clockT={reactive ? clock.t : null}
+                  selected={selected}
+                  pending={pending}
+                  dots={dots}
+                  quality={quality}
+                  viewKey={viewKey}
+                  focus={focus}
+                  zoom={zoom}
+                  field={field}
+                  house={housePart && houseR ? { part: housePart, r: houseR, kwh } : undefined}
+                  onSelect={onSelect}
+                  onTerminal={onTerminal}
+                  onToggleSwitch={onToggleSwitch}
+                  onBackground={onBackground}
+                  onFocusPart={focusOn}
+                  onBackgroundDouble={unfocus}
+                />
+              )}
+              {focus && focusedPart && !housePart && (
+                <FocusBar
+                  label={focusedPart.label}
+                  view={focus.view}
+                  onView={(v) => focusOn(focus.id, v)}
+                  onZoom={(k) => setZoom((z) => ({ k, n: (z?.n ?? 0) + 1 }))}
+                  onClose={unfocus}
+                />
+              )}
+              <div className="pointer-events-none absolute right-4 top-4 flex flex-col items-end gap-3">
+                {sol.shortCircuit.length > 0 && (
+                  <div className="e-glass pointer-events-auto flex items-center gap-2 rounded-full py-2 pe-4 ps-2.5 text-[13px] font-semibold text-(--e-red-ink)">
+                    <span className="grid h-6 w-6 place-items-center rounded-full bg-[#ff3b30] text-[#ffffff]">
+                      <TriangleAlert size={13} strokeWidth={2.5} />
+                    </span>
+                    {S.shortCircuit}
+                  </div>
+                )}
+                <Inspector
+                  doc={doc}
+                  sol={sol}
+                  rms={!reactive && analysis.ac ? rms : undefined}
+                  field={field}
+                  selected={housePart ? { kind: "part", id: housePart.id } : selected}
+                  onFocus={(id) => focusOn(id, undefined, true)}
+                  focused={focus?.id ?? null}
+                  onStudy={(p) => {
+                    const open = STUDIED[p.kind];
+                    if (!open) return;
+                    setStudySt((s) => open({ ...s, view: "outside" }, { ...defOf(p.kind)?.defaults, ...p.props }));
+                    setStudyOpen(true);
+                  }}
+                  onDuplicate={(id) => {
+                    copyPart(benchStore.get().doc, id);
+                    pasteHere();
+                  }}
+                  house={
+                    houseR
+                      ? { r: houseR, kwh, cost: kwh * HOUSE.pricePerKWh, onResetEnergy: () => setEnergy({ bench: doc.benchId, kwh: 0 }) }
+                      : undefined
+                  }
+                />
+              </div>
+              {timed && <ClockDock />}
+              {notice && (
+                <div className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-(--e-pop) px-4 py-2 text-[13px] font-medium text-(--e-on-pop) shadow-(--e-shadow) backdrop-blur-xl">
+                  {notice}
+                </div>
+              )}
+            </div>
+            {dataOpen && (
+              <DataDrawer
                 doc={doc}
                 sol={sol}
                 rms={rms}
-                acFast={acFast}
-                clockT={reactive ? clock.t : null}
-                selected={selected}
-                pending={pending}
-                dots={dots}
-                quality={quality}
-                viewKey={viewKey}
-                focus={focus}
                 field={field}
-                house={housePart && houseR ? { part: housePart, r: houseR, kwh } : undefined}
-                onSelect={onSelect}
-                onTerminal={onTerminal}
-                onToggleSwitch={onToggleSwitch}
-                onBackground={onBackground}
+                autoEvery={autoEvery}
+                setAutoEvery={setAutoEvery}
+                onNotice={setNotice}
+                onClose={() => setDataOpen(false)}
               />
             )}
-            <div className="pointer-events-none absolute right-4 top-4 flex flex-col items-end gap-3">
-              {sol.shortCircuit.length > 0 && (
-                <div className="pointer-events-auto rounded-xl bg-(--e-red-soft) px-3 py-2 text-[13px] font-bold text-(--e-red-ink) shadow-sm">
-                  {S.shortCircuit}
-                </div>
-              )}
-              <Inspector
+          </div>
+          {schematic !== "off" && (
+            <div className="w-[38%] min-w-[340px] border-l border-(--e-edge)">
+              <SchematicPanel
                 doc={doc}
-                sol={sol}
-                rms={!reactive && analysis.ac ? rms : undefined}
-                field={field}
-                selected={housePart ? { kind: "part", id: housePart.id } : selected}
-                onFocus={(id) => setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))}
-                house={
-                  houseR
-                    ? { r: houseR, kwh, cost: kwh * HOUSE.pricePerKWh, onResetEnergy: () => setEnergy({ bench: doc.benchId, kwh: 0 }) }
-                    : undefined
-                }
+                mode={schematic}
+                setMode={setSchematic}
+                selectedPart={selectedPart}
+                onSelectPart={(id) => onSelect(id ? { kind: "part", id } : null)}
+                onClose={() => setSchematic("off")}
               />
             </div>
-            {timed && <ClockDock />}
-            {notice && (
-              <div className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-(--e-pop) px-4 py-2 text-[13px] font-bold text-(--e-on-pop) shadow-lg">
-                {notice}
-              </div>
-            )}
-          </div>
-          {dataOpen && <DataDrawer doc={doc} sol={sol} rms={rms} field={field} autoEvery={autoEvery} setAutoEvery={setAutoEvery} onNotice={setNotice} onClose={() => setDataOpen(false)} />}
+          )}
         </div>
-        {schematic !== "off" && (
-          <div className="w-[38%] min-w-[340px] border-l border-(--e-edge)">
-            <SchematicPanel
-              doc={doc}
-              mode={schematic}
-              setMode={setSchematic}
-              selectedPart={selectedPart}
-              onSelectPart={(id) => onSelect(id ? { kind: "part", id } : null)}
-              onClose={() => setSchematic("off")}
-            />
-          </div>
-        )}
-      </div>
+      )}
       {myBenches && <MyBenches onClose={() => setMyBenches(false)} />}
       {readyOpen && <ReadyBenches onClose={() => setReadyOpen(false)} />}
+      {versionsOpen && <Versions onClose={() => setVersionsOpen(false)} />}
     </div>
   );
 }

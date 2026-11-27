@@ -4,13 +4,14 @@
 import { type ReadyBench, readyDoc } from "../catalog/ready";
 import { type BenchDoc, emptyDoc } from "../core/doc";
 import { fileNameOf, fileState, openLabFile, saveLabAs, writeLabAt } from "../core/labFiles";
-import { fileNameFor, keepBench, parseBench, toFile } from "../core/library";
+import { addVersion, fileNameFor, keepBench, parseBench, saveNow, toFile } from "../core/library";
 import { benchStore } from "../core/store";
 
 const doc = () => benchStore.get().doc;
 
 async function replace(next: BenchDoc, file: { path: string | null; name: string } = { path: null, name: "" }) {
   await keepBench(doc()).catch(() => {});
+  await addVersion(doc(), "replaced").catch(() => {});
   benchStore.load(next);
   fileState.set({ ...file, saved: next, failed: false });
 }
@@ -31,6 +32,7 @@ export async function saveBench(as = false) {
       path = got || null;
     }
     fileState.set({ path, name: path ? fileNameOf(path) : st.name || fileNameFor(d.title), saved: d, failed: false });
+    await addVersion(d, "save").catch(() => {});
   } catch {
     fileState.set({ failed: true });
   }
@@ -50,3 +52,16 @@ export const openSaved = (b: BenchDoc) => replace(b);
 
 /** a ready bench, opened as a new bench */
 export const openReady = (r: ReadyBench) => replace(readyDoc(r));
+
+/** back to the exam app (the bench is written first; it opens again as it was next time) */
+export async function backToExams() {
+  await saveNow(benchStore.get().doc);
+  window.location.assign(new URL("/", window.location.href).toString());
+}
+
+/** an earlier version of the bench in place of this one (this one is kept as a version first: it can come back) */
+export async function restoreVersion(v: BenchDoc) {
+  await addVersion(doc(), "replaced").catch(() => {});
+  // the same bench (same id): its file and My benches entry go on
+  benchStore.change(() => ({ ...v, benchId: doc().benchId }));
+}

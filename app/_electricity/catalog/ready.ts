@@ -649,6 +649,133 @@ export const READY: ReadyBench[] = [
         wire("c:b", "o:GND");
       }),
   },
+  // ---- benches added with the parts that closed the plan's gaps ----
+  {
+    id: "1am-doorbell",
+    level: "1AM",
+    title: "A doorbell: push button and buzzer",
+    build: () =>
+      bench((put, wire) => {
+        put("g", "battery", -20, 6);
+        put("k", "button", -2, 12);
+        put("b", "buzzer", 14, -4);
+        wire("g:+", "k:a");
+        wire("k:b", "b:+");
+        wire("b:-", "g:-");
+      }),
+  },
+  {
+    id: "2am-permanent",
+    level: "2AM",
+    title: "Temporary and permanent magnets",
+    build: () =>
+      bench((put, wire) => {
+        put("g", "supply", -30, 6, { props: { volts: 12, ilim: 2 } });
+        put("k", "switch", -16, 14);
+        put("b1", "coil", 0, -12, { props: { turns: 500, core: "iron" } });
+        put("b2", "coil", 0, 4, { props: { turns: 500, core: "steel" } });
+        put("o1", "objects", 10, -12, { props: { material: "steel" } });
+        put("o2", "objects", 10, 4, { props: { material: "steel" } });
+        wire("g:+", "k:b");
+        wire("k:a", "b1:a");
+        wire("b1:b", "b2:a");
+        wire("b2:b", "g:-");
+      }),
+  },
+  {
+    id: "4am-pith",
+    level: "4AM",
+    title: "The pith ball: attraction, contact, repulsion",
+    build: () =>
+      bench((put) => {
+        put("p", "pithBall", 8, 0);
+        put("r1", "rod", -16, -8, { props: { material: "glass", hold: "hand" } });
+        put("r2", "rod", -16, 8, { props: { material: "plastic", hold: "hand" } });
+      }),
+  },
+  {
+    id: "2as-microphone",
+    level: "2AS",
+    title: "The microphone",
+    build: () =>
+      bench((put, wire) => {
+        put("m", "microphone", -16, 2, { props: { sound: "loud" } });
+        put("o", "oscilloscope", 8, -6, { props: { tdiv: 0.002, v1: 0.02 } });
+        wire("m:b", "o:Y1");
+        wire("m:a", "o:GND");
+      }),
+  },
+  {
+    id: "2as-frame-motor",
+    level: "2AS",
+    title: "A coil in a magnet turns when a current flows",
+    build: () =>
+      bench((put, wire) => {
+        put("g", "supply", -30, 8, { props: { volts: 2, ilim: 1 } });
+        put("k", "switch", -14, 14);
+        put("f", "frame", 6, -6);
+        wire("g:+", "k:b");
+        wire("k:a", "f:b");
+        wire("f:a", "g:-");
+      }),
+  },
+  {
+    id: "2as-frame-generator",
+    level: "2AS",
+    title: "A coil turned in a magnet gives a voltage",
+    build: () =>
+      bench((put, wire) => {
+        put("f", "frame", -12, -6, { props: { hand: 1 } });
+        put("o", "oscilloscope", 14, -4, { props: { tdiv: 0.2, v1: 0.05 } });
+        wire("f:b", "o:Y1");
+        wire("f:a", "o:GND");
+      }),
+  },
+  {
+    id: "3as-caps-series",
+    level: "3AS",
+    title: "Two capacitors in series",
+    build: () =>
+      bench((put, wire) => {
+        put("g", "supply", -30, 6, { props: { volts: 6, ilim: 1 } });
+        put("k", "twoway", -14, 14);
+        put("r", "resistorModule", -10, -10, { props: { ohms: 1000 } });
+        put("c1", "capacitor", 6, -10, { props: { farads: 1e-3 } });
+        put("c2", "capacitor", 22, -10, { props: { farads: 1e-3 } });
+        put("v", "multimeter", 14, 12, { props: { dial: "V20" } });
+        wire("g:+", "k:1");
+        wire("k:c", "r:a");
+        wire("r:b", "c1:a");
+        wire("c1:b", "c2:a");
+        wire("c2:b", "g:-");
+        wire("k:2", "c2:b");
+        wire("c1:a", "v:V");
+        wire("c2:b", "v:COM");
+      }),
+  },
+  {
+    id: "3as-caps-parallel",
+    level: "3AS",
+    title: "Two capacitors in parallel",
+    build: () =>
+      bench((put, wire) => {
+        put("g", "supply", -30, 6, { props: { volts: 6, ilim: 1 } });
+        put("k", "twoway", -14, 14);
+        put("r", "resistorModule", -10, -10, { props: { ohms: 1000 } });
+        put("c1", "capacitor", 6, -10, { props: { farads: 1e-3 } });
+        put("c2", "capacitor", 6, 2, { props: { farads: 1e-3 } });
+        put("v", "multimeter", 22, 10, { props: { dial: "V20" } });
+        wire("g:+", "k:1");
+        wire("k:c", "r:a");
+        wire("r:b", "c1:a");
+        wire("c1:a", "c2:a");
+        wire("c1:b", "g:-");
+        wire("c2:b", "c1:b");
+        wire("k:2", "c1:b");
+        wire("c1:a", "v:V");
+        wire("c1:b", "v:COM");
+      }),
+  },
   // ---- the house ----
   {
     id: "1am-house",

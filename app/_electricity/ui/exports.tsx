@@ -113,10 +113,14 @@ export function tablePng(head: string[], rows: string[][]): { url: string; w: nu
 /** the levels of the exam library from the bench's level (middle school or secondary) */
 const cyclesOf = (level: string) => (level.endsWith("AM") ? ["college"] : level.endsWith("AS") ? ["lycee"] : ["college", "lycee"]);
 
-export async function toExam(doc: BenchDoc, what: string, png: string, ratio: number): Promise<boolean> {
+export type ExportKind = "schematic" | "photo" | "photoHidden" | "graph" | "table";
+
+/** a picture to the exam editor's images; its id stays the same in every language (exported again, it replaces itself) */
+export async function toExam(doc: BenchDoc, what: ExportKind, png: string, ratio: number): Promise<boolean> {
+  const key = what === "photoHidden" ? "photo (readings hidden)" : what;
   const item: ExamImage = {
-    id: `elec-${doc.benchId}-${what}`,
-    name: `${doc.title || S.appName} · ${what}`,
+    id: `elec-${doc.benchId}-${key}`,
+    name: `${doc.title || S.appName} · ${S.exportName[what]}`,
     kind: "image",
     subjects: ["Physics"],
     cycles: cyclesOf(doc.level),

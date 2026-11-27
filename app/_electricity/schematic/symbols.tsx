@@ -149,6 +149,40 @@ export function SymbolBody({ kind, closed, rot = 0 }: { kind: SymbolKind; closed
           <path d="M-8 0 C-5 -7 -2 -7 0 0 C2 7 5 7 8 0" {...STROKE} />
         </g>
       );
+    case "microphone":
+      // a circle with a bar along its side
+      return (
+        <g>
+          <path d="M-30 0 H-12 M12 0 H30" {...STROKE} />
+          <circle r={12} {...STROKE} />
+          <path d="M-12 -13 V13" {...STROKE} strokeWidth={3} />
+        </g>
+      );
+    case "diode":
+      return (
+        <g>
+          <path d="M-30 0 H-9 M9 0 H30" {...STROKE} />
+          <path d="M-9 -10 L9 0 L-9 10 Z" {...STROKE} />
+          <path d="M9 -10 V10" {...STROKE} />
+        </g>
+      );
+    case "button":
+      // a push button: open until pressed
+      return (
+        <g>
+          <path d="M-30 0 H-14 M14 0 H30" {...STROKE} />
+          <circle cx={-14} r={2.2} fill="currentColor" />
+          <circle cx={14} r={2.2} fill="currentColor" />
+          <path d={closed ? "M-14 -3 H14 M0 -3 V-12 M-6 -12 H6" : "M-14 -9 H14 M0 -9 V-18 M-6 -18 H6"} {...STROKE} />
+        </g>
+      );
+    case "buzzer":
+      return (
+        <g>
+          <path d="M-30 0 H-10 V4 M30 0 H10 V4" {...STROKE} />
+          <path d="M-14 4 A14 14 0 0 1 14 4 Z" {...STROKE} />
+        </g>
+      );
     case "sample":
       return (
         <g>
