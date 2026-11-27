@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   output: "export",
   // The dev-tools "N" badge sat on top of the toolbar and the toolbox. Errors are still shown.
   devIndicators: false,
+  experimental: {
+    agentUpgrade: "security",
+  },
   // Tailwind CSS processing for Turbopack.
   turbopack: {
     rules: {
