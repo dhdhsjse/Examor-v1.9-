@@ -25,9 +25,6 @@ export default function LabsHub() {
           <BackArrow />
           {s.home}
         </Link>
-        <div className="home-brand" style={{ marginInlineStart: "auto" }}>
-          Examor
-        </div>
       </header>
 
       <main className="hub-main">
