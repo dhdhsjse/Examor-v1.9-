@@ -5,9 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import "./home.css";
 import "./labArt.css";
 import { ChemArt, Elec2dArt, ElecArt, follow, MechArt, unfollow, VideoArt } from "./labArt";
-import { Arrow, BackArrow, Mark, rise } from "./parts";
+import { Arrow, BackArrow, rise } from "./parts";
 import type { Strings } from "./strings";
 import { useHomeLang } from "./useHomeLang";
+import { WindowButtons } from "./WindowButtons";
 
 // The Labs hub (/labs): every lab, grouped by subject. Each lab is a page of its own (its code: app/_lab, app/_electricity,
 // app/_chemistry). To add a lab, add a tile to its subject here.
@@ -16,14 +17,15 @@ export default function LabsHub() {
   const [choosing, setChoosing] = useState(false);
   if (!ready) return <div className="home" />;
   return (
-    <div className="home" dir={dir} lang={lang}>
+    <div className="home hub" dir={dir} lang={lang}>
+      <HubBackdrop />
+      <WindowButtons s={s} />
       <header className="home-bar home-rise" style={rise(0)}>
         <Link href="/" className="home-back">
           <BackArrow />
           {s.home}
         </Link>
         <div className="home-brand" style={{ marginInlineStart: "auto" }}>
-          <Mark />
           Examor
         </div>
       </header>
@@ -32,24 +34,21 @@ export default function LabsHub() {
         <h1 className="home-title home-rise" style={rise(1)}>
           {s.labsTitle}
         </h1>
-        <p className="home-sub home-rise" style={rise(2)}>
-          {s.labsSub}
-        </p>
 
         <div className="hub-row">
           <section className="hub-section home-rise" style={rise(3)}>
             <h2>{s.physics}</h2>
             <div className="hub-grid" style={{ "--n": 2 } as React.CSSProperties}>
-              <Tile href="/lab" color="#2f6fe0" title={s.mechTitle} text={s.mechText} open={s.open} art={<MechArt />} />
+              <Tile href="/lab" color="#2f6fe0" title={s.mechTitle} open={s.open} art={<MechArt />} />
               {/* Electricity has two benches (3D, and 2D to come): the tile asks which one */}
-              <Tile onClick={() => setChoosing(true)} color="#d98a0b" title={s.elecTitle} text={s.elecCard} tag={s.elecTag} open={s.choose} art={<ElecArt />} />
+              <Tile onClick={() => setChoosing(true)} color="#d98a0b" title={s.elecTitle} tag={s.elecTag} open={s.choose} art={<ElecArt />} />
             </div>
           </section>
 
           <section className="hub-section home-rise" style={rise(4)}>
             <h2>{s.chemistry}</h2>
             <div className="hub-grid">
-              <Tile href="/chemistry" color="#119b78" title={s.chemTitle} text={s.chemText} open={s.open} art={<ChemArt />} />
+              <Tile href="/chemistry" color="#119b78" title={s.chemTitle} open={s.open} art={<ChemArt />} />
             </div>
           </section>
         </div>
@@ -57,7 +56,7 @@ export default function LabsHub() {
         <section className="hub-section home-rise" style={rise(5)}>
           <h2>{s.videos}</h2>
           <div className="hub-grid">
-            <Soon title={s.videosTitle} text={s.videosText} soon={s.soon} art={<VideoArt />} />
+            <Soon title={s.videosTitle} soon={s.soon} art={<VideoArt />} />
           </div>
         </section>
       </main>
@@ -120,20 +119,19 @@ function ElecChooser({ s, onClose }: { s: Strings; onClose: () => void }) {
 }
 
 // A lab that is not made yet: no link, a dashed edge. With a colour it keeps its family's band.
-function Soon(p: { title: string; text: string; soon: string; art: React.ReactNode; color?: string }) {
+function Soon(p: { title: string; soon: string; art: React.ReactNode; color?: string }) {
   return (
     <div className={`hub-card hub-card--soon${p.color ? " hub-card--tinted" : ""}`} aria-disabled="true" onPointerMove={follow} onPointerLeave={unfollow} style={p.color ? ({ "--c": p.color } as React.CSSProperties) : undefined}>
       <div className="hub-band">{p.art}</div>
       <div className="hub-text">
         <h3>{p.title}</h3>
-        <p>{p.text}</p>
         <span className="hub-soon">{p.soon}</span>
       </div>
     </div>
   );
 }
 
-function Tile(p: { href?: string; onClick?: () => void; color: string; title: string; text: string; tag?: string; open: string; art: React.ReactNode }) {
+function Tile(p: { href?: string; onClick?: () => void; color: string; title: string; tag?: string; open: string; art: React.ReactNode }) {
   const inner = (
     <>
       <div className="hub-band">{p.art}</div>
@@ -142,7 +140,6 @@ function Tile(p: { href?: string; onClick?: () => void; color: string; title: st
           {p.title}
           {p.tag && <span className="hub-tag">{p.tag}</span>}
         </h3>
-        <p>{p.text}</p>
         <span className="hub-open">
           {p.open}
           <Arrow size={14} />
@@ -159,5 +156,46 @@ function Tile(p: { href?: string; onClick?: () => void; color: string; title: st
     <button type="button" onClick={p.onClick} aria-haspopup="dialog" className="hub-card" style={style} onPointerMove={follow} onPointerLeave={unfollow}>
       {inner}
     </button>
+  );
+}
+
+// The page behind the cards: soft washes of the subjects' colours, faint graph paper, and a few thin line drawings of what the
+// labs do (an orbit, a throw, a resistor, a wave, a ring of carbons) kept to the edges, so the cards stay the thing to read.
+function HubBackdrop() {
+  const throwAt = (t: number) => [1170 + 260 * t, 300 - 480 * t * (1 - t)];
+  return (
+    <div className="hub-backdrop" aria-hidden="true">
+      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <g className="hb hb--blue" transform="translate(78 122)">
+          <ellipse rx="72" ry="25" />
+          <ellipse rx="72" ry="25" transform="rotate(60)" />
+          <ellipse rx="72" ry="25" transform="rotate(-60)" />
+          <circle r="6" className="hb-dot" />
+        </g>
+        <g className="hb hb--amber">
+          <path d="M1170 300 Q 1300 60 1430 300" strokeDasharray="2 12" />
+          <path d="M1140 300 H 1440" />
+          {[0.14, 0.32, 0.5, 0.68, 0.86].map((t) => {
+            const [x, y] = throwAt(t);
+            return <circle key={t} cx={x} cy={y} r="5" className="hb-dot" />;
+          })}
+        </g>
+        <g className="hb hb--amber" transform="translate(36 500)">
+          <path d="M0 0 H 40 L 48 -12 L 60 12 L 72 -12 L 84 12 L 96 -12 L 104 0 H 150" />
+          <circle r="4" className="hb-dot" />
+          <circle cx="150" r="4" className="hb-dot" />
+        </g>
+        <g className="hb hb--violet">
+          <path d="M-20 790 C 40 730, 100 730, 160 790 S 280 850, 340 790 S 460 730, 520 790" />
+          <path d="M-20 826 C 40 796, 100 796, 160 826 S 280 856, 340 826 S 460 796, 520 826" opacity="0.55" />
+        </g>
+        <g className="hb hb--teal" transform="translate(1210 730)">
+          <path d="M0 -54 L47 -27 L47 27 L0 54 L-47 27 L-47 -27 Z" />
+          <path d="M6 -40 L33 -24 M33 24 L6 40 M-35 20 L-35 -20" />
+          <path d="M47 -27 L94 -54 L141 -27 L141 27 L94 54 L47 27" />
+          <path d="M141 -27 L180 -50 M141 27 L180 50" />
+        </g>
+      </svg>
+    </div>
   );
 }
