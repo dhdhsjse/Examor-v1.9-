@@ -89,7 +89,6 @@ function ElecChooser({ s, onClose }: { s: Strings; onClose: () => void }) {
             </span>
             <span className="hub-option-text">
               <strong>{s.elec3dTitle}</strong>
-              <span>{s.elecText}</span>
             </span>
             <span className="hub-open">
               {s.open}
@@ -102,7 +101,6 @@ function ElecChooser({ s, onClose }: { s: Strings; onClose: () => void }) {
             </span>
             <span className="hub-option-text">
               <strong>{s.elec2dTitle}</strong>
-              <span>{s.elec2dText}</span>
             </span>
             <span className="hub-soon">{s.soon}</span>
           </div>
