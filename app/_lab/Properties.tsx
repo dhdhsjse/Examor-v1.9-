@@ -164,8 +164,8 @@ function VectorSettings({ exp, api, sel, S, L }: { exp: Experiment; api: PanelAp
   const value = vectorValueRows({ exp, api, body, kind, srcId: now.src, S, L });
   return (
     <>
-      <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
-        <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
+      <div className="flex items-center justify-between border-b border-line px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-ink">
           {api.select && (
             <button type="button" onClick={() => api.select!([body.id])} title={`${t("Back to the object")} (${body.label})`} aria-label={`${t("Back to the object")} (${body.label})`} className="-ms-1 grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted hover:bg-hover hover:text-ink">
               <ChevronLeft size={16} className="rtl:-scale-x-100" />
@@ -274,7 +274,7 @@ function ObjectVectors({ exp, api, b, S, L }: { exp: Experiment; api: PanelApi; 
           const name = t(VECTOR_NAMES[v.kind]);
           const rows = isOpen ? vectorValueRows({ exp, api, body: b, kind: v.kind, srcId: v.src, S, L }) : [];
           return (
-            <li key={v.id} className={isOpen ? "my-0.5 rounded-lg bg-black/[0.035] dark:bg-white/[0.05]" : ""} data-vec={v.kind}>
+            <li key={v.id} className={isOpen ? "my-0.5 rounded-lg bg-hover" : ""} data-vec={v.kind}>
               <div className="flex items-center">
                 <button
                   type="button"
@@ -541,10 +541,10 @@ export default function Properties({ exp, sel, vec, api, start, boxed }: { exp: 
 
   let body: ReactNode;
   const head = (title: string) => (
-    <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
-      <div className="text-sm font-semibold text-ink">{title}</div>
+    <div className="flex items-center justify-between border-b border-line px-4 py-3">
+      <div className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{title}</div>
       {sel && (
-        <button type="button" onClick={() => api.remove(sel.id)} disabled={api.running} title={t("Delete")} className="grid h-7 w-7 place-items-center rounded-md text-red-600 hover:bg-red-50 disabled:opacity-30">
+        <button type="button" onClick={() => api.remove(sel.id)} disabled={api.running} title={t("Delete")} className="grid h-7 w-7 place-items-center rounded-md text-(--lab-red) hover:bg-(--lab-red-soft) disabled:opacity-30">
           <Trash2 size={15} />
         </button>
       )}
@@ -555,7 +555,7 @@ export default function Properties({ exp, sel, vec, api, start, boxed }: { exp: 
     const m = api.multi;
     body = (
       <>
-        <div className="border-b border-line px-3 py-2.5 text-sm font-semibold text-ink">{t("{n} elements selected", { n: m.count })}</div>
+        <div className="border-b border-line px-4 py-3 text-[15px] font-semibold tracking-[-0.01em] text-ink">{t("{n} elements selected", { n: m.count })}</div>
         <Section title={t("Together")}>
           <div className="grid grid-cols-2 gap-1.5">
             {m.grouped ? (
@@ -985,14 +985,14 @@ export default function Properties({ exp, sel, vec, api, start, boxed }: { exp: 
   // scene) or to the experiment's own panel (in the side panel), whatever it is
   const opened = !!(sel || parseVecId(vec) || (api.multi && api.multi.count > 1));
   const back = opened && api.select && (
-    <div className="sticky top-0 z-10 border-b border-line bg-surface px-1.5 py-1">
+    <div className="lab-toolbar sticky top-0 z-10 px-1.5 py-1">
       <button
         type="button"
         onClick={() => api.select!([])}
         data-testid="back-to-workbench"
-        className="flex h-7 items-center gap-1 rounded-md pe-2 ps-1 text-xs font-semibold text-muted transition-colors outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex h-7 items-center gap-0.5 rounded-md pe-2 ps-0.5 text-[13px] font-medium text-accent-strong transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <ChevronLeft size={15} className="rtl:-scale-x-100" />
+        <ChevronLeft size={18} strokeWidth={2.2} className="rtl:-scale-x-100" />
         {boxed ? t(exp.scene === "space" ? "Space" : "Workbench") : t("Back to the experiment")}
       </button>
     </div>
@@ -1443,10 +1443,10 @@ export function ObstaclesPane({ exp, api }: { exp: Experiment; api: PanelApi }) 
   const distOf = (w: Wall) => (forward ? w.x : -(w.x + (w.thick ?? 0)));
   const set = (id: string, fn: (w: Wall) => Wall) => api.setup((e) => ({ ...e, elements: e.elements.map((x) => (x.id === id && x.kind === "wall" ? fn(x) : x)) }));
   const tone = {
-    over: "text-emerald-700 dark:text-emerald-400",
-    hits: "text-red-600 dark:text-red-400",
-    onTop: "text-sky-700 dark:text-sky-400",
-    short: "text-amber-700 dark:text-amber-400",
+    over: "text-(--lab-green)",
+    hits: "text-(--lab-red)",
+    onTop: "text-(--lab-blue)",
+    short: "text-(--lab-orange)",
     none: "text-muted",
   };
   return (
@@ -1461,7 +1461,7 @@ export function ObstaclesPane({ exp, api }: { exp: Experiment; api: PanelApi }) 
                 <span aria-hidden className="h-3 w-3 rounded-[3px] bg-[#c0643f] ring-1 ring-black/10" />
                 {names.get(w.id)}
               </span>
-              <button type="button" title={t("Delete")} aria-label={`${t("Delete")} ${names.get(w.id)}`} onClick={() => api.remove(w.id)} className="grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-hover hover:text-red-600">
+              <button type="button" title={t("Delete")} aria-label={`${t("Delete")} ${names.get(w.id)}`} onClick={() => api.remove(w.id)} className="grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-hover hover:text-(--lab-red)">
                 <Trash2 size={14} />
               </button>
             </div>
@@ -1494,7 +1494,7 @@ export function ObstaclesPane({ exp, api }: { exp: Experiment; api: PanelApi }) 
                 <span aria-hidden className="h-3 w-3 rounded-full bg-[repeating-linear-gradient(90deg,#dc2626_0_3px,#fff_3px_6px)] ring-1 ring-[#dc2626]" />
                 {names.get(g.id)}
               </span>
-              <button type="button" title={t("Delete")} aria-label={`${t("Delete")} ${names.get(g.id)}`} onClick={() => api.remove(g.id)} className="grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-hover hover:text-red-600">
+              <button type="button" title={t("Delete")} aria-label={`${t("Delete")} ${names.get(g.id)}`} onClick={() => api.remove(g.id)} className="grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-hover hover:text-(--lab-red)">
                 <Trash2 size={14} />
               </button>
             </div>
@@ -3224,7 +3224,7 @@ function FramesSetup({ exp, api }: { exp: Experiment; api: PanelApi }) {
           <button
             type="button"
             onClick={() => set({ heights: st.heights.map((h, j) => (j === 0 ? geoAltitude(pl) : h)) })}
-            className="flex h-8 flex-1 items-center justify-center rounded-lg bg-white text-[12px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.07)] transition-colors hover:bg-hover"
+            className="flex h-8 flex-1 items-center justify-center rounded-lg bg-(--lab-field) text-[12px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.07)] transition-colors hover:bg-hover"
           >
             {`${sats[0]?.label ?? "S"} · ${t("Geostationary orbit")}`}
           </button>
@@ -3809,10 +3809,10 @@ function SatelliteSetup({ exp, api }: { exp: Experiment; api: PanelApi }) {
           <Field label={t("Initial speed v₀")} value={+(s.body.v0 / 1000).toPrecision(4)} onChange={(v) => setBody((b) => ({ ...b, v0: v * 1000 }))} unit="km/s" step={0.1} min={0} />
         </Line>
         <div className="flex flex-col gap-1.5 px-3.5 py-2.5">
-          <button type="button" disabled={circular} onClick={() => setBody((b) => ({ ...b, v0: vc }))} className="flex h-8 items-center justify-center rounded-lg bg-white text-[12px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.07)] transition-colors hover:bg-hover disabled:opacity-50">
+          <button type="button" disabled={circular} onClick={() => setBody((b) => ({ ...b, v0: vc }))} className="flex h-8 items-center justify-center rounded-lg bg-(--lab-field) text-[12px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.07)] transition-colors hover:bg-hover disabled:opacity-50">
             {t("Circular orbit")}: v₀ = √(GM/r) = {+(vc / 1000).toPrecision(4)} km/s
           </button>
-          <button type="button" disabled={geo} onClick={() => api.setup((e) => fit(setSatellite(e, hGeo, circularSpeed(s.planet, s.planet.r + hGeo))))} className="flex h-8 items-center justify-center rounded-lg bg-white text-[12px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.07)] transition-colors hover:bg-hover disabled:opacity-50">
+          <button type="button" disabled={geo} onClick={() => api.setup((e) => fit(setSatellite(e, hGeo, circularSpeed(s.planet, s.planet.r + hGeo))))} className="flex h-8 items-center justify-center rounded-lg bg-(--lab-field) text-[12px] font-medium text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.07)] transition-colors hover:bg-hover disabled:opacity-50">
             {t("Geostationary orbit")}: h = {Math.round(hGeo / 1000).toLocaleString("fr-FR")} km
           </button>
         </div>
@@ -4415,7 +4415,7 @@ function AddVectorsPane({ exp, api }: { exp: Experiment; api: PanelApi }) {
       });
       return { ...e, elements: [...e.elements.map((x) => (x.kind === "body" && ids.includes(x.id) ? { ...x, show: { ...x.show, applied: true } } : x)), ...made] };
     });
-  const chip = (active: boolean) => `h-7 rounded-full px-3 text-[12px] font-medium transition-colors ${active ? "bg-accent text-white" : "bg-white text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.08)] hover:bg-hover"}`;
+  const chip = (active: boolean) => `h-7 rounded-full px-3 text-[12px] font-medium transition-colors ${active ? "bg-accent text-white" : "bg-(--lab-field) text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.08)] hover:bg-hover"}`;
   return (
     <Pane title={t("Add vectors")}>
       <Group>
@@ -4469,7 +4469,7 @@ function AddVectorsPane({ exp, api }: { exp: Experiment; api: PanelApi }) {
             >
               <Field label={t("Size")} value={f.F} onChange={(v) => setForce(f.id, { F: v })} unit="N" step={0.1} min={0} width="w-[78px]" />
               <Field label={t("Direction")} value={f.angle} onChange={(v) => setForce(f.id, { angle: v })} unit="°" step={5} width="w-[64px]" />
-              <button type="button" title={t("Delete")} aria-label={t("Delete")} onClick={() => api.remove(f.id)} className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-hover hover:text-red-600">
+              <button type="button" title={t("Delete")} aria-label={t("Delete")} onClick={() => api.remove(f.id)} className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-hover hover:text-(--lab-red)">
                 <Trash2 size={14} />
               </button>
             </Line>
@@ -4705,7 +4705,7 @@ function ExperimentPanel({ exp, api, noConditions }: { exp: Experiment; api: Pan
               <div key={k} className="flex min-h-11 items-center gap-2 px-3.5 py-1.5 text-[13px]">
                 <input type="color" aria-label={name} value={st.color} onChange={(e) => set({ color: e.target.value })} className="h-6 w-6 shrink-0 cursor-pointer rounded-full border-0 bg-transparent p-0" />
                 <span className="min-w-0 flex-1 truncate text-ink">{name}</span>
-                <input aria-label={name} value={st.label} onChange={(e) => set({ label: e.target.value })} className="h-8 w-11 rounded-lg bg-white text-center font-serif italic text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.07)] outline-none focus:shadow-[0_0_0_2px_var(--color-accent,#4f46e5)]" />
+                <input aria-label={name} value={st.label} onChange={(e) => set({ label: e.target.value })} className="h-8 w-11 rounded-lg bg-(--lab-field) text-center font-serif italic text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.07)] outline-none focus:ring-[3px] focus:ring-accent/40" />
                 <Switch label={t("Show the label")} checked={!st.hidden} onChange={(v) => set({ hidden: !v })} />
               </div>
             );

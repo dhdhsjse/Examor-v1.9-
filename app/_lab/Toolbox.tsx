@@ -246,14 +246,14 @@ export default function Toolbox({ scene, onAdd, active, locked, pieces, onRemove
   const Wrap = box ? "div" : "aside";
   return (
     <Wrap className={box ? "flex flex-col" : "flex w-[188px] shrink-0 flex-col overflow-y-auto border-e border-line bg-surface"}>
-      {!box && <div className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{t("Toolbox")}</div>}
-      {locked && <div className="mx-3 mb-1 rounded-md bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800">{t("Reset the run to change the setup.")}</div>}
+      {!box && <div className="px-3 pt-3 pb-1 text-[13px] font-semibold text-ink">{t("Toolbox")}</div>}
+      {locked && <div className="mx-3 mb-1 rounded-[10px] bg-(--lab-orange-soft) px-2.5 py-1.5 text-[12px] text-(--lab-orange)">{t("Reset the run to change the setup.")}</div>}
       {GROUPS.map((g) => {
         const list = tools.filter(g.match);
         if (!list.length) return null;
         return (
           <div key={g.name} className="px-2 pb-2">
-            <div className="px-1 py-1 text-[11px] text-faint">{t(g.name)}</div>
+            <div className="px-1.5 pt-1 pb-1.5 text-[12px] font-medium text-muted">{t(g.name)}</div>
             <div className={`grid ${box ? "grid-cols-3" : "grid-cols-2"} gap-1`}>
               {list.map((k) => (
                 <button
@@ -267,7 +267,7 @@ export default function Toolbox({ scene, onAdd, active, locked, pieces, onRemove
                   }}
                   onClick={() => onAdd(k)}
                   title={t(NAMES[k])}
-                  className={`flex flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] leading-tight text-ink transition-colors disabled:opacity-40 ${active === k ? "bg-accent-soft ring-1 ring-accent" : "hover:bg-hover"}`}
+                  className={`flex flex-col items-center gap-1 rounded-[10px] px-1 pt-1.5 pb-2 text-[11px] leading-tight text-ink transition-colors disabled:opacity-40 ${active === k ? "bg-accent-soft text-accent-strong ring-1 ring-accent/60" : "hover:bg-hover"}`}
                 >
                   <svg width="32" height="32" viewBox="0 0 32 32" className="text-ink">
                     {ICON[k]}
@@ -281,7 +281,7 @@ export default function Toolbox({ scene, onAdd, active, locked, pieces, onRemove
       })}
       {pieces.some((p) => p.scene === scene) && (
         <div className="px-2 pb-2">
-          <div className="px-1 py-1 text-[11px] text-faint">{t("My pieces")}</div>
+          <div className="px-1.5 pt-1 pb-1.5 text-[12px] font-medium text-muted">{t("My pieces")}</div>
           <div className="flex flex-col gap-0.5">
             {pieces
               .filter((p) => p.scene === scene)
@@ -293,13 +293,13 @@ export default function Toolbox({ scene, onAdd, active, locked, pieces, onRemove
                     e.dataTransfer.setData("text/lab-tool", `piece:${p.id}`);
                     e.dataTransfer.effectAllowed = "copy";
                   }}
-                  className={`group flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs text-ink hover:bg-hover ${locked ? "opacity-40" : "cursor-grab"}`}
+                  className={`group flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-[12px] text-ink hover:bg-hover ${locked ? "opacity-40" : "cursor-grab"}`}
                 >
                   <Package size={14} className="shrink-0 text-muted" />
                   <button type="button" disabled={locked} onClick={() => onAdd(`piece:${p.id}`)} className="flex-1 truncate text-start">
                     {p.name}
                   </button>
-                  <button type="button" title={t("Delete")} onClick={() => onRemovePiece(p.id)} className="hidden h-5 w-5 place-items-center rounded text-muted group-hover:grid hover:bg-black/10">
+                  <button type="button" title={t("Delete")} onClick={() => onRemovePiece(p.id)} className="hidden h-5 w-5 place-items-center rounded text-muted group-hover:grid hover:bg-hover">
                     <X size={12} />
                   </button>
                 </div>
@@ -328,18 +328,18 @@ export function BuildBox({ exp, tools, onSurface, onClear, conditions, onHide }:
   // the scene still holds only its ground: its surface can change
   const empty = exp.elements.every((e) => e.kind === "floor" || e.kind === "planet");
   return (
-    <div className="flex flex-col gap-2.5 p-3">
+    <div className="flex flex-col gap-3 p-3.5">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-ink">{t(workbench ? "Workbench" : "Space")}</span>
+        <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{t(workbench ? "Workbench" : "Space")}</span>
         <div className="flex items-center gap-0.5">
           {!empty && (
-            <button type="button" onClick={onClear} title={t("Take everything away (Ctrl+Z brings it back)")} className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] text-muted hover:bg-hover hover:text-ink">
+            <button type="button" onClick={onClear} title={t("Take everything away (Ctrl+Z brings it back)")} className="flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-accent-strong transition-colors hover:bg-hover">
               <Eraser size={13} />
               {t("Clear the scene")}
             </button>
           )}
           {onHide && (
-            <button type="button" onClick={onHide} title={t("Hide the box")} aria-label={t("Hide the box")} className="grid h-6 w-6 place-items-center rounded-md text-muted hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent outline-none">
+            <button type="button" onClick={onHide} title={t("Hide the box")} aria-label={t("Hide the box")} className="grid h-7 w-7 place-items-center rounded-full text-muted transition-colors hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent outline-none">
               <PanelRightClose size={14} />
             </button>
           )}
@@ -347,11 +347,11 @@ export function BuildBox({ exp, tools, onSurface, onClear, conditions, onHide }:
       </div>
       {workbench && (
         <div className="flex flex-col gap-1">
-          <span className="text-[11px] text-muted">{t("Surface")}</span>
+          <span className="text-[12px] font-medium text-muted">{t("Surface")}</span>
           {empty ? (
             <Segmented label={t("Surface")} value={exp.scene} options={SURFACES.map((s) => ({ value: s.value, label: t(s.label) }))} onChange={(v) => v !== exp.scene && onSurface(v)} />
           ) : (
-            <span className="text-[11px] leading-snug text-faint">
+            <span className="text-[12px] leading-snug text-faint">
               {t(SCENES[exp.scene].name)}
             </span>
           )}
@@ -386,12 +386,12 @@ export function ReadyMadeSetups({ exp, onSetup }: { exp: Experiment; onSetup: (r
     <div className="flex flex-col gap-2">
       {LEVELS.filter((y) => setups.some((r) => r.year === y)).map((y) => (
         <div key={y} className="flex flex-col gap-0.5">
-          <span className="text-[11px] font-semibold text-muted">{y}</span>
+          <span className="px-2 text-[12px] font-semibold text-muted">{y}</span>
           {setups
             .filter((r) => r.year === y)
             .map((r) => (
-              <button key={r.key} type="button" onClick={() => onSetup(r)} className="flex flex-col rounded-lg px-2 py-1.5 text-start hover:bg-hover">
-                <span className="text-[12px] font-medium text-ink">{pick(r.name, lang)}</span>
+              <button key={r.key} type="button" onClick={() => onSetup(r)} className="flex flex-col rounded-[10px] px-2 py-1.5 text-start transition-colors hover:bg-hover">
+                <span className="text-[13px] font-medium text-ink">{pick(r.name, lang)}</span>
                 <span className="text-[11px] text-faint">
                   {pick(r.lesson, lang)} · {t(SCENES[r.scene].name)}
                 </span>

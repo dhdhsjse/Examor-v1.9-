@@ -1,0 +1,240 @@
+/* The mechanics Lab's look: Apple's, like the electricity Lab — system colours, the system font, frosted glass over
+   the scene, grouped rows, segmented controls and switches.
+   The Lab's components use the exam app's colour words (bg-surface, text-ink, bg-accent…); on the Lab's root (.lab)
+   those words get Apple's colours, so the exam app keeps its own look. Light by default; dark when the exam app is in
+   its dark look (data-theme="dark" on <html>). The scene, the graphs and the exports keep their own paper colours. */
+
+.lab {
+  --color-canvas: #f5f5f7; /* around the panels */
+  --color-surface: #ffffff; /* bars, panels, menus, dialogs */
+  --color-subtle: #f2f2f7; /* grouped rows, fields */
+  --color-hover: rgb(0 0 0 / 0.05);
+  --color-line: #e3e3e8; /* hairlines */
+  --color-ink: #1d1d1f; /* text */
+  --color-muted: #6e6e73; /* secondary text (4.7:1 on white) */
+  --color-faint: #76767b; /* hints, units (4.5:1 on white) */
+  --color-accent: #0071e3; /* main actions (white text 4.6:1) */
+  --color-accent-strong: #0066cc; /* the accent as text */
+  --color-accent-soft: #e5f0fc; /* selected / pressed backgrounds */
+  --color-pop: rgb(30 30 32 / 0.86); /* notices: a dark frosted HUD */
+
+  --lab-glass: rgb(250 250 252 / 0.78); /* what floats over the scene (frosted) */
+  --lab-glass-edge: rgb(0 0 0 / 0.08);
+  --lab-glass-hi: rgb(255 255 255 / 0.8); /* the light catching the top edge of glass */
+  --lab-switch: #34c759; /* a switch that is on */
+  --lab-track: rgb(120 120 128 / 0.16); /* switch off, slider track, segmented track, quiet buttons */
+  --lab-track-hover: rgb(120 120 128 / 0.24);
+  --lab-knob: #ffffff; /* the raised part of segmented controls */
+  --lab-field: #ffffff; /* a field inside a grouped row */
+  --lab-shadow: 0 10px 34px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.06);
+  --lab-shadow-lg: 0 28px 80px rgb(0 0 0 / 0.2), 0 2px 8px rgb(0 0 0 / 0.08);
+  --lab-card: 0 0 0 0.5px rgb(0 0 0 / 0.07), 0 1px 3px rgb(0 0 0 / 0.06);
+  --lab-card-hover: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 12px 32px rgb(0 0 0 / 0.12);
+  --lab-red: #d70015;
+  --lab-red-soft: rgb(255 59 48 / 0.1);
+  --lab-orange: #b25000;
+  --lab-green: #248a3d;
+  --lab-blue: #0066cc;
+  --lab-orange-soft: rgb(255 149 0 / 0.14);
+
+  color-scheme: light;
+  /* the system font (San Francisco on Apple devices, Inter elsewhere); Arabic letters in the system's Arabic font */
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.006em;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+:root[data-theme="dark"] .lab {
+  --color-canvas: #161618;
+  --color-surface: #1c1c1e;
+  --color-subtle: #2c2c2e;
+  --color-hover: rgb(255 255 255 / 0.08);
+  --color-line: #38383a;
+  --color-ink: #f5f5f7;
+  --color-muted: #a1a1a6;
+  --color-faint: #8e8e93;
+  --color-accent: #0a7aeb;
+  --color-accent-strong: #5eb0ff;
+  --color-accent-soft: rgb(10 132 255 / 0.22);
+  --color-pop: rgb(58 58 62 / 0.9);
+  /* the exam app's dark look lifts white fields and cards to these */
+  --dark-raised: #2c2c2e;
+  --dark-raised-2: #3a3a3c;
+  --dark-hairline: rgb(84 84 88 / 0.6);
+
+  --lab-glass: rgb(36 36 40 / 0.76);
+  --lab-glass-edge: rgb(255 255 255 / 0.1);
+  --lab-glass-hi: rgb(255 255 255 / 0.1);
+  --lab-switch: #30d158;
+  --lab-track: rgb(120 120 128 / 0.32);
+  --lab-track-hover: rgb(120 120 128 / 0.44);
+  --lab-knob: #636366;
+  --lab-field: #3a3a3c;
+  --lab-shadow: 0 10px 34px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.3);
+  --lab-shadow-lg: 0 28px 80px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.3);
+  --lab-card: 0 0 0 0.5px rgb(255 255 255 / 0.09), 0 1px 3px rgb(0 0 0 / 0.3);
+  --lab-card-hover: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 12px 32px rgb(0 0 0 / 0.5);
+  --lab-red: #ff6961;
+  --lab-red-soft: rgb(255 69 58 / 0.18);
+  --lab-orange: #ffb340;
+  --lab-green: #30d158;
+  --lab-blue: #5eb0ff;
+  --lab-orange-soft: rgb(255 159 10 / 0.18);
+
+  color-scheme: dark;
+}
+/* the exam app's dark look turns accent text indigo: here it is the system blue */
+:root[data-theme="dark"] .lab .text-accent,
+:root[data-theme="dark"] .lab .hover\:text-accent:hover {
+  color: var(--color-accent-strong);
+}
+:root[data-theme="dark"] .lab .bg-accent-strong,
+:root[data-theme="dark"] .lab .hover\:bg-accent-strong:hover {
+  background-color: #0071e3;
+}
+:root[data-theme="dark"] .lab .bg-pop {
+  box-shadow:
+    0 0 0 0.5px rgb(255 255 255 / 0.12),
+    var(--lab-shadow);
+}
+
+/* frosted glass: what floats over the scene (the box, the run bar, the zoom bar, the aim card, windows' bars) */
+.lab .lab-glass {
+  background: var(--lab-glass);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow:
+    inset 0 0.5px 0 var(--lab-glass-hi),
+    0 0 0 0.5px var(--lab-glass-edge),
+    var(--lab-shadow);
+}
+/* the toolbar: translucent, a hairline under it */
+.lab .lab-toolbar {
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 0.5px 0 var(--color-line);
+}
+/* menus and popovers: nearly solid (a blur inside a blurred bar cannot reach the page) */
+.lab .lab-menu {
+  background: color-mix(in srgb, var(--color-surface) 97%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 0 0 0.5px var(--lab-glass-edge),
+    var(--lab-shadow-lg);
+}
+/* a dialog: a sheet over a dimmed page */
+.lab .lab-sheet {
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 0.5px var(--lab-glass-edge),
+    var(--lab-shadow-lg);
+}
+.lab .lab-scrim {
+  background: rgb(0 0 0 / 0.22);
+}
+:root[data-theme="dark"] .lab .lab-scrim {
+  background: rgb(0 0 0 / 0.5);
+}
+/* cards (start screen): a hairline and a soft shadow that grows on hover */
+.lab .lab-card {
+  background: var(--color-surface);
+  box-shadow: var(--lab-card);
+  transition:
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+.lab .lab-card:hover {
+  box-shadow: var(--lab-card-hover);
+}
+/* the app's icon: a rounded square with a gradient, as on a Mac's dock */
+.lab .lab-app-icon {
+  background: linear-gradient(180deg, #5ac8fa 0%, #007aff 100%);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 0.55),
+    0 1px 2px rgb(0 0 0 / 0.2);
+}
+
+/* sliders: a thin track filled with the accent up to the thumb (--p), a white round thumb */
+.lab input[type="range"].lab-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+}
+.lab input[type="range"].lab-range:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.lab input[type="range"].lab-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-accent) var(--p, 0%), var(--lab-track) var(--p, 0%));
+}
+.lab input[type="range"].lab-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-accent) var(--p, 0%), var(--lab-track) var(--p, 0%));
+}
+.lab input[type="range"].lab-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.08),
+    0 2px 6px rgb(0 0 0 / 0.22);
+}
+.lab input[type="range"].lab-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.08),
+    0 2px 6px rgb(0 0 0 / 0.22);
+}
+
+/* native selects drawn as Apple pop-up buttons: their own two chevrons */
+.lab select.lab-popup {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12'%3E%3Cpath d='M1 4.5 4 1.5l3 3M1 7.5l3 3 3-3' fill='none' stroke='%238e8e93' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  padding-inline: 8px 22px;
+}
+/* (not :dir(): the CSS build turns it into a list of :lang()s) */
+.lab[dir="rtl"] select.lab-popup,
+.lab [dir="rtl"] select.lab-popup {
+  background-position: left 8px center;
+}
+.lab [dir="ltr"] select.lab-popup {
+  background-position: right 8px center;
+}
+
+/* thin scrollbars like a Mac's */
+.lab ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.lab ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgb(120 120 128 / 0.32) padding-box;
+}
+.lab ::-webkit-scrollbar-thumb:hover {
+  background: rgb(120 120 128 / 0.5) padding-box;
+}
+.lab ::-webkit-scrollbar-track {
+  background: transparent;
+}

@@ -283,7 +283,7 @@ export default function Scene(p: Props) {
             <circle cx={tip.x} cy={tip.y} r={5} fill={accent} stroke="#fff" strokeWidth={1.5} />
           </g>
           {sel.v0 === 0 && (
-            <text x={tip.x + 12} y={tip.y - 8} fontSize={11} fill={accent} fontFamily="Segoe UI, sans-serif" pointerEvents="none" paintOrder="stroke" stroke="rgba(255,255,255,0.85)" strokeWidth={3}>
+            <text x={tip.x + 12} y={tip.y - 8} fontSize={11} fill={accent} fontFamily="-apple-system, BlinkMacSystemFont, var(--font-inter), Segoe UI, sans-serif" pointerEvents="none" paintOrder="stroke" stroke={p.dark ? "rgba(28,28,30,0.9)" : "rgba(255,255,255,0.85)"} strokeWidth={3}>
               {t("Drag to set v₀")}
             </text>
           )}

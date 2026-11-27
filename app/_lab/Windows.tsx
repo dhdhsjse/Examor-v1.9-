@@ -40,23 +40,23 @@ export function FloatingWindow({ win, title, z, onChange, onClose, onFocus, chil
   };
   const up = () => (drag.current = null);
   return (
-    <div dir="ltr" onPointerDown={onFocus} className="absolute flex flex-col overflow-hidden rounded-xl bg-surface shadow-[0_12px_32px_rgba(15,23,42,0.18)] ring-1 ring-black/10" style={{ left: win.x, top: win.y, width: win.w, height: win.h, zIndex: 20 + z }}>
-      <div onPointerDown={(e) => start("move", e)} onPointerMove={move} onPointerUp={up} className="flex h-9 shrink-0 cursor-grab items-center gap-1 border-b border-line bg-subtle/60 ps-3 pe-1 active:cursor-grabbing">
-        <span className="flex-1 truncate text-xs font-semibold text-ink">{title}</span>
+    <div dir="ltr" onPointerDown={onFocus} className="lab-sheet absolute flex flex-col overflow-hidden rounded-[14px]" style={{ left: win.x, top: win.y, width: win.w, height: win.h, zIndex: 20 + z }}>
+      <div onPointerDown={(e) => start("move", e)} onPointerMove={move} onPointerUp={up} className="lab-toolbar flex h-10 shrink-0 cursor-grab items-center gap-1 ps-3.5 pe-1.5 active:cursor-grabbing">
+        <span className="flex-1 truncate text-[13px] font-semibold tracking-[-0.01em] text-ink">{title}</span>
         {tools}
-        <button type="button" onClick={onClose} className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-hover hover:text-ink">
-          <X size={14} />
+        <button type="button" onClick={onClose} aria-label="×" className="ms-1 grid h-6 w-6 place-items-center rounded-full bg-(--lab-track) text-muted transition-colors hover:bg-(--lab-track-hover) hover:text-ink">
+          <X size={12} strokeWidth={2.6} />
         </button>
       </div>
       <div className="relative min-h-0 flex-1">{children}</div>
-      <div onPointerDown={(e) => start("size", e)} onPointerMove={move} onPointerUp={up} className="absolute right-0 bottom-0 h-4 w-4 cursor-nwse-resize" style={{ background: "linear-gradient(135deg, transparent 55%, rgba(120,120,140,0.4) 55%)" }} />
+      <div onPointerDown={(e) => start("size", e)} onPointerMove={move} onPointerUp={up} className="absolute right-0 bottom-0 h-4 w-4 cursor-nwse-resize" style={{ background: "linear-gradient(135deg, transparent 60%, rgba(120,120,128,0.35) 60%)", borderBottomRightRadius: 14 }} />
     </div>
   );
 }
 
 export function WinTool({ title, onClick, children, active }: { title: string; onClick: () => void; children: ReactNode; active?: boolean }) {
   return (
-    <button type="button" title={title} aria-label={title} onClick={onClick} className={`grid h-7 w-7 place-items-center rounded-md hover:bg-hover ${active ? "bg-accent-soft text-accent-strong" : "text-muted hover:text-ink"}`}>
+    <button type="button" title={title} aria-label={title} onClick={onClick} className={`grid h-7 w-7 place-items-center rounded-lg transition-colors hover:bg-hover ${active ? "bg-accent-soft text-accent-strong" : "text-muted hover:text-ink"}`}>
       {children}
     </button>
   );
@@ -562,7 +562,7 @@ export function TableView({ exp, sim, frame, win, onChange, playing }: { exp: Ex
     while (marks.length && marks[0].index <= k * every) {
       const m = marks.shift()!;
       rows.push(
-        <tr key={`m${m.index}`} className="bg-amber-50 text-amber-800">
+        <tr key={`m${m.index}`} className="bg-(--lab-orange-soft) text-(--lab-orange)">
           <td colSpan={cols.length + 2} className="px-2 py-1 text-left text-[11px]">
             t = {m.t.toFixed(dec)} s · {changeText(m.change, exp, t)}
           </td>
@@ -596,12 +596,12 @@ export function TableView({ exp, sim, frame, win, onChange, playing }: { exp: Ex
         <div className="w-[70px]">
           <Select value={b ?? ""} options={opts} onChange={(v) => onChange({ ...win, body: v })} />
         </div>
-        <button type="button" onClick={() => setMenu(!menu)} className="h-7 rounded-md bg-subtle px-2 text-xs text-ink ring-1 ring-line hover:bg-hover">
+        <button type="button" onClick={() => setMenu(!menu)} className="h-7 rounded-md bg-(--lab-track) px-2.5 text-[12px] font-medium text-ink transition-colors hover:bg-(--lab-track-hover)">
           {t("Columns")} ▾
         </button>
         <span className="truncate">{t("one row every τ = {tau} s", { tau: +exp.display.tau.toPrecision(4) })}</span>
         {menu && (
-          <div className="absolute top-9 left-[84px] z-10 grid grid-cols-3 gap-x-3 gap-y-1 rounded-lg bg-surface p-2.5 shadow-xl ring-1 ring-black/10" onMouseLeave={() => setMenu(false)}>
+          <div className="lab-menu absolute top-9 left-[84px] z-10 grid grid-cols-3 gap-x-3 gap-y-1 rounded-xl p-3" onMouseLeave={() => setMenu(false)}>
             {QUANTITIES.filter((q) => q !== "t").map((q) => (
               <label key={q} className="flex items-center gap-1.5 text-xs text-ink">
                 <input type="checkbox" checked={cols.includes(q)} onChange={() => toggle(q)} className="accent-[var(--color-accent)]" />

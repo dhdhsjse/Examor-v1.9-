@@ -1,7 +1,7 @@
 "use client";
 
 import { ChartLine, ChevronDown, Gauge, House, LayoutGrid, Maximize, Minimize, PanelLeftClose, PanelLeftOpen, PanelRightOpen, Pause, Play, Redo2, RotateCcw, Scan, SkipBack, StepBack, StepForward, Table, Timer, TriangleAlert, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { renderGraphSvg } from "@/app/_lib/graph/svg";
 import { svgUrl } from "@/app/_lib/library";
 import { applyTheme, loadThemeMode } from "@/app/_lib/theme";
@@ -23,9 +23,9 @@ import { Btn, Field, IconBtn, Pane, Seg, Select } from "./ui";
 /** the width the box on the right of the scene covers (it stands 12 px from the edge, 300 px wide) */
 const BOX_COVER = 312;
 /** the floating time controls: the look of the editor's tool bar at the bottom of the worksheet */
-const RUN_BAR = "floating-bar-shadow pointer-events-auto flex items-center gap-0.5 rounded-[11px] border border-line bg-surface p-1.5";
+const RUN_BAR = "lab-glass pointer-events-auto flex items-center gap-0.5 rounded-[14px] p-1.5";
 const runBtn = (main: boolean) =>
-  `grid size-8 shrink-0 place-items-center rounded-[7px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40 ${main ? "bg-accent text-white hover:brightness-110" : "text-ink hover:bg-hover disabled:hover:bg-transparent"}`;
+  `grid size-8 shrink-0 place-items-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-35 ${main ? "rounded-full bg-accent text-white shadow-[0_1px_3px_rgb(0_0_0/0.18)] hover:brightness-110" : "rounded-[9px] text-ink hover:bg-hover disabled:hover:bg-transparent"}`;
 import { EnergyView, ExportTools, FloatingWindow, GraphView, InstrumentsView, MotionView, TableView, type WindowActions } from "./Windows";
 import type { Element, Experiment, LabWindow, SceneKind, Vec, WindowType } from "./types";
 
@@ -84,10 +84,10 @@ interface MenuItem {
 
 function MenuList({ items, close }: { items: MenuItem[]; close: () => void }) {
   return (
-    <div className="min-w-[230px] rounded-xl bg-surface p-1 shadow-[0_12px_32px_rgba(15,23,42,0.22)] ring-1 ring-black/10">
+    <div role="menu" className="lab-menu min-w-[240px] rounded-xl p-1.5">
       {items.map((it, i) =>
         it.sep ? (
-          <div key={i} className="my-1 h-px bg-line" />
+          <div key={i} className="mx-2.5 my-1 h-px bg-line" />
         ) : (
           <button
             key={i}
@@ -98,11 +98,11 @@ function MenuList({ items, close }: { items: MenuItem[]; close: () => void }) {
               close();
               it.run?.();
             }}
-            className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-xs disabled:opacity-40 ${it.danger ? "text-red-600 hover:bg-red-50" : "text-ink hover:bg-hover"}`}
+            className={`group flex min-h-7 w-full items-center gap-2 rounded-md px-2 py-1 text-start text-[13px] hover:bg-accent hover:text-white disabled:opacity-40 disabled:hover:bg-transparent ${it.danger ? "text-(--lab-red) disabled:hover:text-(--lab-red)" : "text-ink disabled:hover:text-ink"}`}
           >
-            <span className="w-3.5 shrink-0 text-accent-strong">{it.check ? "✓" : ""}</span>
+            <span className="w-3.5 shrink-0 text-[12px] font-semibold">{it.check ? "✓" : ""}</span>
             <span className="flex-1">{it.label}</span>
-            {it.hint && <span className="text-[10px] text-faint">{it.hint}</span>}
+            {it.hint && <span className="text-[12px] text-faint group-hover:text-white/80">{it.hint}</span>}
           </button>
         ),
       )}
@@ -121,12 +121,12 @@ function Menu({ label, items }: { label: string; items: MenuItem[] }) {
   }, [open]);
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen(!open)} className={`flex h-8 items-center gap-1 rounded-md px-2.5 text-xs font-medium ${open ? "bg-hover text-ink" : "text-ink hover:bg-hover"}`}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`flex h-7 items-center gap-1 rounded-md px-2.5 text-[13px] font-medium text-ink transition-colors ${open ? "bg-hover" : "hover:bg-hover"}`}>
         {label}
-        <ChevronDown size={12} className="text-faint" />
+        <ChevronDown size={12} strokeWidth={2.2} className="text-faint" />
       </button>
       {open && (
-        <div className="absolute start-0 top-9 z-50">
+        <div className="absolute start-0 top-8 z-50">
           <MenuList items={items} close={() => setOpen(false)} />
         </div>
       )}
@@ -136,15 +136,15 @@ function Menu({ label, items }: { label: string; items: MenuItem[] }) {
 
 function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   return (
-    <div className="fixed inset-0 z-[80] grid place-items-center bg-black/30 p-6" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`flex max-h-full ${wide ? "w-[720px]" : "w-[420px]"} max-w-full flex-col overflow-hidden rounded-2xl bg-surface shadow-2xl ring-1 ring-black/10`}>
-        <div className="flex h-12 shrink-0 items-center border-b border-line px-4">
-          <span className="flex-1 text-sm font-semibold text-ink">{title}</span>
-          <button type="button" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-hover">
-            <X size={16} />
+    <div className="lab-scrim fixed inset-0 z-[80] grid place-items-center p-6" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-label={title} className={`lab-sheet flex max-h-full ${wide ? "w-[720px]" : "w-[420px]"} max-w-full flex-col overflow-hidden rounded-[14px]`}>
+        <div className="flex h-12 shrink-0 items-center ps-5 pe-3">
+          <span className="flex-1 text-[15px] font-semibold tracking-[-0.01em] text-ink">{title}</span>
+          <button type="button" onClick={onClose} aria-label="×" className="grid h-7 w-7 place-items-center rounded-full bg-subtle text-muted transition-colors hover:bg-hover hover:text-ink">
+            <X size={14} strokeWidth={2.4} />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-auto p-4">{children}</div>
+        <div className="min-h-0 flex-1 overflow-auto px-5 pt-1 pb-5">{children}</div>
       </div>
     </div>
   );
@@ -731,12 +731,12 @@ export default function LabApp() {
 
   const dir = lang === "ar" ? "rtl" : "ltr";
 
-  if (!ready) return <div className="grid h-full place-items-center bg-canvas text-sm text-muted">Examor Lab…</div>;
+  if (!ready) return <div className="lab grid h-full place-items-center text-sm text-muted">Examor Lab…</div>;
 
   if (!exp || !sim) {
     return (
       <LabCtx value={ctx}>
-        <div dir={dir} className="h-full">
+        <div dir={dir} className="lab h-full">
           <StartScreen
             list={list}
             langPicker={langPicker}
@@ -754,7 +754,7 @@ export default function LabApp() {
             onDuplicate={(id) => void loadExperiment(id).then((e) => e && keepExperiment({ ...e, id: uid("x"), name: `${e.name} (${t("copy")})` }).then(refreshList))}
             onDelete={(id) => void removeExperiment(id).then(refreshList)}
           />
-          {notice && <div className="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-pop px-4 py-2 text-xs text-white shadow-lg">{notice}</div>}
+          {notice && <div className="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-pop px-4 py-2 text-[13px] font-medium text-white shadow-lg backdrop-blur-xl">{notice}</div>}
         </div>
       </LabCtx>
     );
@@ -877,26 +877,26 @@ export default function LabApp() {
 
   return (
     <LabCtx value={ctx}>
-      <div ref={root} dir={dir} className="flex h-full flex-col bg-canvas text-ink">
+      <div ref={root} dir={dir} className="lab flex h-full flex-col">
         {/* top bar */}
-        <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line bg-surface px-2">
+        <header className="lab-toolbar relative z-[70] flex h-12 shrink-0 items-center gap-1 px-2">
           <IconBtn title={t("All experiments")} onClick={goHome}>
             <House size={17} />
           </IconBtn>
           <Menu label={t("File")} items={fileMenu} />
           <Menu label={t("View")} items={viewMenu} />
           <Menu label={t("Export")} items={exportMenu} />
-          <span className="mx-1 h-5 w-px bg-line" />
-          <input value={exp.name} onChange={(e) => commit({ ...exp, name: e.target.value }, false)} className="h-8 w-[190px] min-w-0 rounded-md bg-transparent px-2 text-sm font-semibold text-ink outline-none hover:bg-subtle focus:bg-subtle" />
+          <span className="mx-1.5 h-5 w-px bg-line" />
+          <input value={exp.name} onChange={(e) => commit({ ...exp, name: e.target.value }, false)} className="h-7 w-[190px] min-w-0 rounded-md bg-transparent px-2 text-[14px] font-semibold tracking-[-0.01em] text-ink outline-none transition-colors hover:bg-hover focus:bg-subtle focus:ring-2 focus:ring-accent/40" />
           <div className="w-[70px]">
             <Select value={exp.level} options={LEVELS.map((l) => ({ value: l, label: l }))} onChange={(v) => commit({ ...exp, level: v })} />
           </div>
-          <span className="hidden rounded-md bg-subtle px-2 py-1 text-[11px] text-muted lg:inline">{t(scene.name)}</span>
+          <span className="hidden rounded-full bg-subtle px-2.5 py-0.5 text-[12px] font-medium text-muted lg:inline">{t(scene.name)}</span>
           <button
             type="button"
             onClick={() => dirty && saveVersion()}
             title={dirty ? t("Not in My experiments until you save it (Ctrl+S)") : t("Saved in My experiments")}
-            className={`hidden rounded-md px-1.5 py-0.5 text-[11px] xl:inline ${saveState === "failed" ? "font-medium text-red-600" : dirty ? "font-medium text-amber-700 hover:bg-amber-50 dark:text-amber-400" : "text-faint"}`}
+            className={`hidden rounded-full px-2.5 py-0.5 text-[12px] xl:inline ${saveState === "failed" ? "bg-(--lab-red-soft) font-medium text-(--lab-red)" : dirty ? "bg-(--lab-orange-soft) font-medium text-(--lab-orange) hover:brightness-95" : "text-faint"}`}
           >
             {saveState === "saving" ? t("Saving…") : saveState === "failed" ? t("Not saved") : dirty ? `● ${t("Not saved")} · Ctrl+S` : t("Saved")}
           </button>
@@ -920,7 +920,7 @@ export default function LabApp() {
               onChange={(v) => commit({ ...exp, style: v })}
             />
           )}
-          <span className="mx-1 h-5 w-px bg-line" />
+          <span className="mx-1.5 h-5 w-px bg-line" />
           <IconBtn title={t("New graph")} onClick={() => openWindow("graph")}>
             <ChartLine size={16} />
           </IconBtn>
@@ -936,7 +936,7 @@ export default function LabApp() {
           <IconBtn title={t("Energy")} onClick={() => openWindow("energy")}>
             <Gauge size={16} />
           </IconBtn>
-          <span className="mx-1 h-5 w-px bg-line" />
+          <span className="mx-1.5 h-5 w-px bg-line" />
           <IconBtn title={`${t("Undo")} (Ctrl+Z)`} onClick={undo} disabled={!past.length}>
             <Undo2 size={16} />
           </IconBtn>
@@ -948,7 +948,7 @@ export default function LabApp() {
             {full ? <Minimize size={16} /> : <Maximize size={16} />}
           </IconBtn>
         </header>
-        {saveState === "failed" && <div className="shrink-0 bg-red-600 px-4 py-1.5 text-xs font-medium text-white">{t("Saving failed: your last changes are not kept. Free some space or copy the experiment.")}</div>}
+        {saveState === "failed" && <div className="shrink-0 bg-(--lab-red) px-4 py-1.5 text-[13px] font-medium text-white">{t("Saving failed: your last changes are not kept. Free some space or copy the experiment.")}</div>}
 
         <div className="flex min-h-0 flex-1">
           {/* the panel (results, display, vectors…) at the start; the conditions or the pieces in a box over the scene */}
@@ -1013,13 +1013,13 @@ export default function LabApp() {
                 <button type="button" title={t("Zoom out")} aria-label={t("Zoom out")} onClick={() => zoomBy(1 / 1.25)} className={runBtn(false)}>
                   <ZoomOut size={16} />
                 </button>
-                <button type="button" title={t("Back to 100 %")} onClick={() => commit(viewTo(exp, { ...exp.view, zoom: 1 }), false)} className="h-8 min-w-[48px] rounded-[7px] px-1.5 text-center text-[11px] font-medium tabular-nums text-ink transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
+                <button type="button" title={t("Back to 100 %")} onClick={() => commit(viewTo(exp, { ...exp.view, zoom: 1 }), false)} className="h-8 min-w-[52px] rounded-[9px] px-1.5 text-center text-[12px] font-medium tabular-nums text-ink transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
                   {exp.view.zoom >= 0.01 ? Math.round(exp.view.zoom * 100) : +(exp.view.zoom * 100).toPrecision(2)} %
                 </button>
                 <button type="button" title={t("Zoom in")} aria-label={t("Zoom in")} onClick={() => zoomBy(1.25)} className={runBtn(false)}>
                   <ZoomIn size={16} />
                 </button>
-                <span aria-hidden className="mx-0.5 h-5 w-px bg-line" />
+                <span aria-hidden className="mx-1 h-5 w-px bg-line" />
                 <button type="button" title={`${t("Fit the setup in the view")} (Ctrl+0)`} aria-label={t("Fit the setup in the view")} onClick={fit} className={runBtn(false)}>
                   <Scan size={16} />
                 </button>
@@ -1039,13 +1039,13 @@ export default function LabApp() {
                   type="button"
                   onClick={() => setBoxHidden(false)}
                   title={t("Show the box")}
-                  className="floating-bar-shadow absolute right-3 top-3 z-[40] flex items-center gap-1.5 rounded-[11px] border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
+                  className="lab-glass absolute right-3 top-3 z-[40] flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-ink outline-none transition-colors hover:text-accent-strong focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <PanelRightOpen size={14} />
                   {t(exp.scene === "space" ? "Space" : "Workbench")}
                 </button>
               ) : (
-              <div ref={boxRef} className="floating-bar-shadow absolute right-3 top-3 z-[40] flex max-h-[calc(100%-24px)] w-[300px] flex-col overflow-y-auto rounded-[11px] border border-line bg-surface">
+              <div ref={boxRef} className="lab-glass absolute right-3 top-3 z-[40] flex max-h-[calc(100%-24px)] w-[300px] flex-col overflow-y-auto rounded-[16px]">
                 {study ? (
                   <>
                     <ConditionsPane exp={exp} api={api} open={false} />
@@ -1065,13 +1065,13 @@ export default function LabApp() {
               )}
 
               {exp.display.cardShown && exp.card && (exp.card.aim || exp.card.observe) && (
-                <div className="floating-bar-shadow absolute left-3 top-3 max-w-[300px] rounded-[11px] border border-line bg-surface p-1 text-xs">
-                  <button type="button" onClick={() => setCardOpen(!cardOpen)} aria-expanded={cardOpen} className="flex w-full items-center justify-between gap-2 rounded-[7px] px-2 py-1.5 text-start font-semibold text-ink transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
+                <div className="lab-glass absolute left-3 top-3 max-w-[300px] rounded-[14px] p-1 text-[13px]">
+                  <button type="button" onClick={() => setCardOpen(!cardOpen)} aria-expanded={cardOpen} className="flex w-full items-center justify-between gap-2 rounded-[10px] px-2.5 py-1.5 text-start font-semibold text-ink transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
                     {t("Card")}
                     <span className="text-faint">{cardOpen ? "−" : "+"}</span>
                   </button>
                   {cardOpen && (
-                    <div className="flex flex-col gap-1.5 px-2 pt-0.5 pb-2 text-ink">
+                    <div className="flex flex-col gap-1.5 px-2.5 pt-0.5 pb-2 leading-snug text-ink">
                       {exp.card.aim && (
                         <p>
                           <span className="font-semibold text-muted">{t("Aim")}: </span>
@@ -1116,7 +1116,7 @@ export default function LabApp() {
                 aria-label={sideOn ? t("Hide the side panel") : t("Show the side panel")}
                 aria-expanded={sideOn}
                 onClick={() => showSide(!sideOn)}
-                className="absolute start-0 top-1/2 z-[60] grid h-14 w-6 -translate-y-1/2 place-items-center rounded-e-lg border border-s-0 border-line bg-surface text-muted shadow-sm transition-colors hover:bg-hover hover:text-ink"
+                className="lab-glass absolute start-0 top-1/2 z-[60] grid h-14 w-6 -translate-y-1/2 place-items-center rounded-e-[10px] text-muted transition-colors hover:text-ink"
               >
                 {sideOn ? <PanelLeftClose size={14} className="rtl:-scale-x-100" /> : <PanelLeftOpen size={14} className="rtl:-scale-x-100" />}
               </button>
@@ -1125,7 +1125,7 @@ export default function LabApp() {
                   tape of the timeline. Centred in the part of the scene the box on the right leaves free. */}
               <div className="pointer-events-none absolute bottom-3 z-[55] flex -translate-x-1/2 flex-col items-center gap-1.5" style={{ left: `calc((100% - ${BOX_COVER}px) / 2)`, width: `min(560px, calc(100% - ${BOX_COVER}px - 470px))`, minWidth: 300 }} dir="ltr">
                 {issues.length > 0 && (
-                  <button type="button" onClick={() => setSelected([issues[0].id])} title={issues.map((i) => t(i.msg)).join("\n")} className="floating-bar-shadow pointer-events-auto flex h-8 max-w-full items-center gap-1.5 rounded-[9px] bg-red-50 px-2.5 text-xs font-medium text-red-700">
+                  <button type="button" onClick={() => setSelected([issues[0].id])} title={issues.map((i) => t(i.msg)).join("\n")} className="lab-glass pointer-events-auto flex h-8 max-w-full items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-(--lab-red)">
                     <TriangleAlert size={14} className="shrink-0" />
                     <span className="truncate">{issues.length === 1 ? t(issues[0].msg) : t("{n} problems to fix before running", { n: issues.length })}</span>
                   </button>
@@ -1163,11 +1163,11 @@ export default function LabApp() {
                   <button type="button" title={`${t("Step forward")} (τ)`} aria-label={t("Step forward")} disabled={issues.length > 0 || time >= endT - sim.dt / 2} onClick={() => stepTo(1)} className={runBtn(false)}>
                     <StepForward size={16} />
                   </button>
-                  <span aria-hidden className="mx-0.5 h-5 w-px bg-line" />
+                  <span aria-hidden className="mx-1 h-5 w-px bg-line" />
                   <div className="w-[84px]" title={t("Speed")}>
                     <Select value={String(rate)} options={[...new Set([...scene.rates, rate])].map((r) => ({ value: String(r), label: rateLabel(r) }))} onChange={(v) => setRate(Number(v))} />
                   </div>
-                  <span aria-hidden className="mx-0.5 h-5 w-px bg-line" />
+                  <span aria-hidden className="mx-1 h-5 w-px bg-line" />
                   <button
                     type="button"
                     title={t("Back to the setup")}
@@ -1198,22 +1198,23 @@ export default function LabApp() {
                         sim.runTo(v);
                         setTime(v);
                       }}
-                      className="w-full accent-[var(--color-accent)]"
+                      className="lab-range w-full"
+                      style={{ "--p": `${(100 * Math.min(time, endT)) / Math.max(endT, 1e-9)}%` } as CSSProperties}
                     />
                     {exp.changes.map((c, k) => (
-                      <span key={k} title={`t = ${c.t.toFixed(2)} s`} className="pointer-events-none absolute top-[6px] h-2 w-[3px] rounded bg-amber-500" style={{ left: `calc(8px + (100% - 16px) * ${Math.min(1, c.t / endT)})` }} />
+                      <span key={k} title={`t = ${c.t.toFixed(2)} s`} className="pointer-events-none absolute top-[4px] h-[7px] w-[3px] -translate-x-1/2 rounded-full bg-[#ff9500]" style={{ left: `calc(10px + (100% - 20px) * ${Math.min(1, c.t / endT)})` }} />
                     ))}
                   </div>
-                  <span className="shrink-0 text-end text-xs font-semibold tabular-nums text-ink">t = {fmtTime(time)}</span>
+                  <span className="shrink-0 text-end text-[13px] font-semibold tabular-nums text-ink">t = {fmtTime(time)}</span>
                   <span aria-hidden className="h-5 w-px shrink-0 bg-line" />
                   {exp.stopOnLanding ? (
                     // the run ends at the impact: its length is the flight time
-                    <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted" title={t("The run ends at the impact")}>
+                    <span className="flex shrink-0 items-center gap-1.5 text-[13px] text-muted" title={t("The run ends at the impact")}>
                       {t("Duration")}
                       <span className="tabular-nums text-ink">{sim && sim.impact ? `${+sim.maxT.toFixed(3)} s` : "…"}</span>
                     </span>
                   ) : (
-                    <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted" title={t("How long the experiment runs")}>
+                    <label className="flex shrink-0 items-center gap-1.5 text-[13px] text-muted" title={t("How long the experiment runs")}>
                       {t("Duration")}
                       <Field label={t("Duration")} value={exp.duration} onChange={(v) => commit({ ...exp, duration: v })} unit="s" step={exp.scene === "space" ? 600 : 0.5} min={scene.dt * 10} width="w-[76px]" />
                     </label>
@@ -1221,7 +1222,7 @@ export default function LabApp() {
                 </div>
               </div>
 
-              {notice && <div className="absolute bottom-[112px] z-[70] -translate-x-1/2 rounded-full bg-pop px-4 py-2 text-xs text-white shadow-lg" style={{ left: `calc((100% - ${BOX_COVER}px) / 2)` }}>{notice}</div>}
+              {notice && <div className="absolute bottom-[112px] z-[70] -translate-x-1/2 rounded-full bg-pop px-4 py-2 text-[13px] font-medium text-white shadow-lg backdrop-blur-xl" style={{ left: `calc((100% - ${BOX_COVER}px) / 2)` }}>{notice}</div>}
             </div>
 
           </div>
@@ -1236,8 +1237,8 @@ export default function LabApp() {
 
         {dialog?.kind === "leave" && (
           <Modal title={t("Save the changes?")} onClose={() => setDialog(null)}>
-            <p className="text-sm text-muted">{savedKey === null ? t("This experiment is not in My experiments yet. Save it to find it there.") : t("This experiment has changes that are not saved.")}</p>
-            <div className="mt-4 flex justify-end gap-2">
+            <p className="text-[13px] leading-relaxed text-muted">{savedKey === null ? t("This experiment is not in My experiments yet. Save it to find it there.") : t("This experiment has changes that are not saved.")}</p>
+            <div className="mt-5 flex justify-end gap-2">
               <Btn onClick={() => setDialog(null)}>{t("Cancel")}</Btn>
               <Btn
                 onClick={() => {
@@ -1264,16 +1265,16 @@ export default function LabApp() {
 
         {dialog?.kind === "name" && (
           <Modal title={dialog.then === "copy" ? t("Save as a copy") : t("Save to a file")} onClose={() => setDialog(null)}>
-            <label className="mb-1.5 block text-xs text-muted">{t("Name of the experiment")}</label>
+            <label className="mb-1.5 block text-[12px] font-medium text-muted">{t("Name of the experiment")}</label>
             <input
               autoFocus
               value={nameDraft}
               onChange={(e) => setNameDraft(e.target.value)}
               onFocus={(e) => e.target.select()}
               onKeyDown={(e) => e.key === "Enter" && confirmName(dialog.then)}
-              className="h-9 w-full rounded-lg bg-subtle px-3 text-sm text-ink outline-none ring-1 ring-line focus:ring-accent"
+              className="h-9 w-full rounded-lg bg-surface px-3 text-[13px] text-ink outline-none ring-1 ring-line transition-shadow focus:ring-[3px] focus:ring-accent/40"
             />
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-5 flex justify-end gap-2">
               <Btn onClick={() => setDialog(null)}>{t("Cancel")}</Btn>
               <Btn primary disabled={!nameDraft.trim()} onClick={() => confirmName(dialog.then)}>
                 {t("Save")}
@@ -1284,8 +1285,8 @@ export default function LabApp() {
 
         {dialog?.kind === "piece" && (
           <Modal title={t("Save as a piece")} onClose={() => setDialog(null)}>
-            <input autoFocus value={pieceName} onChange={(e) => setPieceName(e.target.value)} placeholder={t("Name of the piece")} className="h-9 w-full rounded-lg bg-subtle px-3 text-sm text-ink outline-none ring-1 ring-line focus:ring-accent" />
-            <div className="mt-4 flex justify-end gap-2">
+            <input autoFocus value={pieceName} onChange={(e) => setPieceName(e.target.value)} placeholder={t("Name of the piece")} className="h-9 w-full rounded-lg bg-surface px-3 text-[13px] text-ink outline-none ring-1 ring-line transition-shadow focus:ring-[3px] focus:ring-accent/40" />
+            <div className="mt-5 flex justify-end gap-2">
               <Btn onClick={() => setDialog(null)}>{t("Cancel")}</Btn>
               <Btn
                 primary

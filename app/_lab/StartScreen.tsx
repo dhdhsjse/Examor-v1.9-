@@ -1294,38 +1294,38 @@ export default function StartScreen({ list, onNew, onReadyMade, onOpen, onDelete
   const mine = list.filter((e) => !q || e.name.toLowerCase().includes(q) || e.level.toLowerCase().includes(q));
   const locale = lang === "ar" ? "ar-DZ" : lang === "fr" ? "fr-FR" : "en-GB";
   return (
-    <div className="h-full overflow-y-auto bg-canvas">
-      <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-line bg-surface px-6">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-white">
-          <FlaskConical size={17} />
+    <div className="h-full overflow-y-auto">
+      <header className="lab-toolbar sticky top-0 z-10 flex h-14 items-center gap-3 px-6">
+        <span className="lab-app-icon grid h-8 w-8 place-items-center rounded-[9px] text-white">
+          <FlaskConical size={17} strokeWidth={2.2} />
         </span>
-        <span className="text-[15px] font-semibold text-ink">Examor Lab</span>
-        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">{t("Preview page")}</span>
+        <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Examor Lab</span>
+        <span className="rounded-full bg-(--lab-orange-soft) px-2.5 py-0.5 text-[12px] font-medium text-(--lab-orange)">{t("Preview page")}</span>
         <span className="flex-1" />
-        <label className="flex h-8 w-[260px] items-center gap-2 rounded-lg bg-subtle px-2.5 ring-1 ring-line focus-within:ring-accent">
-          <Search size={14} className="text-faint" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Search an experiment…")} className="w-full bg-transparent text-xs text-ink outline-none placeholder:text-faint" />
+        <label className="flex h-8 w-[260px] items-center gap-2 rounded-lg bg-(--lab-track) px-2.5 transition-shadow focus-within:ring-[3px] focus-within:ring-accent/40">
+          <Search size={14} strokeWidth={2.2} className="text-faint" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Search an experiment…")} className="w-full bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
         </label>
-        <button type="button" onClick={onOpenFile} className="flex h-8 items-center gap-1.5 rounded-lg bg-subtle px-3 text-xs font-medium text-ink ring-1 ring-line hover:bg-hover">
+        <button type="button" onClick={onOpenFile} className="flex h-8 items-center gap-1.5 rounded-lg bg-(--lab-track) px-3 text-[13px] font-medium text-ink transition-colors hover:bg-(--lab-track-hover)">
           <FolderOpen size={14} />
           {t("Open a file…")}
         </button>
         {langPicker}
       </header>
-      <main className="mx-auto flex max-w-[1180px] flex-col gap-9 px-6 py-7">
+      <main className="mx-auto flex max-w-[1180px] flex-col gap-10 px-6 pt-9 pb-7">
         {!q && (
           <section>
-            <h1 className="text-xl font-semibold text-ink">{t("Build an experiment, run it, watch its data")}</h1>
-            <h2 className="mt-6 mb-3 text-sm font-semibold text-ink">{t("Start from an empty scene")}</h2>
+            <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.022em] text-ink">{t("Build an experiment, run it, watch its data")}</h1>
+            <h2 className="mt-7 mb-3.5 text-[19px] font-semibold tracking-[-0.015em] text-ink">{t("Start from an empty scene")}</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {EMPTY_STARTS.map((s) => (
-                <button key={s.scene} type="button" onClick={() => onNew(s.scene)} className="group overflow-hidden rounded-2xl bg-surface text-start shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md hover:ring-2 hover:ring-accent">
-                  <div className="aspect-[16/9] overflow-hidden border-b border-line [&_svg]:h-full [&_svg]:w-full" data-paper>
+                <button key={s.scene} type="button" onClick={() => onNew(s.scene)} className="lab-card group overflow-hidden rounded-[18px] text-start outline-none hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-accent/50">
+                  <div className="aspect-[16/9] overflow-hidden [&_svg]:h-full [&_svg]:w-full" data-paper>
                     {s.art()}
                   </div>
-                  <div className="p-3">
-                    <div className="text-sm font-semibold text-ink">{t(s.name)}</div>
-                    <div className="mt-1 line-clamp-2 text-xs leading-snug text-muted">{t(s.text)}</div>
+                  <div className="px-4 pt-3 pb-4">
+                    <div className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{t(s.name)}</div>
+                    <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted">{t(s.text)}</div>
                   </div>
                 </button>
               ))}
@@ -1335,20 +1335,20 @@ export default function StartScreen({ list, onNew, onReadyMade, onOpen, onDelete
 
         {mine.length > 0 && (
           <section>
-            <h2 className="mb-3 text-sm font-semibold text-ink">{t("My experiments")}</h2>
+            <h2 className="mb-3.5 text-[19px] font-semibold tracking-[-0.015em] text-ink">{t("My experiments")}</h2>
             <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
               {mine.map((e) => (
-                <div key={e.id} className="group flex items-center gap-3 rounded-xl bg-surface px-3.5 py-2.5 ring-1 ring-line hover:ring-accent">
+                <div key={e.id} className="lab-card group flex items-center gap-3 rounded-[14px] px-4 py-3">
                   <button type="button" onClick={() => onOpen(e.id)} className="flex min-w-0 flex-1 flex-col text-start">
-                    <span className="truncate text-sm font-medium text-ink">{e.name}</span>
-                    <span className="truncate text-xs text-faint">
+                    <span className="truncate text-[14px] font-medium text-ink">{e.name}</span>
+                    <span className="truncate text-[12px] text-faint">
                       {e.level} · {t(SCENES[e.scene].name)} · {new Date(e.time).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" })}
                     </span>
                   </button>
-                  <button type="button" title={t("Duplicate")} onClick={() => onDuplicate(e.id)} className="grid h-8 w-8 place-items-center rounded-md text-muted opacity-0 group-hover:opacity-100 hover:bg-hover">
+                  <button type="button" title={t("Duplicate")} onClick={() => onDuplicate(e.id)} className="grid h-8 w-8 place-items-center rounded-full text-muted opacity-0 transition-colors group-hover:opacity-100 hover:bg-hover hover:text-ink">
                     <Copy size={14} />
                   </button>
-                  <button type="button" title={t("Delete")} onClick={() => onDelete(e.id)} className="grid h-8 w-8 place-items-center rounded-md text-muted opacity-0 group-hover:opacity-100 hover:bg-red-50 hover:text-red-600">
+                  <button type="button" title={t("Delete")} onClick={() => onDelete(e.id)} className="grid h-8 w-8 place-items-center rounded-full text-muted opacity-0 transition-colors group-hover:opacity-100 hover:bg-(--lab-red-soft) hover:text-(--lab-red)">
                     <Trash2 size={14} />
                   </button>
                 </div>
@@ -1358,35 +1358,35 @@ export default function StartScreen({ list, onNew, onReadyMade, onOpen, onDelete
         )}
 
         <section className="pb-12">
-          <h2 className="mb-1 text-sm font-semibold text-ink">{t("Ready-made experiments")}</h2>
-          {years.length === 0 && <p className="text-sm text-faint">{t("Nothing matches your search.")}</p>}
-          <div className="flex flex-col gap-7">
+          <h2 className="mb-2 text-[19px] font-semibold tracking-[-0.015em] text-ink">{t("Ready-made experiments")}</h2>
+          {years.length === 0 && <p className="text-[13px] text-faint">{t("Nothing matches your search.")}</p>}
+          <div className="flex flex-col gap-8">
             {years.map((y) => {
               const ofYear = ready.filter((r) => r.year === y);
               const units = [...new Set(ofYear.map((r) => pick(r.unit, lang)))];
               return (
                 <div key={y}>
                   <div className="mb-2 flex items-center gap-3">
-                    <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-bold text-white">{y}</span>
+                    <span className="rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-semibold text-white">{y}</span>
                     <span className="h-px flex-1 bg-line" />
                   </div>
                   {units.map((u) => (
                     <div key={u} className="mb-4 last:mb-0">
-                      <div className="mb-2 text-xs font-semibold text-muted">{u}</div>
+                      <div className="mb-2.5 text-[13px] font-semibold text-muted">{u}</div>
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {ofYear
                           .filter((r) => pick(r.unit, lang) === u)
                           .map((r) => (
-                            <button key={r.key} type="button" onClick={() => onReadyMade(r)} className="overflow-hidden rounded-2xl bg-surface text-start shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md hover:ring-2 hover:ring-accent">
-                              <div className="aspect-[16/9] overflow-hidden border-b border-line [&_svg]:h-full [&_svg]:w-full" data-paper>
+                            <button key={r.key} type="button" onClick={() => onReadyMade(r)} className="lab-card overflow-hidden rounded-[18px] text-start outline-none hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-accent/50">
+                              <div className="aspect-[16/9] overflow-hidden [&_svg]:h-full [&_svg]:w-full" data-paper>
                                 {ART[r.key] ? ART[r.key]() : <Thumb dark={false} make={r.build} />}
                               </div>
-                              <div className="p-3">
-                                <div className="text-[11px] text-faint">
+                              <div className="px-4 pt-3 pb-4">
+                                <div className="text-[12px] text-faint">
                                   {pick(r.lesson, lang)} · {t(SCENES[r.scene].name)}
                                 </div>
-                                <div className="mt-0.5 text-sm font-semibold text-ink">{pick(r.name, lang)}</div>
-                                <div className="mt-1 line-clamp-2 text-xs leading-snug text-muted">{pick(r.aim, lang)}</div>
+                                <div className="mt-0.5 text-[15px] font-semibold tracking-[-0.01em] text-ink">{pick(r.name, lang)}</div>
+                                <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted">{pick(r.aim, lang)}</div>
                               </div>
                             </button>
                           ))}

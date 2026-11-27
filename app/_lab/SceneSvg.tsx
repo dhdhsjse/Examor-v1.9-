@@ -155,7 +155,7 @@ export function SceneSvg({ exp, sim: simIn, W, H, frame, dark, scales: given, se
   const gradsOn = !!exp.display.gridLook?.numbers && AX.on && Math.abs(AX.angle) < 1e-9;
   // the kinds of vectors on the sheet now: the legend gives their scale
   const onSheet = new Set<"force" | "velocity" | "acceleration">();
-  const halo = exam || exp.display.plainBg ? "#ffffff" : hand ? (realDark ? "#1c2130" : "#faf7ee") : realDark ? "rgba(10,14,24,0.75)" : "rgba(255,255,255,0.8)";
+  const halo = exam || exp.display.plainBg ? "#ffffff" : hand ? (realDark ? "#1c1c1e" : "#faf7ee") : realDark ? "rgba(10,14,24,0.75)" : "rgba(255,255,255,0.8)";
 
   const posOf = (id: string): Vec | null => {
     const bi = sim.bodyIndex(id);
@@ -1299,8 +1299,8 @@ function background(exp: Experiment, dark: boolean, hand: boolean, exam: boolean
     for (let y = step / 2; y < H; y += step) lines.push(<line key={`y${y}`} x1={0} y1={y} x2={W} y2={y} />);
     return (
       <g>
-        <rect width={W} height={H} fill={dark ? "#1c2130" : "#faf7ee"} />
-        <g stroke={dark ? "#283044" : "#ece6d3"} strokeWidth={1}>
+        <rect width={W} height={H} fill={dark ? "#1c1c1e" : "#faf7ee"} />
+        <g stroke={dark ? "#2a2a2d" : "#ece6d3"} strokeWidth={1}>
           {lines}
         </g>
       </g>
@@ -1308,7 +1308,7 @@ function background(exp: Experiment, dark: boolean, hand: boolean, exam: boolean
   }
   switch (exp.scene) {
     case "bench":
-      return <rect width={W} height={H} fill={dark ? "#1b2232" : "#e8edf1"} />;
+      return <rect width={W} height={H} fill={dark ? "#1f1f22" : "#e8edf1"} />;
     case "outdoors":
       return <rect width={W} height={H} fill="url(#lab-sky)" />;
     case "airtable": {
@@ -1321,8 +1321,8 @@ function background(exp: Experiment, dark: boolean, hand: boolean, exam: boolean
       }
       return (
         <g>
-          <rect width={W} height={H} fill={dark ? "#182231" : "#e3eaf0"} />
-          <g stroke={dark ? "#223047" : "#d2dce6"}>{g}</g>
+          <rect width={W} height={H} fill={dark ? "#1d1e21" : "#e3eaf0"} />
+          <g stroke={dark ? "#2b2d31" : "#d2dce6"}>{g}</g>
         </g>
       );
     }
