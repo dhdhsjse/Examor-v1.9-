@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import "./home.css";
+import "./labArt.css";
+import { ChemArt, Elec2dArt, ElecArt, follow, MechArt, unfollow, VideoArt } from "./labArt";
 import { Arrow, BackArrow, Mark, rise } from "./parts";
 import type { Strings } from "./strings";
 import { useHomeLang } from "./useHomeLang";
@@ -117,7 +119,7 @@ function ElecChooser({ s, onClose }: { s: Strings; onClose: () => void }) {
 // A lab that is not made yet: no link, a dashed edge. With a colour it keeps its family's band.
 function Soon(p: { title: string; text: string; soon: string; art: React.ReactNode; color?: string }) {
   return (
-    <div className={`hub-card hub-card--soon${p.color ? " hub-card--tinted" : ""}`} aria-disabled="true" style={p.color ? ({ "--c": p.color } as React.CSSProperties) : undefined}>
+    <div className={`hub-card hub-card--soon${p.color ? " hub-card--tinted" : ""}`} aria-disabled="true" onPointerMove={follow} onPointerLeave={unfollow} style={p.color ? ({ "--c": p.color } as React.CSSProperties) : undefined}>
       <div className="hub-band">{p.art}</div>
       <div className="hub-text">
         <h3>{p.title}</h3>
@@ -147,150 +149,12 @@ function Tile(p: { href?: string; onClick?: () => void; color: string; title: st
   );
   const style = { "--c": p.color } as React.CSSProperties;
   return p.href ? (
-    <a href={p.href} className="hub-card" style={style}>
+    <a href={p.href} className="hub-card" style={style} onPointerMove={follow} onPointerLeave={unfollow}>
       {inner}
     </a>
   ) : (
-    <button type="button" onClick={p.onClick} aria-haspopup="dialog" className="hub-card" style={style}>
+    <button type="button" onClick={p.onClick} aria-haspopup="dialog" className="hub-card" style={style} onPointerMove={follow} onPointerLeave={unfollow}>
       {inner}
     </button>
-  );
-}
-
-// A pendulum on a stand (it swings on hover) and the path of a thrown ball.
-function MechArt() {
-  return (
-    <svg
-      viewBox="0 0 120 96"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-    >
-      <path d="M8 88h104" strokeOpacity="0.4" />
-      <path d="M30 88V10h40" />
-      <g className="hub-swing" style={{ transformOrigin: "62px 10px" }}>
-        <path d="M62 10v46" />
-        <circle cx="62" cy="64" r="8" fill="currentColor" stroke="none" />
-      </g>
-      <path
-        d="M78 86 Q 96 30 112 86"
-        strokeDasharray="2 5"
-        strokeOpacity="0.7"
-      />
-    </svg>
-  );
-}
-
-// A battery, a switch and a bulb that lights on hover.
-function ElecArt() {
-  return (
-    <svg
-      viewBox="0 0 120 96"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M18 30v46h84V30" />
-      <path d="M18 30h24M62 30h40" />
-      <path d="M42 30l18-10" />
-      <path d="M50 70v12M56 66v20" strokeWidth="3" />
-      <circle
-        className="hub-spark"
-        cx="102"
-        cy="22"
-        r="16"
-        fill="currentColor"
-        stroke="none"
-        style={{ filter: "blur(6px)" }}
-      />
-      <circle cx="102" cy="22" r="10" fill="var(--home-card)" />
-      <path d="M97 23l2.5-3 2.5 3 2.5-3" />
-    </svg>
-  );
-}
-
-// A flask on a stand with bubbles (they rise on hover).
-function ChemArt() {
-  return (
-    <svg
-      viewBox="0 0 120 96"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M50 8h20M54 8v26L36 72a6 6 0 0 0 5 9h38a6 6 0 0 0 5-9L66 34V8" />
-      <path
-        d="M43 60h34l7 12a6 6 0 0 1-5 9H41a6 6 0 0 1-5-9z"
-        fill="currentColor"
-        fillOpacity="0.25"
-        stroke="none"
-      />
-      <circle
-        className="hub-bub"
-        style={{ "--b": "0s" } as React.CSSProperties}
-        cx="56"
-        cy="68"
-        r="2.5"
-        fill="currentColor"
-        stroke="none"
-      />
-      <circle
-        className="hub-bub"
-        style={{ "--b": "0.6s" } as React.CSSProperties}
-        cx="64"
-        cy="72"
-        r="2"
-        fill="currentColor"
-        stroke="none"
-      />
-      <circle
-        className="hub-bub"
-        style={{ "--b": "1.1s" } as React.CSSProperties}
-        cx="60"
-        cy="64"
-        r="1.6"
-        fill="currentColor"
-        stroke="none"
-      />
-      <path d="M22 90h76" strokeOpacity="0.4" />
-    </svg>
-  );
-}
-
-// A flat circuit diagram, and an arrow towards the 3D bench.
-function Elec2dArt() {
-  return (
-    <svg viewBox="0 0 120 96" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14 26h56v44H14z" strokeOpacity="0.9" />
-      <path d="M30 22v8M36 18v16" strokeWidth="2.6" />
-      <circle cx="70" cy="48" r="7" fill="var(--home-card)" />
-      <path d="M65 43l10 10M75 43L65 53" strokeWidth="1.8" />
-      <path d="M38 70l6-6" />
-      <path d="M84 48h20M98 42l6 6-6 6" strokeDasharray="3 4" strokeOpacity="0.7" />
-    </svg>
-  );
-}
-
-function VideoArt() {
-  return (
-    <svg
-      viewBox="0 0 120 96"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinejoin="round"
-    >
-      <rect x="18" y="18" width="84" height="56" rx="8" strokeDasharray="4 5" />
-      <path d="M53 36v20l17-10z" fill="currentColor" fillOpacity="0.3" />
-    </svg>
   );
 }

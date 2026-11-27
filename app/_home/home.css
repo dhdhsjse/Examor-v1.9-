@@ -186,8 +186,6 @@ a.hub-card:hover, button.hub-card:hover { transform: translateY(-3px); box-shado
 a.hub-card:focus-visible, button.hub-card:focus-visible { box-shadow: var(--home-shadow-up), 0 0 0 3px var(--home-bg), 0 0 0 5px var(--home-accent); }
 .hub-band { height: 132px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 12%, var(--home-card)); color: var(--c); }
 [data-theme="dark"] .hub-band { background: color-mix(in srgb, var(--c) 16%, var(--home-card)); }
-.hub-band svg { width: 120px; height: 96px; overflow: visible; transition: transform 0.45s var(--ease-out); }
-:is(a, button).hub-card:hover .hub-band svg { transform: translateY(-3px) scale(1.04); }
 .hub-text { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .hub-text h3 { margin: 0; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .hub-text p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--home-muted); }
@@ -199,13 +197,6 @@ a.hub-card:focus-visible, button.hub-card:focus-visible { box-shadow: var(--home
 .hub-card--soon .hub-band { background: transparent; color: var(--home-muted); }
 .hub-soon { align-self: flex-start; margin-top: auto; font-size: 12px; font-weight: 700; color: var(--home-muted); border: 1px solid var(--home-line); border-radius: 999px; padding: 3px 10px; }
 
-/* hub tile pictures move a little on hover only */
-.hub-swing { transform-box: fill-box; transform-origin: 50% 0; }
-:is(a, button).hub-card:hover .hub-swing { animation: hub-swing 1.4s ease-in-out infinite; }
-@keyframes hub-swing { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
-.hub-spark { opacity: 0.25; transition: opacity 0.3s; }
-:is(a, button).hub-card:hover .hub-spark { opacity: 1; }
-:is(a, button).hub-card:hover .hub-bub { animation: lab-bubble 1.8s ease-in infinite; animation-delay: var(--b, 0s); }
 
 @media (prefers-reduced-motion: reduce) {
   .home *, .home *::before, .home *::after { animation: none !important; transition: none !important; }
@@ -269,8 +260,7 @@ button.hub-card { font: inherit; text-align: start; padding: 0; cursor: pointer;
 a.hub-option:hover { border-color: color-mix(in srgb, var(--c) 45%, var(--home-line)); background: color-mix(in srgb, var(--c) 5%, var(--home-card)); transform: translateY(-1px); }
 a.hub-option:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); border-color: var(--c); }
 :root[data-theme="dark"] .home a.hub-option { color: var(--home-ink); }
-.hub-option-art { flex: none; width: 76px; height: 60px; display: grid; place-items: center; border-radius: 10px; color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--home-card)); }
-.hub-option-art svg { width: 64px; height: 52px; overflow: visible; }
+.hub-option-art { flex: none; display: grid; place-items: center; border-radius: 10px; color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--home-card)); }
 .hub-option-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .hub-option-text strong { font-size: 15px; }
 .hub-option-text span { font-size: 13px; line-height: 1.45; color: var(--home-muted); }
