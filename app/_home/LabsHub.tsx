@@ -66,7 +66,7 @@ export default function LabsHub() {
   );
 }
 
-// Which electricity bench: the 3D one, or the 2D diagrams (not made yet: make it a link like the 3D one when it is).
+// Which electricity bench: the 3D one, or the 2D diagrams (/circuits: drawn there, then converted to the 3D bench).
 function ElecChooser({ s, onClose }: { s: Strings; onClose: () => void }) {
   const first = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
@@ -100,7 +100,7 @@ function ElecChooser({ s, onClose }: { s: Strings; onClose: () => void }) {
               <Arrow size={14} />
             </span>
           </a>
-          <div className="hub-option hub-option--soon" aria-disabled="true">
+          <a href="/circuits" className="hub-option">
             <span className="hub-option-art">
               <Elec2dArt />
             </span>
@@ -108,8 +108,11 @@ function ElecChooser({ s, onClose }: { s: Strings; onClose: () => void }) {
               <strong>{s.elec2dTitle}</strong>
               <span>{s.elec2dText}</span>
             </span>
-            <span className="hub-soon">{s.soon}</span>
-          </div>
+            <span className="hub-open">
+              {s.open}
+              <Arrow size={14} />
+            </span>
+          </a>
         </div>
       </div>
     </div>

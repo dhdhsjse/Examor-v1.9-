@@ -23,7 +23,9 @@ import { SchematicPanel } from "./schematic/SchematicPanel";
 import { useAppLang } from "./i18n/lang";
 import { S } from "./strings";
 import { Library, MyBenches, ReadyBenches, TopBar, Versions } from "./ui/Chrome";
-import { openBench, saveBench } from "./ui/fileActions";
+import { openBench, openSaved, saveBench } from "./ui/fileActions";
+import { benchFromCircuit } from "./core/fromCircuit";
+import { takeHandedCircuit } from "@/app/_lib/circuit/handoff";
 import { ClockDock } from "./ui/ClockDock";
 import { DataDrawer, makeRow } from "./ui/DataDrawer";
 import { schematicSvg, svgToPng, toExam, toFile } from "./ui/exports";
@@ -104,6 +106,13 @@ export default function ElectricityClient() {
         const first = saved ?? starterBench();
         benchStore.load(first);
         fileState.set({ saved: first });
+        // a circuit drawn on the 2D circuits page: built here as a new bench (the one kept last time goes to My benches)
+        const drawn = takeHandedCircuit();
+        if (drawn) window.history.replaceState(null, "", window.location.pathname);
+        return drawn ? openSaved({ ...benchFromCircuit(drawn), title: S.fromDrawing }).catch(() => {}) : undefined;
+      })
+      .then(() => {
+        if (!alive) return;
         stops = [startAutosave(benchStore), startKeeping(benchStore)];
         setReady(true);
       });

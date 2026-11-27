@@ -8,6 +8,7 @@ const EN = {
   allLabs: "All labs",
   study: STUDY_EN,
   untitled: "Untitled bench",
+  fromDrawing: "From my 2D circuit",
   close: "Close",
   file: {
     menu: "File",
@@ -178,6 +179,7 @@ const FR: Partial2<Strings> = {
   allLabs: "Tous les labos",
   study: STUDY_FR,
   untitled: "Paillasse sans titre",
+  fromDrawing: "Depuis mon circuit 2D",
   close: "Fermer",
   file: {
     menu: "Fichier",
@@ -341,6 +343,7 @@ const AR: Partial2<Strings> = {
   allLabs: "كل المخابر",
   study: STUDY_AR,
   untitled: "طاولة بدون عنوان",
+  fromDrawing: "من دارتي ثنائية الأبعاد",
   close: "إغلاق",
   file: {
     menu: "ملف",

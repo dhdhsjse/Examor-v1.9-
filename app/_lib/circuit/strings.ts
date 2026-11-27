@@ -4,6 +4,8 @@
 export const CIRCUIT_FR: Record<string, string> = {
   "Circuit Studio": "Studio de circuits",
   "Circuit lab": "Atelier de circuits",
+  "2D circuits": "Circuits 2D",
+  "Convert to 3D": "Convertir en 3D",
   "Draw a circuit": "Dessiner un circuit",
   "Wire": "Fil",
   "Rotate": "Pivoter",
@@ -59,6 +61,8 @@ export const CIRCUIT_FR: Record<string, string> = {
 export const CIRCUIT_AR: Record<string, string> = {
   "Circuit Studio": "استوديو الدارات",
   "Circuit lab": "مختبر الدارات",
+  "2D circuits": "دارات ثنائية الأبعاد",
+  "Convert to 3D": "تحويل إلى ثلاثي الأبعاد",
   "Draw a circuit": "رسم دارة",
   "Wire": "سلك",
   "Rotate": "تدوير",
