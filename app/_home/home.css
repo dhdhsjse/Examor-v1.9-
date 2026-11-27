@@ -1,9 +1,11 @@
 /* The start screen (/) and the Labs hub (/labs). Everything is under .home so nothing reaches the editor or the labs. */
 
 .home {
-  --home-bg: #f4f3f0;
-  --home-card: #ffffff;
-  --home-line: #e3e1dc;
+  --home-bg: #e7e3db;      /* warm stone, not paper-white */
+  --home-card: #f4f1ea;    /* cards sit one soft step above the page */
+  --color-subtle: #e9e5dd;
+  --color-hover: #dfdace;
+  --home-line: #d6d0c4;
   --home-ink: var(--color-ink);
   --home-muted: var(--color-muted);
   --home-accent: var(--color-accent);
@@ -27,6 +29,8 @@
   --home-bg: var(--color-canvas);
   --home-card: var(--color-surface);
   --home-line: var(--color-line);
+  --color-subtle: inherit;   /* the light-only softening above must not reach the dark look */
+  --color-hover: inherit;
   --home-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
   --home-shadow-up: 0 2px 4px rgb(0 0 0 / 0.3), 0 24px 48px -20px rgb(0 0 0 / 0.7);
   --lab-bg: #0c1619;
@@ -278,3 +282,130 @@ a.hub-option:hover .hub-open { gap: 10px; }
 .hub-option--soon .hub-option-art { opacity: 0.7; background: color-mix(in srgb, var(--c) 6%, transparent); }
 @keyframes hub-fade { from { opacity: 0; } }
 @keyframes hub-pop { from { opacity: 0; transform: translateY(10px) scale(0.95); } }
+
+/* ---------- Labs hub: the page behind the cards ---------- */
+/* Soft washes of the subjects' colours on a warm paper, faint graph lines that fade toward the middle, and thin drawings kept to
+   the edges (.hub-backdrop in LabsHub.tsx). Everything stays light enough that the white cards and the headings read first. */
+.home.hub {
+  --hb-blue: #2f6fe0;
+  --hb-amber: #d98a0b;
+  --hb-teal: #119b78;
+  --hb-violet: #7a68d8;
+  --hb-paper: #e7e3db;
+  --hb-grid: rgb(30 45 60 / 0.045);
+  --hb-wash: 9%;
+  --hb-ink: 0.2;
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(60% 55% at 0% 0%, color-mix(in srgb, var(--hb-blue) var(--hb-wash), transparent), transparent 70%),
+    radial-gradient(50% 50% at 100% 8%, color-mix(in srgb, var(--hb-amber) var(--hb-wash), transparent), transparent 70%),
+    radial-gradient(55% 55% at 100% 100%, color-mix(in srgb, var(--hb-teal) var(--hb-wash), transparent), transparent 70%),
+    radial-gradient(45% 50% at 0% 100%, color-mix(in srgb, var(--hb-violet) calc(var(--hb-wash) * 0.8), transparent), transparent 70%),
+    var(--hb-paper);
+  background-attachment: fixed;
+}
+[data-theme="dark"] .home.hub {
+  --hb-paper: #0d1220;
+  --hb-grid: rgb(200 215 240 / 0.04);
+  --hb-wash: 13%;
+  --hb-ink: 0.26;
+  --hb-blue: #5b8ff0;
+  --hb-amber: #f0a93a;
+  --hb-teal: #3cc7a2;
+  --hb-violet: #9a8af0;
+}
+.hub-backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.hub-backdrop::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(var(--hb-grid) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--hb-grid) 1px, transparent 1px) 0 0 / 32px 32px;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 35%, #000 100%);
+}
+.hub-backdrop svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hb { stroke-width: 2; opacity: var(--hb-ink); }
+.hb--blue { stroke: var(--hb-blue); color: var(--hb-blue); }
+.hb--amber { stroke: var(--hb-amber); color: var(--hb-amber); }
+.hb--teal { stroke: var(--hb-teal); color: var(--hb-teal); }
+.hb--violet { stroke: var(--hb-violet); color: var(--hb-violet); }
+.hb-dot { fill: currentColor; stroke: none; }
+/* on a narrow window the drawings would sit under the cards: keep only the washes and the grid */
+@media (max-width: 760px) { .hub-backdrop svg { display: none; } }
+/* the dashed "soon" card has no fill of its own: frost the page behind it so the drawings never show through */
+.home.hub .hub-card--soon { background: color-mix(in srgb, var(--home-card) 55%, transparent); backdrop-filter: blur(6px); }
+
+/* ---------- Labs hub: the cards are their picture, with a short footer (no description under each) ---------- */
+.home.hub .hub-main { padding-top: 28px; }
+.home.hub .hub-section { margin-top: 28px; }
+.home.hub .hub-band { height: clamp(170px, 27vh, 250px); }
+.home.hub .hub-band svg { padding: 14px 20px; }
+.home.hub .hub-text { flex-direction: row; align-items: center; gap: 12px; padding: 14px 18px; flex: none; }
+.home.hub .hub-text h3 { flex: 1; min-width: 0; }
+.home.hub .hub-open { margin: 0; padding: 0; flex: none; }
+/* the "Open" cue shows only while the pointer is on the card (or it has keyboard focus); touch screens keep it */
+@media (hover: hover) {
+  .home.hub .hub-card .hub-open { opacity: 0; transform: translateX(-6px); transition: opacity 0.2s ease-out, transform 0.25s var(--ease-out), gap 0.25s var(--ease-out); }
+  [dir="rtl"] .home.hub .hub-card .hub-open { transform: translateX(6px); }
+  .home.hub .hub-card:hover .hub-open, .home.hub .hub-card:focus-visible .hub-open { opacity: 1; transform: none; }
+}
+.home.hub .hub-text .hub-soon { margin: 0; align-self: center; flex: none; }
+.home.hub .hub-text { border-top: 1px solid color-mix(in srgb, var(--c, var(--home-line)) 14%, var(--home-line)); }
+.home.hub .hub-card--soon .hub-text { border-top-style: dashed; }
+
+/* ---------- start screen: the page behind the two cards (.start-backdrop in HomeScreen.tsx) ---------- */
+/* The same family as the Labs hub's page (soft washes, a faint paper, thin drawings at the edges), told for this screen: the exam
+   side is indigo with a red pen, the lab side teal and amber, on dotted paper instead of graph lines. */
+.home.start {
+  --hb-paper: #e7e3db;
+  --hb-indigo: #4f46e5;
+  --hb-coral: #d94f3d;
+  --hb-blue: #2f6fe0;
+  --hb-amber: #d98a0b;
+  --hb-teal: #119b78;
+  --hb-dots: rgb(30 40 70 / 0.11);
+  --hb-wash: 9%;
+  --hb-ink: 0.2;
+  position: relative;
+  isolation: isolate;
+  background: var(--hb-paper);
+}
+[data-theme="dark"] .home.start {
+  --hb-paper: #0d1220;
+  --hb-indigo: #8b87f5;
+  --hb-coral: #f07a68;
+  --hb-blue: #5b8ff0;
+  --hb-amber: #f0a93a;
+  --hb-teal: #3cc7a2;
+  --hb-dots: rgb(200 215 240 / 0.08);
+  --hb-wash: 13%;
+  --hb-ink: 0.26;
+}
+.start-backdrop {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(55% 60% at 0% 0%, color-mix(in srgb, var(--hb-indigo) var(--hb-wash), transparent), transparent 70%),
+    radial-gradient(40% 45% at 0% 100%, color-mix(in srgb, var(--hb-coral) calc(var(--hb-wash) * 0.6), transparent), transparent 70%),
+    radial-gradient(50% 55% at 100% 0%, color-mix(in srgb, var(--hb-teal) var(--hb-wash), transparent), transparent 70%),
+    radial-gradient(50% 55% at 100% 100%, color-mix(in srgb, var(--hb-amber) var(--hb-wash), transparent), transparent 70%);
+}
+[dir="rtl"] .start-backdrop { transform: scaleX(-1); }
+.start-backdrop::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle at 1px 1px, var(--hb-dots) 1px, transparent 0) 0 0 / 22px 22px;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 40%, #000 100%);
+}
+.start-backdrop svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hb--indigo { stroke: var(--hb-indigo); color: var(--hb-indigo); }
+.hb--coral { stroke: var(--hb-coral); color: var(--hb-coral); }
+@media (max-width: 760px) { .start-backdrop svg { display: none; } }
+/* with the descriptions gone, the card footer is the name and the way in, on one line */
+.home.start .home-body { align-items: center; }
+.home.start .home-name { min-width: 0; }
+@media (max-width: 520px) { .home.start .home-body { align-items: stretch; } }
+
+/* ---------- window buttons (WindowButtons.tsx, desktop app only) ---------- */
+/* The look is shared with the editor (app/_components/window-buttons); here they only float over the top corner, so the page under
+   them does not move, above the electricity sheet like a real title bar. The strip along the top edge moves the window. */
+.win-drag { position: fixed; inset: 0 0 auto 0; height: 18px; z-index: 59; }
+.home .win-buttons { position: fixed; top: 4px; right: 6px; z-index: 60; }

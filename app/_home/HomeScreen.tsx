@@ -3,6 +3,7 @@
 import "./home.css";
 import { Arrow, Mark, rise } from "./parts";
 import { useHomeLang } from "./useHomeLang";
+import { WindowButtons } from "./WindowButtons";
 
 // The start screen: the first thing the app shows. Two ways in: the exam editor (/exams) and the labs (/labs).
 // Plain links: each part is a page of its own, opened with a full load (they share no state).
@@ -10,7 +11,9 @@ export default function HomeScreen() {
   const { ready, s, dir, lang } = useHomeLang();
   if (!ready) return <div className="home" />;
   return (
-    <div className="home home--fit" dir={dir} lang={lang}>
+    <div className="home home--fit start" dir={dir} lang={lang}>
+      <StartBackdrop />
+      <WindowButtons s={s} />
       <header className="home-bar home-rise" style={rise(0)}>
         <div className="home-brand">
           <Mark />
@@ -22,9 +25,6 @@ export default function HomeScreen() {
         <h1 className="home-title home-rise" style={rise(1)}>
           {s.greeting}
         </h1>
-        <p className="home-sub home-rise" style={rise(2)}>
-          {s.sub}
-        </p>
 
         <div className="home-choices">
           <a
@@ -36,9 +36,8 @@ export default function HomeScreen() {
               <ExamArt />
             </div>
             <div className="home-body">
-              <div>
+              <div className="home-name">
                 <h2>{s.examTitle}</h2>
-                <p>{s.examText}</p>
               </div>
               <span className="home-go">
                 {s.examGo}
@@ -56,9 +55,8 @@ export default function HomeScreen() {
               <LabArt />
             </div>
             <div className="home-body">
-              <div>
+              <div className="home-name">
                 <h2>{s.labTitle}</h2>
-                <p>{s.labText}</p>
               </div>
               <span className="home-go">
                 {s.labGo}
@@ -294,5 +292,60 @@ function LabArt() {
         />
       </g>
     </svg>
+  );
+}
+
+// The page behind the two cards: the exam side (the start, as read) gets a graph, a pencil, a ticked box and a protractor; the lab
+// side a pendulum, a flask and a lens bending light. Thin lines kept to the margins; the whole layer mirrors in right-to-left.
+function StartBackdrop() {
+  const ticks = Array.from({ length: 13 }, (_, i) => {
+    const a = Math.PI * (1 + i / 12);
+    const r1 = i % 3 === 0 ? 64 : 70;
+    return <path key={i} d={`M${78 * Math.cos(a)} ${78 * Math.sin(a)} L${r1 * Math.cos(a)} ${r1 * Math.sin(a)}`} />;
+  });
+  return (
+    <div className="start-backdrop" aria-hidden="true">
+      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {/* exam side */}
+        <g className="hb hb--indigo" transform="translate(26 112)">
+          <path d="M0 0 V 120 H 120" />
+          <path d="M-5 8 L0 0 L5 8 M112 115 L120 120 L112 125" />
+          <path d="M8 112 C 40 108, 56 40, 108 24" />
+          <circle cx="56" cy="62" r="4" className="hb-dot" />
+        </g>
+        <g className="hb hb--indigo" transform="translate(40 470) rotate(-35)">
+          <path d="M0 0 H 92 L 112 8 L 92 16 H 0 Z" />
+          <path d="M92 0 V 16 M14 0 V 16" />
+        </g>
+        <g className="hb hb--coral" transform="translate(52 610)">
+          <rect width="30" height="30" rx="6" />
+          <path d="M7 15 L13 22 L25 7" />
+        </g>
+        <g className="hb hb--indigo" transform="translate(96 880)">
+          <path d="M-90 0 H 90 M-78 0 A 78 78 0 0 1 78 0" />
+          <path d="M-46 0 A 46 46 0 0 1 46 0" opacity="0.6" />
+          {ticks}
+        </g>
+        {/* lab side */}
+        <g className="hb hb--teal" transform="translate(1365 30)">
+          <path d="M-34 0 H 34" />
+          <path d="M0 0 L -44 150" />
+          <path d="M-74 136 A 156 156 0 0 0 74 136" strokeDasharray="2 10" />
+          <circle cx="-44" cy="150" r="13" />
+          <circle cx="0" cy="0" r="3.5" className="hb-dot" />
+        </g>
+        <g className="hb hb--amber" transform="translate(1340 420)">
+          <path d="M14 0 H 42 M20 0 V 34 L 0 82 A 8 8 0 0 0 7 92 H 49 A 8 8 0 0 0 56 82 L 36 34 V 0" />
+          <path d="M10 64 H 46" opacity="0.6" />
+          <circle cx="24" cy="76" r="3" className="hb-dot" />
+          <circle cx="34" cy="70" r="2" className="hb-dot" />
+        </g>
+        <g className="hb hb--blue" transform="translate(1370 770)">
+          <path d="M0 -60 Q 18 0 0 60 Q -18 0 0 -60 Z" />
+          <path d="M-90 -36 H 0 L 64 0 M-90 0 H 64 M-90 36 H 0 L 64 0" />
+          <path d="M64 0 L 100 -20 M64 0 L 100 20" opacity="0.6" />
+        </g>
+      </svg>
+    </div>
   );
 }
