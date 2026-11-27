@@ -556,6 +556,23 @@ export const FR: Record<string, string> = {
   "exam and correction": "examen et corrigé",
   "Printing failed: {error}": "Échec de l'impression : {error}",
 
+  // ---- My exams ----
+  "My exams…": "Mes examens…",
+  "Electricity Lab…": "Labo d'électricité…",
+  "My exams": "Mes examens",
+  "Every exam you work on is kept here, on this computer. Click one to open it.": "Chaque examen sur lequel vous travaillez est gardé ici, sur cet ordinateur. Cliquez sur l'un d'eux pour l'ouvrir.",
+  "Search your exams…": "Rechercher dans vos examens…",
+  "New exam…": "Nouvel examen…",
+  "Open now": "Ouvert",
+  "Rename": "Renommer",
+  "No exams yet. An exam appears here as soon as you change it.": "Aucun examen pour l'instant. Un examen apparaît ici dès que vous le modifiez.",
+  "No exam matches your search.": "Aucun examen ne correspond à votre recherche.",
+  "Delete this exam? A copy stays in Version history.": "Supprimer cet examen ? Une copie reste dans l'historique des versions.",
+  "{title} (copy)": "{title} (copie)",
+  "Before deleting “{title}”": "Avant la suppression de « {title} »",
+  "Your latest changes could not be saved, so the other exam was not opened.": "Vos dernières modifications n'ont pas pu être enregistrées : l'autre examen n'a donc pas été ouvert.",
+  "This exam can't be read": "Impossible de lire cet examen",
+
   // ---- Version history ----
   "Version history": "Historique des versions",
   "Copies are kept on this computer automatically every few minutes, and before opening another exam.": "Des copies sont gardées sur cet ordinateur automatiquement toutes les quelques minutes, et avant d'ouvrir un autre examen.",
@@ -1883,6 +1900,23 @@ export const AR: Record<string, string> = {
   "Word document exported": "تم تصدير مستند Word",
   "exam and correction": "الامتحان والتصحيح",
   "Printing failed: {error}": "تعذّرت الطباعة: {error}",
+
+  // ---- My exams ----
+  "My exams…": "امتحاناتي…",
+  "Electricity Lab…": "مخبر الكهرباء…",
+  "My exams": "امتحاناتي",
+  "Every exam you work on is kept here, on this computer. Click one to open it.": "يُحفظ هنا، على هذا الحاسوب، كل امتحان تعمل عليه. انقر على أحدها لفتحه.",
+  "Search your exams…": "ابحث في امتحاناتك…",
+  "New exam…": "امتحان جديد…",
+  "Open now": "مفتوح الآن",
+  "Rename": "إعادة التسمية",
+  "No exams yet. An exam appears here as soon as you change it.": "لا توجد امتحانات بعد. يظهر الامتحان هنا بمجرد تعديله.",
+  "No exam matches your search.": "لا يوجد امتحان يطابق بحثك.",
+  "Delete this exam? A copy stays in Version history.": "حذف هذا الامتحان؟ تبقى نسخة منه في سجل النسخ.",
+  "{title} (copy)": "{title} (نسخة)",
+  "Before deleting “{title}”": "قبل حذف «{title}»",
+  "Your latest changes could not be saved, so the other exam was not opened.": "تعذّر حفظ آخر تعديلاتك، لذلك لم يُفتح الامتحان الآخر.",
+  "This exam can't be read": "تعذّرت قراءة هذا الامتحان",
 
   // ---- Version history ----
   "Version history": "سجل النسخ",

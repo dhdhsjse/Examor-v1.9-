@@ -1,0 +1,209 @@
+/* The electricity lab's own look, apart from the exam app's theme (like the chemistry lab): Apple's — system colours,
+   the system font, frosted glass over the bench, grouped rows, segmented controls and switches.
+   Every colour is a variable on the lab's root (.elec), used in the components as Tailwind arbitrary values:
+   bg-(--e-panel), text-(--e-ink)… The lab never uses palette classes such as bg-white: the exam app's dark mode remaps
+   those. Light by default; dark when the exam app is in its dark look (data-theme="dark" on <html>). The schematic and
+   the data graph are white paper in both looks, as they are printed in an exam. */
+
+.elec {
+  --e-paper: #f5f5f7; /* around the panels */
+  --e-panel: #ffffff; /* bars, panels, menus, dialogs */
+  --e-sidebar: #f5f5f7; /* the parts library */
+  --e-glass: rgb(250 250 252 / 0.74); /* panels floating over the bench (frosted) */
+  --e-glass-edge: rgb(0 0 0 / 0.08);
+  --e-glass-hi: rgb(255 255 255 / 0.75); /* the light catching the top edge of glass */
+  --e-sheet: #ffffff; /* schematic and graph paper (both looks) */
+  --e-edge: #d2d2d7; /* borders */
+  --e-edge-soft: #e5e5ea; /* separators */
+  --e-sep: rgb(60 60 67 / 0.13); /* hairlines between grouped rows */
+  --e-group: rgb(118 118 128 / 0.09); /* grouped rows */
+  --e-ink: #1d1d1f; /* text */
+  --e-ink-2: #3a3a3c; /* labels */
+  --e-soft: #6e6e73; /* secondary text (≥ 4.5:1 on panel) */
+  --e-faint: #8e8e93; /* placeholders, disabled */
+  --e-hover: rgb(0 0 0 / 0.045);
+  --e-field: rgb(118 118 128 / 0.12); /* inputs, quiet buttons, segmented tracks */
+  --e-field-hover: rgb(118 118 128 / 0.2);
+  --e-knob: #ffffff; /* the raised part of segmented controls and switches */
+  --e-line: rgb(0 0 0 / 0.1);
+
+  --e-accent: #0071e3; /* main actions (white text 4.6:1) */
+  --e-accent-hover: #0077ed;
+  --e-accent-soft: rgb(0 113 227 / 0.12);
+  --e-accent-ink: #0066cc;
+  --e-on-accent: #ffffff;
+
+  --e-blue: rgb(0 113 227 / 0.12); /* a view that is on */
+  --e-red-ink: #d70015;
+  --e-red-soft: rgb(255 59 48 / 0.12);
+  --e-red-soft-hover: rgb(255 59 48 / 0.2);
+  --e-green-ink: #248a3d;
+  --e-green-soft: rgb(52 199 89 / 0.15);
+  --e-orange-ink: #b25000;
+  --e-orange-soft: rgb(255 149 0 / 0.16);
+
+  --e-pop: rgb(30 30 32 / 0.82); /* notices: a dark frosted HUD in both looks */
+  --e-on-pop: #ffffff;
+  --e-overlay: rgb(0 0 0 / 0.22);
+  --e-shadow: 0 10px 34px rgb(0 0 0 / 0.12), 0 1px 3px rgb(0 0 0 / 0.06);
+  --e-shadow-lg: 0 28px 80px rgb(0 0 0 / 0.22), 0 2px 8px rgb(0 0 0 / 0.08);
+  --e-card-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.06);
+
+  color-scheme: light;
+  /* the system font (San Francisco on Apple devices, Inter elsewhere); Arabic letters in Noto Sans Arabic */
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), var(--font-arabic), "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.006em;
+  background: var(--e-paper);
+  color: var(--e-ink);
+}
+
+:root[data-theme="dark"] .elec {
+  --e-paper: #161618;
+  --e-panel: #1c1c1e;
+  --e-sidebar: #1c1c1e;
+  --e-glass: rgb(36 36 40 / 0.72);
+  --e-glass-edge: rgb(255 255 255 / 0.1);
+  --e-glass-hi: rgb(255 255 255 / 0.1);
+  --e-edge: #38383a;
+  --e-edge-soft: #2c2c2e;
+  --e-sep: rgb(84 84 88 / 0.55);
+  --e-group: rgb(118 118 128 / 0.18);
+  --e-ink: #f5f5f7;
+  --e-ink-2: #d1d1d6;
+  --e-soft: #a1a1a6;
+  --e-faint: #7c7c80;
+  --e-hover: rgb(255 255 255 / 0.07);
+  --e-field: rgb(118 118 128 / 0.24);
+  --e-field-hover: rgb(118 118 128 / 0.34);
+  --e-knob: #636366;
+  --e-line: rgb(255 255 255 / 0.12);
+
+  --e-accent: #0a7aeb;
+  --e-accent-hover: #1a86f5;
+  --e-accent-soft: rgb(10 132 255 / 0.2);
+  --e-accent-ink: #5eb0ff;
+
+  --e-blue: rgb(10 132 255 / 0.2);
+  --e-red-ink: #ff6961;
+  --e-red-soft: rgb(255 69 58 / 0.18);
+  --e-red-soft-hover: rgb(255 69 58 / 0.28);
+  --e-green-ink: #30d158;
+  --e-green-soft: rgb(48 209 88 / 0.18);
+  --e-orange-ink: #ffb340;
+  --e-orange-soft: rgb(255 159 10 / 0.18);
+
+  --e-pop: rgb(58 58 62 / 0.86);
+  --e-on-pop: #ffffff;
+  --e-overlay: rgb(0 0 0 / 0.45);
+  --e-shadow: 0 10px 34px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.3);
+  --e-shadow-lg: 0 28px 80px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.3);
+  --e-card-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3);
+
+  color-scheme: dark;
+}
+
+/* frosted glass: what floats over the bench (inspector, docks, menus, notices) */
+.elec .e-glass {
+  background: var(--e-glass);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow:
+    inset 0 0.5px 0 var(--e-glass-hi),
+    0 0 0 0.5px var(--e-glass-edge),
+    var(--e-shadow);
+}
+/* the toolbar: translucent, a hairline under it */
+.elec .e-toolbar {
+  background: color-mix(in srgb, var(--e-panel) 80%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 0.5px 0 var(--e-sep);
+}
+/* the app's icon: a rounded square with a gradient, as on a Mac's dock */
+.elec .e-app-icon {
+  background: linear-gradient(180deg, #ffd60a 0%, #ff9f0a 100%);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 0.6),
+    0 1px 2px rgb(0 0 0 / 0.18);
+}
+
+/* sliders: a thin track filled with the accent up to the thumb (--p), a white round thumb */
+.elec input[type="range"].e-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+}
+.elec input[type="range"].e-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--e-accent) var(--p, 0%), var(--e-field) var(--p, 0%));
+}
+.elec input[type="range"].e-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--e-accent) var(--p, 0%), var(--e-field) var(--p, 0%));
+}
+.elec input[type="range"].e-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.08),
+    0 2px 6px rgb(0 0 0 / 0.2);
+}
+.elec input[type="range"].e-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.08),
+    0 2px 6px rgb(0 0 0 / 0.2);
+}
+
+/* thin scrollbars like a Mac's */
+.elec ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.elec ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--e-field-hover) padding-box;
+}
+.elec ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.elec :focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--e-accent) 55%, transparent);
+  outline-offset: 1px;
+}
+
+/* menus opened from the toolbar: the toolbar's own blur keeps theirs from reaching the page, so they are nearly solid */
+.elec .e-menu {
+  background: color-mix(in srgb, var(--e-panel) 97%, transparent);
+  box-shadow:
+    0 0 0 0.5px var(--e-glass-edge),
+    var(--e-shadow-lg);
+}
+
+/* the current running round a schematic: its dashes move one period per animation */
+.elec .e-dash {
+  animation: e-dash 1s linear infinite;
+}
+@keyframes e-dash {
+  to {
+    stroke-dashoffset: -12;
+  }
+}

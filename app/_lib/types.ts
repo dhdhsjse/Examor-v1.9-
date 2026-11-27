@@ -526,6 +526,9 @@ export interface ExamMeta {
 
 // The whole exam, as saved to disk.
 export interface ExamDoc {
+  // Which exam of My exams this is (myExams.ts). It goes with the exam (undo, versions, saved files), so that what is written goes to the right entry.
+  // Missing in older files, which get one when they are opened.
+  examId?: string;
   version: 1;
   meta: ExamMeta;
   pages: Page[];

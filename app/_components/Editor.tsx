@@ -46,7 +46,7 @@ import { pageBoxes } from "@/app/_lib/pageStack";
 import { addMissing, addRowTotals, adoptMarks, linkReport, packRows, refitAnswers, restyleFull, refreshStale, removeOrphans, resetMarks } from "@/app/_lib/sheet/links";
 import { sheetScores } from "@/app/_lib/sheet/marks";
 import { viewOf } from "@/app/_lib/sheet/part";
-import { isTauri, openExamFile, parseExamFile, pickFile, saveExamAs, saveFile, saveUserAssets, writeExamAt, fileNameOf } from "@/app/_lib/storage";
+import { isTauri, loadUserAssets, openExamFile, parseExamFile, pickFile, saveExamAs, saveFile, saveUserAssets, writeExamAt, fileNameOf } from "@/app/_lib/storage";
 import { ALL_CYCLES, type Subject } from "@/app/_lib/subjects";
 import { buildDoc, templateById, type Template } from "@/app/_lib/templates";
 import { assetToBlock, type ToolAction } from "@/app/_lib/tools";
@@ -56,6 +56,7 @@ import { UiProvider, loadUiLang, saveUiLang, translate, type UiLang } from "@/ap
 import { useBlockClipboard } from "@/app/_lib/useBlockClipboard";
 import { useExam, type DropPoint } from "@/app/_lib/useExam";
 import { addVersion, type Version } from "@/app/_lib/versions";
+import { adoptFile, adoptVersion, loadExam } from "@/app/_lib/myExams";
 import { appLayout } from "@/app/_features/app";
 import BarRenderer from "@/app/_features/core/BarRenderer";
 import type { BarPosition, Ctx, MarginEdit, RightTab, Shell } from "@/app/_features/core/types";
@@ -130,7 +131,7 @@ export interface Start {
 
 export default function Editor({ start }: { start: Start }) {
   // Reopen the last exam (autosave), or start with the template picker.
-  const [initial] = useState(() => ({ doc: start.doc ?? buildDoc(templateById("classic-fr")), fresh: !start.doc }));
+  const [initial] = useState(() => ({ doc: start.doc ?? { ...buildDoc(templateById("classic-fr")), examId: newId() }, fresh: !start.doc }));
   const [uiLang, setUiLang] = useState<UiLang>(loadUiLang);
   const [themeMode, setThemeMode] = useThemeMode();
   const tr = (text: string, vars?: Record<string, string | number>) => translate(uiLang, text, vars);
@@ -149,9 +150,36 @@ export default function Editor({ start }: { start: Start }) {
   const [library, setLibrary] = useState<{ kind: AssetKind | "all"; n: number }>({ kind: "all", n: 0 });
   const [picker, setPicker] = useState<{ open: boolean; mustPick: boolean }>({ open: false, mustPick: false });
   const [userAssets, setUserAssets] = useState<Asset[]>(start.assets);
+  // Pictures another part of Examor put in the library while this exam was open (the chemistry and electricity labs' exports):
+  // taken in when the window comes back to the front, so the next save of the library keeps them.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "hidden") return;
+      void loadUserAssets()
+        .then((disk) =>
+          setUserAssets((mine) => {
+            const known = new Set(mine.map((a) => a.id));
+            const fresh = disk.filter((a) => !known.has(a.id));
+            // a picture a lab saved again (the same id) is replaced by its new version
+            const fromLab = (id: string) => id.startsWith("chem-") || id.startsWith("elec-");
+            const updated = mine.map((a) => (fromLab(a.id) ? (disk.find((d) => d.id === a.id) ?? a) : a));
+            const changed = fresh.length > 0 || updated.some((a, i) => a !== mine[i]);
+            return changed ? [...fresh, ...updated] : mine;
+          }),
+        )
+        .catch(() => {});
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const [exportJob, setExportJob] = useState<Shell["exportJob"]>(null);
   const [preview, setPreview] = useState(false);
   const [history, setHistory] = useState(false);
+  const [myExams, setMyExams] = useState(false);
   const [molecule, setMolecule] = useState<Shell["molecule"]>({ open: false, blockId: null }); // Molecule Studio
   const [moleculeLab, setMoleculeLab] = useState<Shell["moleculeLab"]>({ open: false, blockId: null }); // the drawing Studio
   const [graphStudio, setGraphStudio] = useState<Shell["graphStudio"]>({ open: false, blockId: null }); // the Graph Studio
@@ -738,19 +766,36 @@ export default function Editor({ start }: { start: Start }) {
       return notify(tr("Could not open: {error}", { error: String(e) }));
     }
     if (!picked) return;
-    const opened = parseExamFile(picked.text);
-    if (!opened) return notify(tr("This file is not an Exam Builder file"));
+    const read = parseExamFile(picked.text);
+    if (!read) return notify(tr("This file is not an Exam Builder file"));
+    const { doc: opened, listed } = await adoptFile(read);
     keepCopy(tr("Before opening “{title}”", { title: opened.meta.title }));
-    exam.replaceDoc(opened);
+    exam.replaceDoc(opened, { quiet: listed });
     setFile(picked.path ? { path: picked.path, saved: opened } : null);
     setEditing(null);
     setSession((s) => s + 1);
     notify(tr("Opened “{title}”", { title: opened.meta.title }));
   };
 
-  const restore = (v: Version) => {
+  // An exam of My exams, in one click: what is being worked on is written first (it stays in the list), and undo does not lead back to it.
+  const openSaved = async (id: string) => {
+    if (id === fullDoc.examId) return setMyExams(false);
+    if (!(await exam.flushSave())) return notify(tr("Your latest changes could not be saved, so the other exam was not opened."));
+    const next = await loadExam(id);
+    if (!next) return notify(tr("This exam can't be read"));
+    exam.replaceDoc(next, { quiet: true, fresh: true });
+    setFile(null); // (the file of the exam that was open)
+    setEditing(null);
+    setSession((s) => s + 1);
+    setMyExams(false);
+    notify(tr("Opened “{title}”", { title: next.meta.title }));
+  };
+
+  const restore = async (v: Version) => {
     keepCopy(tr("Before restoring a version"));
-    exam.replaceDoc(structuredClone(v.doc));
+    const { doc: restored, listed } = await adoptVersion(structuredClone(v.doc), fullDoc.examId);
+    if (restored.examId !== fullDoc.examId) setFile(null); // (another exam: Ctrl+S must not write it over this one's file)
+    exam.replaceDoc(restored, { quiet: listed });
     setEditing(null);
     setSession((s) => s + 1);
     setHistory(false);
@@ -984,7 +1029,7 @@ export default function Editor({ start }: { start: Start }) {
       const typing = t.isContentEditable || inGrid || ["INPUT", "TEXTAREA", "SELECT", "MATH-FIELD"].includes(t.tagName);
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
-      if (inGrid && mod && (key === "z" || key === "y") && !picker.open && !preview && !history && !tableStudio.open) {
+      if (inGrid && mod && (key === "z" || key === "y") && !picker.open && !preview && !history && !myExams && !tableStudio.open) {
         e.preventDefault();
         if (key === "y" || e.shiftKey) exam.redo();
         else exam.undo();
@@ -1015,7 +1060,7 @@ export default function Editor({ start }: { start: Start }) {
         setBarOpen(bar.id);
         return;
       }
-      if (typing || picker.open || sheetWizard.open || preview || history || molecule.open || moleculeLab.open || graphStudio.open || circuitStudio.open || probaStudio.open || tableStudio.open || chartStudio.open || imageStudio.open) return;
+      if (typing || picker.open || sheetWizard.open || preview || history || myExams || molecule.open || moleculeLab.open || graphStudio.open || circuitStudio.open || probaStudio.open || tableStudio.open || chartStudio.open || imageStudio.open) return;
 
       if (mod && key === "z") {
         e.preventDefault();
@@ -1098,7 +1143,7 @@ export default function Editor({ start }: { start: Start }) {
   // Copy, cut and paste of whole blocks (when no text is being typed in).
   const clipboard = useBlockClipboard({
     selected,
-    active: !(picker.open || sheetWizard.open || preview || history || molecule.open || moleculeLab.open || graphStudio.open || circuitStudio.open || probaStudio.open || tableStudio.open || chartStudio.open || imageStudio.open),
+    active: !(picker.open || sheetWizard.open || preview || history || myExams || molecule.open || moleculeLab.open || graphStudio.open || circuitStudio.open || probaStudio.open || tableStudio.open || chartStudio.open || imageStudio.open),
     deleteBlock: exam.deleteBlock,
     pasteBlock: exam.pasteBlock,
     addText: (text) => exam.addBlock("text", { text, style: "body" }),
@@ -1161,7 +1206,8 @@ export default function Editor({ start }: { start: Start }) {
       if (keepOld) keepCopy(tr("Before changing the page layout"));
       // (made from the document shown: the correction sheet's own page layout while it is shown, never the whole file)
       if (exam.part === "sheet") exam.replaceView(next);
-      else exam.replaceDoc(next);
+      // (the same exam with another layout; `keepOld` is false for the very first exam, still untouched)
+      else exam.replaceDoc({ ...next, examId: fullDoc.examId }, { quiet: !keepOld });
       setEditing(null);
       setSession((s) => s + 1);
     },
@@ -1171,6 +1217,11 @@ export default function Editor({ start }: { start: Start }) {
     examFile: file ? { name: fileNameOf(file.path), changed: file.saved !== fullDoc } : null,
     startedFresh: initial.fresh,
     showHistory: () => setHistory(true),
+    myExams,
+    showMyExams: () => setMyExams(true),
+    closeMyExams: () => setMyExams(false),
+    openSavedExam: (id) => void openSaved(id),
+    flushSave: exam.flushSave,
     showPreview: () => setPreview(true),
     mode,
     setMode: changeMode,

@@ -1,0 +1,2064 @@
+/* The chemistry lab's own look (warm paper, pastel stickers), apart from the exam app's theme. Everything is a variable on the
+   lab's root (.chem), used in the components as Tailwind arbitrary values: bg-(--c-panel), text-(--c-ink)…
+   The lab never uses palette classes such as bg-white: the exam app's dark mode remaps those. */
+
+.chem {
+  --c-paper: #faf8f3; /* around the panels */
+  --c-panel: #ffffff; /* panels, bars, cards */
+  --c-edge: #e7e1d6; /* borders */
+  --c-ink: #2f3439; /* text */
+  --c-soft: #686e75; /* secondary text (4.5:1 on paper and panel) */
+  --c-hover: #f3efe7; /* hover on rows and buttons */
+  --c-line: rgb(47 52 57 / 0.6); /* the dark outline of stickers */
+
+  --c-blue: #d6eafb;
+  --c-green: #d4ecd5;
+  --c-yellow: #fbeec2;
+  --c-pink: #f9d6d6;
+  --c-orange: #fde2c4;
+  --c-purple: #e6ddf6;
+  --c-grey: #eceef1;
+  --c-cyan: #d3f0f0;
+
+  --c-accent: #5a9bd5; /* focus, selection */
+  --c-accent-ink: #2f6fab; /* text on blue */
+  --c-green-ink: #2f6b36;
+  --c-orange-ink: #a5561a;
+  --c-red-ink: #b54848;
+  --c-run: #4caf50; /* running dot */
+  --c-idle: #c4c8cd; /* idle dot */
+
+  --c-shadow: 0 4px 14px rgb(47 52 57 / 0.08);
+  --c-shadow-lg: 0 10px 30px rgb(47 52 57 / 0.14);
+
+  /* bench backgrounds (the exam look is always white paper) */
+  --c-bench: #fbfaf6;
+  --c-bench-grid: #efe9df;
+  --c-bench-dot: #ddd5c6;
+
+  color-scheme: light;
+  font-family: var(--font-nunito, "Segoe UI"), "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: var(--c-paper);
+  color: var(--c-ink);
+}
+
+.chem[data-chem-theme="dark"] {
+  --c-paper: #13171e;
+  --c-panel: #1b2029;
+  --c-edge: #2e3542;
+  --c-ink: #e6e8ec;
+  --c-soft: #a2aab4;
+  --c-hover: #252b36;
+  --c-line: rgb(230 232 236 / 0.45);
+
+  --c-blue: #22374b;
+  --c-green: #20382a;
+  --c-yellow: #3a3219;
+  --c-pink: #41262a;
+  --c-orange: #3f2e1e;
+  --c-purple: #2f2943;
+  --c-grey: #2a303b;
+  --c-cyan: #1d3a3b;
+
+  --c-accent: #7fb3e6;
+  --c-accent-ink: #9cc7f0;
+  --c-green-ink: #8fd19a;
+  --c-orange-ink: #f0b27a;
+  --c-red-ink: #f08f8f;
+  --c-idle: #5d6470;
+
+  --c-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  --c-shadow-lg: 0 10px 30px rgb(0 0 0 / 0.5);
+
+  --c-bench: #171c24;
+  --c-bench-grid: #232a35;
+  --c-bench-dot: #2f3744;
+
+  color-scheme: dark;
+}
+
+/* a sticker button: a little dark lip under it, pressed on click */
+.chem .sticker {
+  box-shadow: 0 2px 0 rgb(47 52 57 / 0.18);
+}
+.chem .sticker:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgb(47 52 57 / 0.18);
+}
+
+/* the bench, in its three looks */
+.chem .bench-flat {
+  background-color: var(--c-bench);
+  background-image: linear-gradient(var(--c-bench-grid) 1px, transparent 1px), linear-gradient(90deg, var(--c-bench-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.chem .bench-hand {
+  background-color: var(--c-bench);
+  background-image: radial-gradient(var(--c-bench-dot) 1.3px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+.chem .bench-exam {
+  background-color: #ffffff;
+}
+
+.chem .label-caps {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--c-soft);
+}
+
+@keyframes chem-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+.chem .pulse-dot {
+  animation: chem-pulse 1.4s ease-in-out infinite;
+}
+
+.chem :focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+.chem .thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-edge) transparent;
+}
+
+/* ---------------- the drawings on the bench (world units: mm) ---------------- */
+
+.chem {
+  --d-line: #3a3f44;
+  --d-glass: rgb(255 255 255 / 0.62);
+  --d-gloss: #ffffff;
+  --d-metal: #eceef1;
+  --d-metal-dark: #d3d8de;
+  --d-rubber: #6b7178;
+  --d-wood: #ecd2a6;
+  --d-cork: #d9b38c;
+  --d-knob: #fbeec2;
+  --d-key: #f2aeae;
+  --d-table: #efe6d8;
+  --d-grad-txt: #6f757c;
+  --d-outline: #ffffff;
+  --d-shadow: rgb(58 63 68 / 0.14);
+}
+.chem[data-chem-theme="dark"] {
+  --d-line: #cfd6df;
+  --d-glass: rgb(255 255 255 / 0.07);
+  --d-gloss: rgb(255 255 255 / 0.35);
+  --d-metal: #3b4352;
+  --d-metal-dark: #2e3542;
+  --d-rubber: #151920;
+  --d-wood: #6b5539;
+  --d-cork: #5e4a36;
+  --d-knob: #5b4f2a;
+  --d-key: #6e3a3a;
+  --d-table: #252b35;
+  --d-grad-txt: #a2aab4;
+  --d-outline: #1b2029;
+  --d-shadow: rgb(0 0 0 / 0.4);
+}
+
+.chem .scene .d-glass {
+  fill: var(--d-glass);
+}
+.chem .scene .d-line {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chem .scene .d-thin {
+  stroke-width: 0.9;
+  stroke-opacity: 0.4;
+}
+.chem .scene .d-rimback {
+  stroke-opacity: 0.45;
+}
+.chem .scene .d-gloss {
+  fill: none;
+  stroke: var(--d-gloss);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+.chem .scene .d-grad {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-opacity: 0.6;
+  stroke-width: 0.8;
+}
+.chem .scene .d-gradtxt {
+  fill: var(--d-grad-txt);
+  font:
+    700 6.5px var(--font-nunito, "Segoe UI"),
+    sans-serif;
+}
+.chem .scene .d-metal {
+  fill: var(--d-metal);
+  stroke: var(--d-line);
+  stroke-width: 1.3;
+}
+.chem .scene .d-metaldark {
+  fill: var(--d-metal-dark);
+  stroke: var(--d-line);
+  stroke-width: 1.3;
+}
+.chem .scene .d-rubber {
+  fill: var(--d-rubber);
+  stroke: var(--d-line);
+  stroke-width: 1.1;
+}
+.chem .scene .d-wood {
+  fill: var(--d-wood);
+  stroke: var(--d-line);
+  stroke-width: 1.3;
+}
+.chem .scene .d-cork {
+  fill: var(--d-cork);
+  stroke: var(--d-line);
+  stroke-width: 1.1;
+}
+.chem .scene .d-knob {
+  fill: var(--d-knob);
+  stroke: var(--d-line);
+  stroke-width: 1.2;
+}
+.chem .scene .d-key {
+  fill: var(--d-key);
+  stroke: var(--d-line);
+  stroke-width: 1.1;
+}
+.chem .scene .d-hole {
+  fill: var(--d-line);
+  opacity: 0.55;
+}
+.chem .scene .d-table {
+  fill: var(--d-table);
+  stroke: var(--d-line);
+  stroke-width: 1.3;
+}
+.chem .scene .d-label {
+  fill: var(--c-ink);
+  font:
+    700 calc(var(--lk, 1) * 12px) var(--font-nunito, "Segoe UI"),
+    Tahoma,
+    sans-serif;
+}
+.chem .scene .d-leader {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-opacity: 0.5;
+  stroke-width: 0.9;
+}
+.chem .scene .d-dot {
+  fill: var(--d-line);
+}
+.chem .scene .stk {
+  filter: url(#chem-sticker);
+}
+
+/* hand-drawn: wobbly lines, handwritten labels */
+.chem .bench-hand .scene .drawing {
+  filter: url(#chem-rough);
+}
+.chem .bench-hand .scene .stk {
+  filter: none;
+}
+.chem .bench-hand .scene .d-label {
+  font:
+    600 calc(var(--lk, 1) * 17px) var(--font-caveat, "Segoe Print"),
+    cursive;
+}
+.chem .bench-hand .scene .d-dot {
+  display: none;
+}
+
+/* exam look: black line art on white, in light and dark */
+.chem .bench-exam .scene .stk {
+  filter: none;
+}
+.chem .bench-exam .scene .d-gloss {
+  display: none;
+}
+.chem .bench-exam .scene .d-glass,
+.chem .bench-exam .scene .d-metal,
+.chem .bench-exam .scene .d-metaldark,
+.chem .bench-exam .scene .d-rubber,
+.chem .bench-exam .scene .d-wood,
+.chem .bench-exam .scene .d-cork,
+.chem .bench-exam .scene .d-knob,
+.chem .bench-exam .scene .d-key {
+  fill: #ffffff;
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-line,
+.chem .bench-exam .scene .d-grad,
+.chem .bench-exam .scene .d-leader {
+  stroke: #111111;
+  stroke-opacity: 1;
+}
+.chem .bench-exam .scene .d-rimback {
+  stroke-opacity: 1;
+}
+.chem .bench-exam .scene .d-hole,
+.chem .bench-exam .scene .d-dot {
+  fill: #111111;
+  opacity: 1;
+}
+.chem .bench-exam .scene .d-gradtxt {
+  fill: #111111;
+}
+.chem .bench-exam .scene .d-table {
+  fill: none;
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-label {
+  fill: #111111;
+  font-weight: 600;
+}
+
+/* selection and landing marks (always crisp, whatever the zoom) */
+.chem .scene .sel {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 1.6;
+  stroke-dasharray: 6 5;
+  vector-effect: non-scaling-stroke;
+}
+.chem .scene .landing {
+  fill: color-mix(in srgb, var(--c-accent) 14%, transparent);
+  stroke: var(--c-accent);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+.chem .scene .marquee {
+  fill: color-mix(in srgb, var(--c-accent) 10%, transparent);
+  stroke: var(--c-accent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.chem .scene .lock {
+  fill: var(--c-accent);
+}
+
+/* liquids, the liquid on the table, bottles */
+.chem .scene .d-liq {
+  fill: var(--liq, #cfe6f8);
+}
+/* a liquid's colour changing (an indicator turning, a colour fading): from the old to the new, not at once */
+.chem .scene .d-liq,
+.chem .scene .d-liq-top,
+.chem .scene .d-liq-front {
+  transition: fill 0.8s ease;
+}
+/* a liquid warmed (or cooled) by what reacted in it: a glow along the glass, pulsing; heat rippling up through it */
+@keyframes chem-warmglow {
+  0%,
+  100% {
+    stroke-opacity: calc(var(--amt) * 0.55);
+  }
+  50% {
+    stroke-opacity: var(--amt);
+  }
+}
+.chem .scene .d-warmglow,
+.chem .scene .d-coldglow {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-opacity: var(--amt);
+  animation: chem-warmglow 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.chem .scene .d-warmglow {
+  stroke: #ff8a3d;
+}
+.chem .scene .d-coldglow {
+  stroke: #6fb7ff;
+  animation-duration: 2.4s;
+}
+.chem .scene .d-heatwave {
+  fill: none;
+  stroke: #ff8a3d;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: chem-steam var(--dur) ease-out infinite;
+  animation-delay: var(--delay);
+  pointer-events: none;
+}
+/* cooling down: heat rising off the surface; cold: dew on the outside of the glass (forming, some trickling down) */
+.chem .scene .d-heatout {
+  stroke: #f2a274;
+}
+@keyframes chem-dew {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  30%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+}
+@keyframes chem-dewrun {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  20% {
+    opacity: 0.85;
+    transform: translateY(0);
+  }
+  90% {
+    opacity: 0.85;
+    transform: translateY(var(--run));
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(var(--run));
+  }
+}
+.chem .scene .d-dew {
+  fill: #ffffff;
+  stroke: #6fb7ff;
+  stroke-width: 0.35;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-dew 2.5s ease-out both;
+  pointer-events: none;
+}
+.chem .scene .d-dew.d-dew-run {
+  animation: chem-dewrun 4s ease-in infinite;
+  animation-delay: var(--delay);
+}
+.chem .bench-exam .scene .d-dew,
+.chem .bench-exam .scene .d-warmglow,
+.chem .bench-exam .scene .d-coldglow,
+.chem .bench-exam .scene .d-heatwave {
+  display: none;
+}
+/* turned: a ring of the new colour spreading over the surface, once */
+@keyframes chem-turn {
+  0% {
+    transform: scale(0.15);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+.chem .scene .d-turn {
+  fill: none;
+  stroke: var(--liq);
+  stroke-width: 1.6;
+  filter: saturate(1.6) brightness(0.85);
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-turn 1.1s ease-out both;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chem .scene .d-liq,
+  .chem .scene .d-liq-top,
+  .chem .scene .d-liq-front {
+    transition: none;
+  }
+  .chem .scene .d-turn {
+    display: none;
+  }
+  .chem .scene .d-warmglow,
+  .chem .scene .d-coldglow,
+  .chem .scene .d-heatwave {
+    animation: none;
+  }
+  .chem .scene .d-dew,
+  .chem .scene .d-dew.d-dew-run {
+    animation: none;
+  }
+}
+.chem .scene .d-liq-top {
+  fill: var(--liq, #cfe6f8);
+  stroke: var(--d-line);
+  stroke-opacity: 0.55;
+  stroke-width: 0.8;
+  filter: brightness(1.06);
+}
+.chem .scene .d-liq-front {
+  fill: var(--liq, #cfe6f8);
+  opacity: 0.35;
+  pointer-events: none;
+}
+.chem .scene .d-puddle {
+  fill: var(--liq, #cfe6f8);
+  opacity: 0.75;
+  stroke: var(--d-line);
+  stroke-opacity: 0.3;
+  stroke-width: 0.8;
+}
+.chem .scene .d-stream {
+  fill: none;
+  stroke: var(--liq, #cfe6f8);
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+.chem .scene .d-cap {
+  fill: #5b6470;
+  stroke: var(--d-line);
+  stroke-width: 1.1;
+}
+.chem .scene .d-plastic {
+  fill: rgb(255 255 255 / 0.75);
+}
+.chem[data-chem-theme="dark"] .scene .d-plastic {
+  fill: rgb(255 255 255 / 0.12);
+}
+.chem .scene .d-labelbg {
+  fill: #ffffff;
+  stroke: var(--d-line);
+  stroke-width: 0.8;
+}
+.chem .scene .d-bottletxt {
+  fill: #2f3439;
+  font-family: var(--font-nunito, "Segoe UI"), Tahoma, sans-serif;
+  font-weight: 800;
+}
+.chem .bench-exam .scene .d-liq,
+.chem .bench-exam .scene .d-liq-top,
+.chem .bench-exam .scene .d-puddle {
+  fill: #eef1f4;
+  stroke: #111111;
+  stroke-opacity: 1;
+  filter: none;
+}
+.chem .bench-exam .scene .d-liq-front {
+  display: none;
+}
+/* a stream running: lighter streaks moving down it; where it lands, rings spreading and droplets jumping */
+@keyframes chem-flow {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+@keyframes chem-ripple {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+@keyframes chem-splash {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate(calc(var(--sx) * 0.6), -5px);
+  }
+  100% {
+    transform: translate(var(--sx), 0);
+    opacity: 0;
+  }
+}
+.chem .scene .d-stream-flow {
+  fill: none;
+  stroke: #ffffff;
+  stroke-opacity: 0.55;
+  stroke-linecap: round;
+  stroke-dasharray: 2 8;
+  animation: chem-flow var(--dur) linear infinite;
+  pointer-events: none;
+}
+.chem .scene .d-ripple {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-opacity: 0.5;
+  stroke-width: 0.4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-ripple 0.7s ease-out infinite;
+  animation-delay: var(--delay);
+  pointer-events: none;
+}
+.chem .scene .d-splash {
+  fill: var(--liq, #cfe6f8);
+  stroke: var(--d-line);
+  stroke-width: 0.25;
+  animation: chem-splash 0.5s ease-out infinite;
+  animation-delay: var(--delay);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chem .scene .d-stream-flow,
+  .chem .scene .d-ripple,
+  .chem .scene .d-splash {
+    animation: none;
+    opacity: 0;
+  }
+}
+.chem .bench-exam .scene .d-stream {
+  stroke: #9aa3ad;
+}
+.chem .bench-exam .scene .d-cap,
+.chem .bench-exam .scene .d-plastic,
+.chem .bench-exam .scene .d-labelbg {
+  fill: #ffffff;
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-bottletxt {
+  fill: #111111;
+}
+
+/* instruments */
+.chem {
+  --d-cable: #f6b980;
+  --d-logger: #fdf3d3;
+  --d-screen: #d4ecd5;
+  --d-scr-ink: #2f6b36;
+}
+.chem[data-chem-theme="dark"] {
+  --d-cable: #c98a4f;
+  --d-logger: #3a3420;
+  --d-screen: #1f3a26;
+  --d-scr-ink: #9fe0a8;
+}
+.chem .scene .d-plug {
+  fill: var(--d-cable);
+  stroke: var(--d-line);
+  stroke-width: 1.1;
+}
+.chem .scene .d-probe-handle {
+  fill: #f2aeae;
+  stroke: var(--d-line);
+  stroke-width: 1.3;
+}
+.chem .scene .d-band {
+  fill: #ffffff;
+  stroke: var(--d-line);
+  stroke-width: 1;
+}
+.chem .scene .d-probe-rod {
+  fill: var(--d-metal);
+  stroke: var(--d-line);
+  stroke-width: 1.2;
+}
+.chem .scene .d-probe-tip,
+.chem .scene .d-probe-dark {
+  fill: #6b7178;
+  stroke: var(--d-line);
+  stroke-width: 1.2;
+}
+.chem .scene .d-elec {
+  stroke: var(--d-cable);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.chem .scene .d-plate {
+  fill: #b8bec6;
+  stroke: var(--d-line);
+  stroke-width: 0.8;
+}
+.chem .scene .d-column {
+  stroke: #d9534f;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  /* a thermometer's column glides to a new reading (scaled from its bulb) */
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 1.2s ease-out;
+  /* drawn anew (moved into another liquid): from its last reading */
+  animation: chem-column 1.2s ease-out;
+}
+@keyframes chem-column {
+  from {
+    transform: scaleY(var(--from));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chem .scene .d-column {
+    animation: none;
+    transition: none;
+  }
+}
+.chem .scene .d-bulb {
+  fill: #d9534f;
+}
+.chem .scene .d-dev {
+  fill: #ffffff;
+  stroke: var(--d-line);
+  stroke-width: 1.5;
+}
+.chem[data-chem-theme="dark"] .scene .d-dev {
+  fill: #2a303b;
+}
+.chem .scene .d-logger {
+  fill: var(--d-logger);
+}
+.chem .scene .d-screen {
+  fill: var(--d-screen);
+  stroke: var(--d-line);
+  stroke-width: 1.2;
+}
+.chem .scene .d-scrtxt {
+  fill: var(--d-scr-ink);
+  font-family: var(--font-nunito, "Segoe UI"), Tahoma, sans-serif;
+  font-weight: 800;
+}
+.chem .scene .d-devtxt {
+  fill: var(--c-soft);
+  font-family: var(--font-nunito, "Segoe UI"), Tahoma, sans-serif;
+  font-weight: 800;
+}
+.chem .scene .d-port {
+  fill: #ffffff;
+  stroke: var(--d-line);
+  stroke-width: 1.2;
+}
+.chem .scene .d-btn {
+  fill: #ffffff;
+  stroke: var(--d-line);
+  stroke-width: 1;
+}
+.chem .scene .d-grain {
+  stroke: var(--d-line);
+  stroke-width: 0.4;
+  stroke-opacity: 0.6;
+}
+.chem .scene .d-cable {
+  fill: none;
+  stroke: var(--d-cable);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+.chem .scene .d-cable-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  cursor: pointer;
+}
+.chem .scene .d-cable-sel {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+.chem .scene .d-cable-temp {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+.chem .bench-exam .scene .d-plug,
+.chem .bench-exam .scene .d-probe-handle,
+.chem .bench-exam .scene .d-band,
+.chem .bench-exam .scene .d-probe-rod,
+.chem .bench-exam .scene .d-probe-tip,
+.chem .bench-exam .scene .d-probe-dark,
+.chem .bench-exam .scene .d-plate,
+.chem .bench-exam .scene .d-dev,
+.chem .bench-exam .scene .d-logger,
+.chem .bench-exam .scene .d-screen,
+.chem .bench-exam .scene .d-port,
+.chem .bench-exam .scene .d-btn,
+.chem .bench-exam .scene .d-bulb {
+  fill: #ffffff;
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-scrtxt,
+.chem .bench-exam .scene .d-devtxt {
+  fill: #111111;
+}
+.chem .bench-exam .scene .d-elec,
+.chem .bench-exam .scene .d-column {
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-cable {
+  stroke: #111111;
+  stroke-width: 1.4;
+}
+.chem .bench-exam .scene .d-grain {
+  fill: #ffffff !important;
+  stroke: #111111;
+}
+
+/* indicator droppers */
+.chem .scene .d-amber {
+  fill: rgb(176 112 52 / 0.55);
+}
+.chem .scene .d-bulb-rubber {
+  fill: #3d4148;
+  stroke: var(--d-line);
+  stroke-width: 1;
+}
+.chem .bench-exam .scene .d-amber,
+.chem .bench-exam .scene .d-bulb-rubber {
+  fill: #ffffff;
+  stroke: #111111;
+}
+
+/* heating, cooling, stirring */
+/* a stir bar turning, seen from the side: long, end-on, long, end-on (half a turn each), easing like |cos| */
+@keyframes chem-stir {
+  0%,
+  50%,
+  100% {
+    transform: scaleX(1);
+    animation-timing-function: ease-in;
+  }
+  25%,
+  75% {
+    transform: scaleX(0.3);
+    animation-timing-function: ease-out;
+  }
+}
+/* the liquid circling over it */
+@keyframes chem-swirl {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+.chem .scene .d-swirl {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-opacity: 0.3;
+  stroke-width: 0.6;
+  stroke-dasharray: 3 5;
+  animation: chem-swirl var(--dur) linear infinite;
+  pointer-events: none;
+}
+.chem .scene .d-stir {
+  fill: #ffffff;
+  stroke: var(--d-line);
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.chem .scene .d-stir.spinning {
+  animation: chem-stir 0.5s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chem .scene .d-stir.spinning,
+  .chem .scene .d-swirl {
+    animation: none;
+  }
+}
+.chem .scene .d-hot {
+  fill: #f0886a;
+  stroke: var(--d-line);
+  stroke-width: 1.3;
+}
+/* the hot plate's plate: grey when off; switched on, it warms up to its colour (deeper the hotter it is set) */
+.chem .scene .d-hotplate {
+  fill: #b8bec6;
+  stroke: var(--d-line);
+  stroke-width: 0.8;
+  transition: fill 2.5s ease-in;
+}
+.chem .scene .d-hotplate.on {
+  fill: var(--heat, #f0886a);
+  stroke-width: 1.3;
+}
+@keyframes chem-plateglow {
+  0%,
+  100% {
+    opacity: calc(var(--glow) * 0.6);
+  }
+  50% {
+    opacity: var(--glow);
+  }
+}
+@keyframes chem-shimmer {
+  0% {
+    transform: translateY(0) scaleX(1);
+    opacity: 0;
+  }
+  30% {
+    opacity: var(--peak);
+  }
+  100% {
+    transform: translateY(-14px) scaleX(1.6);
+    opacity: 0;
+  }
+}
+.chem .scene .d-plateglow {
+  fill: #ff9a5c;
+  opacity: 0;
+  animation:
+    chem-glow-in 2.5s ease-in both,
+    chem-plateglow 1.8s ease-in-out 2.5s infinite;
+  pointer-events: none;
+}
+@keyframes chem-glow-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: calc(var(--glow) * 0.6);
+  }
+}
+.chem .scene .d-shimmer {
+  fill: none;
+  stroke: #e0703c;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: chem-shimmer var(--dur) ease-out infinite;
+  animation-delay: var(--delay);
+  pointer-events: none;
+}
+/* the heating mantle: its bowl warming to a glowing red-brown, its wires glowing orange (pulsing) */
+.chem .scene .d-mantle {
+  transition: fill 2.5s ease-in;
+}
+.chem .scene .d-mantle.on {
+  fill: var(--heat);
+}
+.chem .scene .d-coil {
+  fill: none;
+  stroke: #2a2e33;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 4 3;
+  transition: stroke 2.5s ease-in;
+}
+.chem .scene .d-coil.on {
+  stroke: #ff8a3d;
+  animation: chem-coil 1.8s ease-in-out 2.5s infinite;
+}
+@keyframes chem-coil {
+  0%,
+  100% {
+    stroke-opacity: calc(var(--glow) * 0.7);
+  }
+  50% {
+    stroke-opacity: var(--glow);
+  }
+}
+.chem .bench-exam .scene .d-coil {
+  display: none;
+}
+.chem .bench-exam .scene .d-hotplate.on {
+  fill: #ffffff;
+}
+.chem .bench-exam .scene .d-plateglow,
+.chem .bench-exam .scene .d-shimmer {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chem .scene .d-hotplate,
+  .chem .scene .d-mantle,
+  .chem .scene .d-coil {
+    transition: none;
+    animation: none;
+  }
+  .chem .scene .d-plateglow,
+  .chem .scene .d-shimmer {
+    animation: none;
+  }
+}
+.chem .scene .d-knob-mark {
+  stroke: var(--d-line);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.chem .scene .d-led-hot {
+  fill: #e5533d;
+  stroke: var(--d-line);
+  stroke-width: 1;
+}
+.chem .scene .d-led-on {
+  fill: #4caf50;
+  stroke: var(--d-line);
+  stroke-width: 1;
+}
+.chem .scene .d-led-off {
+  fill: #c4c8cd;
+  stroke: var(--d-line);
+  stroke-width: 1;
+}
+.chem .scene .d-tank {
+  fill: rgb(255 255 255 / 0.5);
+}
+.chem .scene .d-bathwater {
+  fill: #cfe6f8;
+  opacity: 0.55;
+  /* a water bath that is on: its water warms to a faint warm tint */
+  transition: fill 3s ease-in;
+}
+.chem .scene .d-bathwater.on {
+  fill: var(--warm);
+}
+.chem .bench-exam .scene .d-bathwater.on {
+  fill: #eef1f4;
+}
+.chem .scene .d-bathwater-front {
+  fill: #cfe6f8;
+  opacity: 0.35;
+  pointer-events: none;
+}
+.chem .scene .d-ice {
+  fill: rgb(255 255 255 / 0.85);
+  stroke: #9cc3df;
+  stroke-width: 1;
+}
+/* the ice bath: its ice bobbing, a cold mist drifting low along the water */
+@keyframes chem-icebob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(1.6px);
+  }
+}
+@keyframes chem-coldmist {
+  0% {
+    transform: translate(0, 0) scaleX(0.8);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate(var(--dx), -3px) scaleX(1.5);
+    opacity: 0;
+  }
+}
+.chem .scene .d-icebob {
+  animation: chem-icebob var(--dur) ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+.chem .scene .d-coldmist {
+  fill: none;
+  stroke: #b9d8ee;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-coldmist var(--dur) ease-out infinite;
+  animation-delay: var(--delay);
+  pointer-events: none;
+}
+.chem .bench-exam .scene .d-coldmist {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chem .scene .d-icebob,
+  .chem .scene .d-coldmist {
+    animation: none;
+  }
+}
+.chem[data-chem-theme="dark"] .scene .d-tank {
+  fill: rgb(255 255 255 / 0.06);
+}
+.chem .bench-exam .scene .d-hot,
+.chem .bench-exam .scene .d-stir,
+.chem .bench-exam .scene .d-led-hot,
+.chem .bench-exam .scene .d-led-on,
+.chem .bench-exam .scene .d-led-off,
+.chem .bench-exam .scene .d-tank,
+.chem .bench-exam .scene .d-ice {
+  fill: #ffffff;
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-bathwater {
+  fill: #eef1f4;
+  opacity: 1;
+}
+.chem .bench-exam .scene .d-bathwater-front {
+  display: none;
+}
+.chem .bench-exam .scene .d-knob-mark {
+  stroke: #111111;
+}
+
+/* gases: stoppers, delivery tubes, the gas syringe, bubbles */
+@keyframes chem-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  86% {
+    transform: translateY(var(--rise));
+    opacity: 0.95;
+  }
+  88%,
+  100% {
+    transform: translateY(var(--rise));
+    opacity: 0;
+  }
+}
+/* a bubble bursting at the surface (in time with its bubble: it gets there at 86 %) */
+@keyframes chem-pop {
+  0%,
+  85% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  88% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.chem .scene .d-stopper {
+  fill: #c98b63;
+  stroke: var(--d-line);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.chem .scene .d-hole {
+  fill: var(--d-line);
+}
+.chem .scene .d-pipe {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-width: 4.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chem .scene .d-pipe-in {
+  fill: none;
+  stroke: #eef4f8;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* gas going through a delivery tube */
+.chem .scene .d-tubegas ellipse {
+  fill: var(--d-line);
+  fill-opacity: 0.6;
+  pointer-events: none;
+}
+.chem .scene .d-pipe-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.chem .scene .d-pipe-sel {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 9;
+  stroke-opacity: 0.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chem .scene .d-pipe-temp {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+.chem .scene .d-piston {
+  fill: #3d4248;
+  stroke: var(--d-line);
+  stroke-width: 0.8;
+}
+.chem .scene .d-plunger {
+  fill: #e7eaee;
+  stroke: var(--d-line);
+  stroke-width: 0.8;
+}
+.chem .scene .d-gasfill {
+  fill: #f3f8fc;
+  opacity: 0.9;
+}
+.chem .scene .d-gaspocket {
+  fill: #f6fafd;
+  opacity: 0.95;
+}
+.chem .scene .d-pop {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-width: 0.35;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-pop var(--dur) linear infinite;
+  animation-delay: var(--delay);
+  pointer-events: none;
+}
+.chem .scene .d-bubble {
+  fill: rgb(255 255 255 / 0.8);
+  stroke: var(--d-line);
+  stroke-width: 0.35;
+  animation: chem-rise var(--dur) linear infinite;
+  animation-delay: var(--delay);
+  pointer-events: none;
+}
+.chem .bench-exam .scene .d-stopper,
+.chem .bench-exam .scene .d-piston {
+  fill: #ffffff;
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-pipe {
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-pipe-in {
+  stroke: #ffffff;
+}
+.chem .bench-exam .scene .d-gasfill,
+.chem .bench-exam .scene .d-gaspocket {
+  fill: #ffffff;
+}
+
+/* tests and organic chemistry */
+.chem .scene .d-paper {
+  fill: #f4ecd2;
+  stroke: var(--d-line);
+  stroke-width: 0.8;
+}
+.chem .scene .d-paper-wet {
+  stroke: var(--d-line);
+  stroke-width: 0.8;
+}
+.chem .scene .d-wood {
+  fill: #d9b37c;
+  stroke: var(--d-line);
+  stroke-width: 0.9;
+}
+.chem .scene .d-char {
+  fill: #3b3127;
+}
+.chem .scene .d-ember {
+  fill: #8a3b1c;
+}
+/* a splint's flame: swaying and flickering unevenly; its core out of step; a halo; an ember breathing; smoke once */
+@keyframes chem-flame {
+  0%,
+  100% {
+    transform: scale(1, 1) skewX(0deg);
+  }
+  20% {
+    transform: scale(0.95, 1.07) skewX(-4deg);
+  }
+  40% {
+    transform: scale(1.05, 0.9) skewX(2deg);
+  }
+  60% {
+    transform: scale(0.97, 1.04) skewX(-1deg);
+  }
+  80% {
+    transform: scale(1.03, 0.93) skewX(3deg);
+  }
+}
+@keyframes chem-halo {
+  0%,
+  100% {
+    opacity: 0.14;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.26;
+    transform: scale(1.06);
+  }
+}
+@keyframes chem-ember {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+@keyframes chem-smoke {
+  0% {
+    opacity: 0.55;
+    transform: translateY(0) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-26px) scaleX(1.8);
+  }
+}
+.chem .scene .d-glow {
+  fill: #ff8a3d;
+  opacity: 0.85;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-ember 1.6s ease-in-out infinite;
+}
+.chem .scene .d-halo {
+  fill: #ffc861;
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: chem-halo 1.3s ease-in-out infinite;
+  pointer-events: none;
+}
+.chem .scene .d-flame {
+  fill: #ffb347;
+  stroke: #e8742a;
+  stroke-width: 0.8;
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: chem-flame 0.9s ease-in-out infinite;
+}
+.chem .scene .d-flame-in {
+  fill: #fff2b0;
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: chem-flame 0.6s ease-in-out infinite reverse;
+  animation-delay: -0.2s;
+}
+.chem .scene .d-smoke {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-opacity: 0.5;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: chem-smoke 2.6s ease-out 1 forwards;
+  pointer-events: none;
+}
+.chem .bench-exam .scene .d-halo {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chem .scene .d-flame,
+  .chem .scene .d-flame-in,
+  .chem .scene .d-halo,
+  .chem .scene .d-glow {
+    animation: none;
+  }
+  .chem .scene .d-smoke {
+    display: none;
+  }
+}
+.chem .scene .d-bowl {
+  fill: #3d4248;
+}
+.chem .scene .d-coolant {
+  fill: #cfe6f8;
+  opacity: 0.6;
+}
+.chem .bench-exam .scene .d-paper,
+.chem .bench-exam .scene .d-wood,
+.chem .bench-exam .scene .d-flame,
+.chem .bench-exam .scene .d-bowl {
+  fill: #ffffff;
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-coolant {
+  fill: #ffffff;
+}
+
+/* electricity */
+.chem .scene .d-metal {
+  stroke: var(--d-line);
+  stroke-width: 0.9;
+}
+.chem .scene .d-term {
+  fill: #3d4248;
+  stroke: var(--d-line);
+  stroke-width: 0.8;
+}
+.chem .scene .d-term-red {
+  fill: #d9443a;
+  stroke: var(--d-line);
+  stroke-width: 1;
+}
+.chem .scene .d-term-black {
+  fill: #2b2e33;
+  stroke: var(--d-line);
+  stroke-width: 1;
+}
+.chem .scene .d-bridge {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-width: 10;
+  stroke-linecap: butt;
+}
+.chem .scene .d-bridge-in {
+  fill: none;
+  stroke: #f1eedb;
+  stroke-width: 7;
+  stroke-linecap: butt;
+}
+.chem .scene .d-wire-red {
+  fill: none;
+  stroke: #d9443a;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.chem .scene .d-wire-black {
+  fill: none;
+  stroke: #2b2e33;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.chem .bench-exam .scene .d-metal,
+.chem .bench-exam .scene .d-term-red,
+.chem .bench-exam .scene .d-term-black {
+  fill: #ffffff;
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-wire-red,
+.chem .bench-exam .scene .d-wire-black {
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-bridge-in {
+  stroke: #ffffff;
+}
+
+/* realistic mixing: what is not mixed in yet */
+.chem .scene .d-plume {
+  fill: var(--liq);
+  opacity: 0.9;
+  filter: blur(0.6px);
+  pointer-events: none;
+}
+.chem .bench-exam .scene .d-plume {
+  display: none;
+}
+
+/* distillation: the drops of distillate */
+@keyframes chem-drip {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+/* condensed drops running down a condenser's cold tube: they form, then slide, faster and faster */
+@keyframes chem-cdrop {
+  0% {
+    transform: translate(0, 0) scale(0.3);
+    opacity: 0;
+  }
+  25% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.95;
+  }
+  92% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(1);
+    opacity: 0;
+  }
+}
+.chem .scene .d-cdrop {
+  fill: #ffffff;
+  stroke: var(--d-line);
+  stroke-width: 0.6;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-cdrop var(--dur) ease-in infinite;
+  animation-delay: var(--delay);
+  pointer-events: none;
+}
+.chem .bench-exam .scene .d-cdrop {
+  fill: #ffffff;
+}
+.chem .scene .d-drip {
+  fill: #cfe6f8;
+  stroke: var(--d-line);
+  stroke-width: 0.6;
+  animation: chem-drip 0.7s linear infinite;
+  pointer-events: none;
+}
+
+/* two layers: the line between them */
+.chem .scene .d-interface {
+  stroke-opacity: 0.8;
+  stroke-width: 0.9;
+}
+.chem .bench-exam .scene .d-liq.d-org {
+  fill: #ffffff;
+}
+
+/* vapour rising from a warm open liquid */
+@keyframes chem-steam {
+  0% {
+    transform: translateY(0) scaleX(1);
+    opacity: 0;
+  }
+  25% {
+    opacity: var(--peak);
+  }
+  100% {
+    transform: translateY(var(--rise)) scaleX(1.8);
+    opacity: 0;
+  }
+}
+.chem .scene .d-steam {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-opacity: 0.45;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: chem-steam var(--dur) ease-out infinite;
+  animation-delay: var(--delay);
+  pointer-events: none;
+}
+.chem .scene .d-steam-no2 {
+  stroke: #a0522d;
+  stroke-opacity: 0.85;
+}
+.chem .scene .d-steam-cl2 {
+  stroke: #9dbb2a;
+  stroke-opacity: 0.8;
+}
+/* a solid dissolving: its grains shimmering and shrinking; streaks of the solution rising from them; dissolved at once:
+   its grains fading on the floor */
+@keyframes chem-dissolve {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.7);
+    opacity: 0.7;
+  }
+}
+@keyframes chem-ghostgrain {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+.chem .scene .d-grain.d-dissolve {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-dissolve 1.6s ease-in-out infinite;
+  animation-delay: var(--delay);
+}
+.chem .scene .d-schlieren {
+  fill: none;
+  stroke: color-mix(in srgb, var(--sol) 55%, #7a8794);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  --peak: 0.55;
+  animation: chem-steam var(--dur) ease-out infinite;
+  animation-delay: var(--delay);
+  pointer-events: none;
+}
+.chem .scene .d-schlieren.d-once {
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+.chem .scene .d-ghostgrain {
+  stroke: var(--d-line);
+  stroke-width: 0.3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-ghostgrain 1.4s ease-in both;
+  pointer-events: none;
+}
+/* a precipitate forming as a gas bubbles in: milky clouds swelling up from the bottom, fading as they mix in */
+@keyframes chem-billow {
+  0% {
+    transform: translateY(0) scale(0.5);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(var(--up)) scale(2.2);
+    opacity: 0;
+  }
+}
+.chem .scene .d-billow {
+  fill: color-mix(in srgb, var(--ppt) 80%, #ffffff);
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: chem-billow var(--dur) ease-out infinite;
+  animation-delay: var(--delay);
+  pointer-events: none;
+}
+/* a precipitate forming: flakes appear and drift down to the floor (twice) */
+@keyframes chem-flake {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(var(--fall));
+    opacity: 0;
+  }
+}
+.chem .scene .d-flake {
+  /* a little paler than the precipitate (it reads over a liquid clouded in its colour) */
+  fill: color-mix(in srgb, var(--ppt) 65%, #ffffff);
+  stroke: var(--d-line);
+  stroke-width: 0.3;
+  animation: chem-flake var(--dur) ease-in var(--delay) 2 both;
+  pointer-events: none;
+}
+/* gas coming into the syringe: puffs drifting from the nozzle to the piston */
+@keyframes chem-puff {
+  0% {
+    transform: translateX(0) scale(0.4);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(var(--go)) scale(1.6);
+    opacity: 0;
+  }
+}
+.chem .scene .d-puff {
+  fill: #ffffff;
+  fill-opacity: 0.6;
+  stroke: var(--d-line);
+  stroke-opacity: 0.45;
+  stroke-width: 0.4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-puff var(--dur) ease-out infinite;
+  animation-delay: var(--delay);
+  pointer-events: none;
+}
+/* the vapour inside the glass: thinner, fainter than the steam over a mouth */
+.chem .scene .d-steam.d-vap {
+  stroke-width: 1.4;
+  stroke-opacity: 0.35;
+}
+/* a pipette emptying: what it held sinks to its new level; what comes out swirls from its tip */
+@keyframes chem-drain {
+  0% {
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    clip-path: inset(100% 0 0 0);
+  }
+}
+@keyframes chem-outflow {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+.chem .scene .d-drain {
+  /* (its top comes down: the level falls, the glass's shape kept) */
+  animation: chem-drain 1.5s ease-in forwards;
+  pointer-events: none;
+}
+.chem .scene .d-outflow {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-opacity: 0.5;
+  stroke-width: 0.4;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-outflow 0.8s ease-out 2 both;
+  animation-delay: var(--delay);
+  pointer-events: none;
+}
+/* a burette's drop: it swells at the tip, falls (faster and faster), and rings the surface where it lands */
+@keyframes chem-bdrop {
+  0% {
+    transform: translateY(0) scale(0.3);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  45% {
+    transform: translateY(0) scale(1);
+    animation-timing-function: ease-in;
+  }
+  92% {
+    transform: translateY(var(--fall)) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--fall)) scale(1);
+    opacity: 0;
+  }
+}
+@keyframes chem-dropring {
+  0%,
+  91% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  94% {
+    transform: scale(0.7);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.chem .scene .d-bdrop {
+  fill: var(--liq, #cfe6f8);
+  stroke: var(--d-line);
+  stroke-width: 0.35;
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: chem-bdrop 0.9s 1 both;
+  pointer-events: none;
+}
+.chem .scene .d-dropring {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-opacity: 0.55;
+  stroke-width: 0.35;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-dropring 0.9s 1 both;
+  pointer-events: none;
+}
+.chem .scene .d-bdrop.d-loop,
+.chem .scene .d-dropring.d-loop {
+  animation-duration: 1s;
+  animation-iteration-count: infinite;
+  animation-delay: var(--delay);
+}
+/* a stopper popping out: it flies from the mouth, spinning, up and over to where it lies; a burst and a puff of gas */
+@keyframes chem-popfly {
+  0% {
+    transform: translate(var(--fx), var(--fy)) rotate(-90deg);
+  }
+  40% {
+    transform: translate(calc(var(--fx) * 0.55), calc(var(--fy) - 45px)) rotate(120deg);
+    animation-timing-function: ease-in;
+  }
+  85% {
+    transform: translate(0, -2px) rotate(330deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(360deg);
+  }
+}
+@keyframes chem-popburst {
+  0% {
+    opacity: 0.9;
+    transform: scaleY(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1.6);
+  }
+}
+@keyframes chem-poppuff {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4) translateY(-4px);
+  }
+}
+.chem .scene .d-popfly {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-popfly 0.9s ease-out both;
+}
+.chem .scene .d-popburst {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: chem-popburst 0.45s ease-out both;
+  pointer-events: none;
+}
+.chem .scene .d-poppuff {
+  fill: #ffffff;
+  fill-opacity: 0.7;
+  stroke: var(--d-line);
+  stroke-opacity: 0.4;
+  stroke-width: 0.5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chem-poppuff 0.8s ease-out both;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chem .scene .d-cdrop {
+    animation: none;
+  }
+  .chem .scene .d-flake,
+  .chem .scene .d-billow,
+  .chem .scene .d-schlieren,
+  .chem .scene .d-ghostgrain {
+    display: none;
+  }
+  .chem .scene .d-grain.d-dissolve {
+    animation: none;
+  }
+  .chem .scene .d-puff {
+    display: none;
+  }
+  .chem .scene .d-drain,
+  .chem .scene .d-outflow {
+    display: none;
+  }
+  .chem .scene .d-bdrop,
+  .chem .scene .d-dropring {
+    display: none;
+  }
+  .chem .scene .d-popfly {
+    animation: none;
+  }
+  .chem .scene .d-popburst,
+  .chem .scene .d-poppuff {
+    display: none;
+  }
+  .chem .scene .d-pop {
+    animation: none;
+    opacity: 0;
+  }
+  .chem .scene .d-steam {
+    animation: none;
+    opacity: 0.2;
+  }
+}
+
+/* the burner and the tripod */
+.chem .scene .d-burner {
+  fill: #b8bec6;
+  stroke: var(--d-line);
+  stroke-width: 1;
+}
+.chem .scene .d-airhole {
+  fill: #b8bec6;
+  stroke: var(--d-line);
+  stroke-width: 0.6;
+}
+.chem .scene .d-airhole.open {
+  fill: #2a2e33;
+}
+.chem .scene .d-bflame {
+  fill: #8cc2ff;
+  fill-opacity: 0.55;
+  stroke: #4f8fe0;
+  stroke-width: 0.6;
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: chem-flame 0.5s ease-in-out infinite;
+}
+.chem .scene .d-bflame-in {
+  fill: #2f6fe0;
+  fill-opacity: 0.85;
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: chem-flame 0.35s ease-in-out infinite reverse;
+}
+.chem .scene .d-tripod,
+.chem .scene .d-tripod-back {
+  fill: none;
+  stroke: #5b6470;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.chem .scene .d-tripod-back {
+  stroke-opacity: 0.55;
+}
+.chem .scene .d-gauze {
+  fill: #c9cdd2;
+  stroke: var(--d-line);
+  stroke-width: 0.8;
+}
+.chem .scene .d-gauze-mesh {
+  fill: none;
+  stroke: var(--d-line);
+  stroke-width: 0.5;
+  stroke-dasharray: 1.2 1.6;
+}
+@keyframes chem-gauze {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+.chem .scene .d-gauze-hot {
+  fill: #ff5a2a;
+  animation: chem-gauze 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.chem .bench-exam .scene .d-burner,
+.chem .bench-exam .scene .d-airhole,
+.chem .bench-exam .scene .d-gauze {
+  fill: #ffffff;
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-tripod,
+.chem .bench-exam .scene .d-tripod-back {
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-bflame,
+.chem .bench-exam .scene .d-bflame-in {
+  fill: #ffffff;
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-gauze-hot {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chem .scene .d-bflame,
+  .chem .scene .d-bflame-in,
+  .chem .scene .d-gauze-hot {
+    animation: none;
+  }
+}
+
+/* the test-tube holder; the glass rod stirring (once) */
+.chem .scene .d-holder-wire {
+  fill: none;
+  stroke: #6b7480;
+  stroke-width: 1.4;
+}
+.chem .scene .d-holder-clip {
+  fill: #b8bec6;
+  stroke: var(--d-line);
+  stroke-width: 0.8;
+}
+@keyframes chem-rodstir {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-7deg);
+  }
+  45% {
+    transform: rotate(6deg);
+  }
+  70% {
+    transform: rotate(-5deg);
+  }
+  90% {
+    transform: rotate(3deg);
+  }
+}
+.chem .scene .d-rod-stir {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: chem-rodstir 0.9s ease-in-out 1;
+}
+.chem .bench-exam .scene .d-holder-clip {
+  fill: #ffffff;
+  stroke: #111111;
+}
+.chem .bench-exam .scene .d-holder-wire {
+  stroke: #111111;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chem .scene .d-rod-stir {
+    animation: none;
+  }
+}
+
+/* the ion-migration strip */
+.chem .scene .d-wetpaper {
+  fill: #eef3f6;
+  stroke: var(--d-line);
+  stroke-width: 0.6;
+}
+.chem .scene .d-spot {
+  fill-opacity: 0.85;
+  stroke: none;
+  transition:
+    cx 0.6s ease,
+    rx 0.6s ease;
+}
+.chem .bench-exam .scene .d-wetpaper {
+  fill: #ffffff;
+  stroke: #111111;
+}
+
+/* flame tests: the wire loop; the flame coloured by its sample */
+.chem .scene .d-wire {
+  fill: none;
+  stroke: #6b7480;
+  stroke-width: 1.1;
+}
+.chem .scene .d-flametint {
+  fill-opacity: 0.75;
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: chem-flame 0.7s ease-in-out infinite;
+  pointer-events: none;
+}
+.chem .bench-exam .scene .d-flametint {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chem .scene .d-flametint {
+    animation: none;
+  }
+}
