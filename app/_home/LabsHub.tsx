@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import "./home.css";
 import "./labArt.css";
 import { ChemArt, Elec2dArt, ElecArt, follow, MechArt, unfollow, VideoArt } from "./labArt";
-import { Arrow, BackArrow, Mark, rise } from "./parts";
+import { Arrow, BackArrow, rise } from "./parts";
 import type { Strings } from "./strings";
 import { useHomeLang } from "./useHomeLang";
 import { WindowButtons } from "./WindowButtons";
@@ -26,7 +26,6 @@ export default function LabsHub() {
           {s.home}
         </Link>
         <div className="home-brand" style={{ marginInlineStart: "auto" }}>
-          <Mark />
           Examor
         </div>
       </header>
