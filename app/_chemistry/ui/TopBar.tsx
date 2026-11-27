@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowLeft,
   ChartLine,
   ChevronDown,
   Eraser,
@@ -227,6 +228,17 @@ export function TopBar({ snap, theme, onTheme, onFit }: { snap: LabSnapshot; the
       data-testid="top-bar"
     >
       <div className="flex min-w-0 items-center gap-1">
+        {/* out of the lab, to the Labs hub (the bench is written when the page is left: core/autosave.ts) */}
+        <button
+          type="button"
+          title={t("nav.labs")}
+          data-testid="back-to-labs"
+          onClick={() => window.location.assign(new URL("/labs", window.location.href).toString())}
+          className="-ms-1.5 flex h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-sm font-semibold text-(--c-soft) transition-colors hover:bg-(--c-hover) hover:text-(--c-ink)"
+        >
+          <ArrowLeft size={16} strokeWidth={2.2} className="rtl:-scale-x-100" />
+          {t("nav.labs")}
+        </button>
         <div className="me-1 flex shrink-0 items-center gap-2.5 border-e border-(--c-edge) pe-3">
           <div className="sticker grid h-8 w-8 place-items-center rounded-xl border-[1.5px] border-(--c-line) bg-(--c-blue)">
             <FlaskConical size={16} strokeWidth={1.8} />

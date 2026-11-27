@@ -2,6 +2,7 @@
 // Electricity Lab: the top bar (file, title, undo/redo, view), the parts library and the My benches dialog.
 
 import {
+  ArrowLeft,
   ChartLine,
   ChevronDown,
   ChevronRight,
@@ -26,7 +27,7 @@ import { type BenchEntry, type VersionEntry, listBenches, listVersions, readBenc
 import { benchStore, edit, useBench } from "../core/store";
 import { SymbolBody } from "../schematic/symbols";
 import { S } from "../strings";
-import { backToExams, newBench, openBench, openReady, openSaved, restoreVersion, saveBench } from "./fileActions";
+import { backToExams, backToLabs, newBench, openBench, openReady, openSaved, restoreVersion, saveBench } from "./fileActions";
 import { Button, Group, IconButton, Segmented, Sheet } from "./kit";
 
 // ---- Top bar ------------------------------------------------------------------------------------------------------
@@ -88,6 +89,16 @@ export function TopBar({
   return (
     <div className="e-toolbar relative z-20 grid h-13 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-3 text-(--e-ink)">
       <div className="flex min-w-0 items-center gap-1">
+        <button
+          type="button"
+          title={S.allLabs}
+          onClick={() => void backToLabs()}
+          className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] font-medium text-(--e-ink) transition-colors hover:bg-(--e-hover)"
+        >
+          <ArrowLeft size={15} strokeWidth={2.2} className="rtl:-scale-x-100" />
+          {S.allLabs}
+        </button>
+        <span className="mx-1 h-5 w-px shrink-0 bg-(--e-line)" />
         <div className="me-1.5 flex shrink-0 items-center gap-2 ps-1">
           <div className="e-app-icon grid h-7 w-7 place-items-center rounded-[8px] text-[#ffffff]">
             <Zap size={15} strokeWidth={2.4} fill="currentColor" />

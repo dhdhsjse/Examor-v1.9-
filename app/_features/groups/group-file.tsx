@@ -2,6 +2,7 @@ import { FileIcon } from "@/app/_components/icons";
 import type { Group } from "@/app/_features/core/types";
 import { fileHistoryAction } from "@/app/_features/actions/file-history";
 import { fileMyExamsAction } from "@/app/_features/actions/file-my-exams";
+import { fileHomeAction } from "@/app/_features/actions/file-home";
 import { fileElectricityLabAction } from "@/app/_features/actions/file-electricity-lab";
 import { fileNewAction } from "@/app/_features/actions/file-new";
 import { fileReconfigureAction } from "@/app/_features/actions/file-reconfigure";
@@ -32,6 +33,7 @@ export const fileGroup: Group = {
     </span>
   ),
   features: [
+    fileHomeAction,
     fileMyExamsAction,
     fileElectricityLabAction,
     fileNewAction,

@@ -456,6 +456,7 @@ const ROWS: [string, string, string][] = [
   ["Acts for a limited time (a push)", "Agit pendant une durée limitée (une poussée)", "تؤثر لمدة محدودة (دفعة)"],
   ["Add to the selection, select with a frame", "Ajouter à la sélection, sélectionner avec un cadre", "الإضافة إلى التحديد، التحديد بإطار"],
   ["All experiments", "Toutes les expériences", "كل التجارب"],
+  ["All labs", "Tous les labos", "كل المخابر"],
   ["Back to 100 %", "Revenir à 100 %", "العودة إلى 100 %"],
   ["Black and white", "Noir et blanc", "أبيض وأسود"],
   ["Brakes lock at a chosen time", "Les freins se bloquent à un instant choisi", "تنغلق المكابح عند لحظة مختارة"],

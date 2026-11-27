@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartLine, ChevronDown, Gauge, House, LayoutGrid, Maximize, Minimize, PanelLeftClose, PanelLeftOpen, PanelRightOpen, Pause, Play, Redo2, RotateCcw, Scan, SkipBack, StepBack, StepForward, Table, Timer, TriangleAlert, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, ChartLine, ChevronDown, Gauge, House, LayoutGrid, Maximize, Minimize, PanelLeftClose, PanelLeftOpen, PanelRightOpen, Pause, Play, Redo2, RotateCcw, Save, Scan, SkipBack, StepBack, StepForward, Table, Timer, TriangleAlert, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { renderGraphSvg } from "@/app/_lib/graph/svg";
 import { svgUrl } from "@/app/_lib/library";
@@ -150,6 +150,44 @@ function Modal({ title, onClose, children, wide }: { title: string; onClose: () 
   );
 }
 
+// The question before leaving an experiment with changes: a small sheet that pops in, its choices one under the other
+// (Save first, as Enter does; Escape or a click outside cancels).
+function LeaveSheet(p: { title: string; text: string; name: string; save: string; discard: string; cancel: string; onSave: () => void; onDiscard: () => void; onCancel: () => void }) {
+  const { onCancel } = p;
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onCancel]);
+  return (
+    <div className="lab-scrim lab-scrim-in fixed inset-0 z-[80] grid place-items-center p-6" onPointerDown={(e) => e.target === e.currentTarget && p.onCancel()}>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" aria-describedby="leave-text" className="lab-sheet lab-pop w-[340px] max-w-full rounded-[20px] px-6 pt-7 pb-5 text-center">
+        <div className="lab-leave-icon mx-auto grid h-12 w-12 place-items-center rounded-full">
+          <Save size={22} strokeWidth={2} />
+        </div>
+        <h2 id="leave-title" className="mt-4 text-[17px] font-semibold tracking-[-0.015em] text-ink">
+          {p.title}
+        </h2>
+        {p.name && <p className="mt-1 truncate text-[13px] font-medium text-ink/80">{p.name}</p>}
+        <p id="leave-text" className="mt-2 text-[13px] leading-relaxed text-muted">
+          {p.text}
+        </p>
+        <div className="mt-6 flex flex-col gap-2">
+          <button type="button" autoFocus onClick={p.onSave} className="h-10 rounded-[11px] bg-accent text-[14px] font-semibold text-white transition-[filter,transform] outline-none hover:brightness-110 focus-visible:ring-[3px] focus-visible:ring-accent/40 active:scale-[0.98]">
+            {p.save}
+          </button>
+          <button type="button" onClick={p.onDiscard} className="h-10 rounded-[11px] bg-(--lab-red-soft) text-[14px] font-semibold text-(--lab-red) transition-[filter,transform] outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-(--lab-red)/30 active:scale-[0.98]">
+            {p.discard}
+          </button>
+          <button type="button" onClick={p.onCancel} className="h-10 rounded-[11px] text-[14px] font-medium text-muted transition-colors outline-none hover:bg-hover hover:text-ink focus-visible:ring-[3px] focus-visible:ring-accent/40">
+            {p.cancel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 type Dialog = { kind: "piece"; ids: string[] } | { kind: "versions"; list: ExpVersion[] } | { kind: "export"; what: "setup" | "chrono" } | { kind: "keys" } | { kind: "name"; then: "copy" | "file" } | { kind: "leave"; then: () => void };
 
 /** What counts as a change to save: everything but where the view is (zooming and moving the view is not a change) */
@@ -280,9 +318,11 @@ export default function LabApp() {
   // no autosave: the experiment goes to My experiments when the teacher saves it (Ctrl+S, File → Save); until then the top
   // bar says it is not saved, and leaving the page asks first
   const dirty = !!exp && savedKey !== savedKeyOf(exp);
+  const leaving = useRef(false);
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => {
+      if (leaving.current) return;
       e.preventDefault();
       e.returnValue = "";
     };
@@ -555,6 +595,12 @@ export default function LabApp() {
   };
   // changes not saved: ask before they are left behind (Save / Don't save / Cancel)
   const leaveWith = (go: () => void) => (dirty ? setDialog({ kind: "leave", then: go }) : go());
+  // out of the lab, to the Labs hub: changes not saved are asked about first (in the app, not the browser's own box)
+  const toLabs = () =>
+    leaveWith(() => {
+      leaving.current = true;
+      window.location.assign(new URL("/labs", window.location.href).toString());
+    });
   const goHome = () =>
     leaveWith(() => {
       setPlaying(false);
@@ -880,6 +926,12 @@ export default function LabApp() {
       <div ref={root} dir={dir} className="lab flex h-full flex-col">
         {/* top bar */}
         <header className="lab-toolbar relative z-[70] flex h-12 shrink-0 items-center gap-1 px-2">
+          {/* out of the lab, to the Labs hub (leaving with changes not saved asks first: see beforeunload above) */}
+          <button type="button" title={t("All labs")} onClick={toLabs} className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] font-medium text-ink transition-colors outline-none hover:bg-hover focus-visible:ring-[3px] focus-visible:ring-accent/40">
+            <ArrowLeft size={15} strokeWidth={2.2} className="rtl:-scale-x-100" />
+            {t("All labs")}
+          </button>
+          <span className="mx-1 h-5 w-px bg-line" />
           <IconBtn title={t("All experiments")} onClick={goHome}>
             <House size={17} />
           </IconBtn>
@@ -1236,31 +1288,25 @@ export default function LabApp() {
         )}
 
         {dialog?.kind === "leave" && (
-          <Modal title={t("Save the changes?")} onClose={() => setDialog(null)}>
-            <p className="text-[13px] leading-relaxed text-muted">{savedKey === null ? t("This experiment is not in My experiments yet. Save it to find it there.") : t("This experiment has changes that are not saved.")}</p>
-            <div className="mt-5 flex justify-end gap-2">
-              <Btn onClick={() => setDialog(null)}>{t("Cancel")}</Btn>
-              <Btn
-                onClick={() => {
-                  const go = dialog.then;
-                  setDialog(null);
-                  go();
-                }}
-              >
-                {t("Don't save")}
-              </Btn>
-              <Btn
-                primary
-                onClick={() => {
-                  const go = dialog.then;
-                  setDialog(null);
-                  saveVersion(go);
-                }}
-              >
-                {t("Save")}
-              </Btn>
-            </div>
-          </Modal>
+          <LeaveSheet
+            title={t("Save the changes?")}
+            text={savedKey === null ? t("This experiment is not in My experiments yet. Save it to find it there.") : t("This experiment has changes that are not saved.")}
+            name={exp?.name ?? ""}
+            save={t("Save")}
+            discard={t("Don't save")}
+            cancel={t("Cancel")}
+            onCancel={() => setDialog(null)}
+            onDiscard={() => {
+              const go = dialog.then;
+              setDialog(null);
+              go();
+            }}
+            onSave={() => {
+              const go = dialog.then;
+              setDialog(null);
+              saveVersion(go);
+            }}
+          />
         )}
 
         {dialog?.kind === "name" && (

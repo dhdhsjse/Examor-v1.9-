@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, FlaskConical, FolderOpen, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, FlaskConical, FolderOpen, Search, Trash2 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { fitView } from "./edit";
 import { Sim } from "./engine";
@@ -1296,6 +1296,11 @@ export default function StartScreen({ list, onNew, onReadyMade, onOpen, onDelete
   return (
     <div className="h-full overflow-y-auto">
       <header className="lab-toolbar sticky top-0 z-10 flex h-14 items-center gap-3 px-6">
+        <button type="button" onClick={() => window.location.assign(new URL("/labs", window.location.href).toString())} className="-ms-2 flex h-8 items-center gap-1 rounded-lg px-2 text-[13px] font-medium text-ink transition-colors hover:bg-(--lab-track)">
+          <ArrowLeft size={15} strokeWidth={2.2} className="rtl:-scale-x-100" />
+          {t("All labs")}
+        </button>
+        <span className="h-5 w-px bg-line" />
         <span className="lab-app-icon grid h-8 w-8 place-items-center rounded-[9px] text-white">
           <FlaskConical size={17} strokeWidth={2.2} />
         </span>

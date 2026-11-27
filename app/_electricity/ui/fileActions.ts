@@ -53,10 +53,16 @@ export const openSaved = (b: BenchDoc) => replace(b);
 /** a ready bench, opened as a new bench */
 export const openReady = (r: ReadyBench) => replace(readyDoc(r));
 
+/** to the Labs hub (the bench is written first, as for going back to the exams) */
+export async function backToLabs() {
+  await saveNow(benchStore.get().doc);
+  window.location.assign(new URL("/labs", window.location.href).toString());
+}
+
 /** back to the exam app (the bench is written first; it opens again as it was next time) */
 export async function backToExams() {
   await saveNow(benchStore.get().doc);
-  window.location.assign(new URL("/", window.location.href).toString());
+  window.location.assign(new URL("/exams", window.location.href).toString());
 }
 
 /** an earlier version of the bench in place of this one (this one is kept as a version first: it can come back) */

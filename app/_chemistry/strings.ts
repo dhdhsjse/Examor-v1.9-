@@ -5,6 +5,7 @@
 export const EN = {
   "app.name": "Examor Lab",
   "app.chemistry": "Chemistry",
+  "nav.labs": "All labs",
 
   "menu.file": "File",
   "menu.view": "View",
@@ -330,6 +331,7 @@ type Dictionary = Record<StringKey, string>;
 export const FR: Dictionary = {
   "app.name": "Examor Lab",
   "app.chemistry": "Chimie",
+  "nav.labs": "Tous les labos",
 
   "menu.file": "Fichier",
   "menu.view": "Affichage",
@@ -652,6 +654,7 @@ export const FR: Dictionary = {
 export const AR: Dictionary = {
   "app.name": "Examor Lab",
   "app.chemistry": "كيمياء",
+  "nav.labs": "كل المخابر",
 
   "menu.file": "ملف",
   "menu.view": "عرض",
