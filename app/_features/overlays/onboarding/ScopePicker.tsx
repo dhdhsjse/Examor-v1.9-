@@ -10,22 +10,24 @@ const MODES = [
 
 interface Props {
   ctx: Ctx;
-  label: string; // "Header" or "Footer"
+  name: string; // radio group name, one per band ("header" / "footer")
+  label: string; // English key of the row's label
   scope: PageScope;
   onChange: (scope: PageScope) => void;
 }
 
 // Where a header or footer appears: every page, the first one, or a list of pages.
-export default function ScopePicker({ ctx, label, scope, onChange }: Props) {
+// It sits inside the band's region (see OnboardingModal), so it draws no border of its own.
+export default function ScopePicker({ ctx, name, label, scope, onChange }: Props) {
   return (
-    <fieldset className="rounded-xl border border-line p-3">
-      <legend className="px-1 text-xs font-semibold text-ink">{ctx.t(label)}</legend>
+    <fieldset>
+      <legend className="mb-2 text-xs font-medium text-muted">{ctx.t(label)}</legend>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {MODES.map((m) => (
           <label key={m.mode} className="flex cursor-pointer items-center gap-1.5 text-xs text-ink">
             <input
               type="radio"
-              name={label}
+              name={name}
               checked={scope.mode === m.mode}
               onChange={() => onChange(m.mode === "pages" ? { mode: "pages", pages: scope.mode === "pages" ? scope.pages : [1] } : { mode: m.mode })}
             />
@@ -40,7 +42,7 @@ export default function ScopePicker({ ctx, label, scope, onChange }: Props) {
             onChange={(e) => onChange({ mode: "pages", pages: parsePageList(e.target.value) })}
             aria-label={ctx.t("Page numbers (e.g. 1, 3-4)")}
             placeholder="1, 3-4"
-            className="w-32 rounded-md border border-line px-2 py-1 text-xs"
+            className="w-32 rounded-md border border-line bg-white px-2 py-1 text-xs"
           />
         )}
       </div>
