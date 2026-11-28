@@ -1,15 +1,13 @@
 import { DiagramIcon } from "@/app/_components/icons";
-import type { Feature } from "@/app/_features/core/types";
+import { toolFeature } from "@/app/_features/core/toolFeature";
 import type { ToolAction } from "@/app/_lib/tools";
 
 const action: ToolAction = { kind: "library" };
 
-export const toolInsertDiagram: Feature = {
+export const toolInsertDiagram = toolFeature({
   id: "tool.insert.diagram",
-  kind: "tool",
+  action,
   label: "Diagram",
   icon: <DiagramIcon />,
   tone: "amber",
-  dragPayload: action,
-  run: (ctx) => ctx.shell.runTool(action),
-};
+});

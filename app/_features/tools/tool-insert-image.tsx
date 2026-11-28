@@ -1,15 +1,13 @@
 import { ImageIcon } from "@/app/_components/icons";
-import type { Feature } from "@/app/_features/core/types";
+import { toolFeature } from "@/app/_features/core/toolFeature";
 import type { ToolAction } from "@/app/_lib/tools";
 
 const action: ToolAction = { kind: "importImage" };
 
-export const toolInsertImage: Feature = {
+export const toolInsertImage = toolFeature({
   id: "tool.insert.image",
-  kind: "tool",
+  action,
   label: "Image",
   icon: <ImageIcon />,
   tone: "amber",
-  dragPayload: action,
-  run: (ctx) => ctx.shell.runTool(action),
-};
+});

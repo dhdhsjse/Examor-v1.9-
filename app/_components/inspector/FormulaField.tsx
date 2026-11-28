@@ -4,6 +4,7 @@ import type { MathfieldElement } from "mathlive";
 import { useEffect, useRef } from "react";
 import { clearActiveMathfield, setActiveMathfield } from "@/app/_lib/activeMathfield";
 import type { CurrentFormula } from "@/app/_lib/currentFormula";
+import { newMathfield } from "@/app/_lib/mathfield";
 import { useT } from "@/app/_lib/uiLang";
 import { Field } from "./fields";
 
@@ -23,14 +24,9 @@ export default function FormulaField({ formula }: { formula: CurrentFormula }) {
   useEffect(() => {
     let field: MathfieldElement | null = null;
     let cancelled = false;
-    void import("mathlive").then(({ MathfieldElement }) => {
+    void newMathfield().then((f) => {
       if (cancelled || !hostRef.current) return;
-      MathfieldElement.fontsDirectory = "/mathlive/fonts";
-      MathfieldElement.soundsDirectory = null;
-      field = new MathfieldElement();
-      const f = field;
-      f.mathVirtualKeyboardPolicy = "manual"; // our own keyboard, never MathLive's
-      f.mathModeSpace = "\\:"; // the space bar puts a space in the formula
+      field = f;
       f.value = latest.current.latex;
       const send = () => latest.current.setLatex(f.value);
       f.addEventListener("input", send);

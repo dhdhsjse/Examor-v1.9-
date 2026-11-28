@@ -1,15 +1,13 @@
 import { BlankIcon } from "@/app/_components/icons";
-import type { Feature } from "@/app/_features/core/types";
+import { toolFeature } from "@/app/_features/core/toolFeature";
 import type { ToolAction } from "@/app/_lib/tools";
 
 const action: ToolAction = { kind: "block", type: "blank", preset: { text: "Complétez avec le bon déterminant :", content: "[Le] chat dort sur [la] chaise." } };
 
-export const toolFrenchGrammar: Feature = {
+export const toolFrenchGrammar = toolFeature({
   id: "tool.french.grammar",
-  kind: "tool",
+  action,
   label: "Grammar",
   icon: <BlankIcon />,
   tone: "emerald",
-  dragPayload: action,
-  run: (ctx) => ctx.shell.runTool(action),
-};
+});

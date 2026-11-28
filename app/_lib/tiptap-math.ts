@@ -10,6 +10,7 @@ import type { MathfieldElement } from "mathlive";
 import { clearActiveMathfield, setActiveMathfield } from "./activeMathfield";
 import { dropCurrentFormula, getCurrentFormula, setCurrentFormula } from "./currentFormula";
 import { measureInlineMath } from "./inlineMath";
+import { newMathfield } from "./mathfield";
 import { INLINE_MATH } from "./textboxDoc";
 
 declare module "@tiptap/core" {
@@ -90,13 +91,8 @@ class MathView implements NodeView {
     this.dom.contentEditable = "false";
     const focus = focusNext;
     focusNext = false;
-    void import("mathlive").then(({ MathfieldElement }) => {
+    void newMathfield().then((field) => {
       if (!this.dom.isConnected && !focus) return;
-      MathfieldElement.fontsDirectory = "/mathlive/fonts";
-      MathfieldElement.soundsDirectory = null;
-      const field = new MathfieldElement();
-      field.mathVirtualKeyboardPolicy = "manual"; // our own keyboard, never MathLive's
-      field.mathModeSpace = "\\:"; // the space bar puts a space in the formula (MathLive ignores it otherwise)
       field.value = this.latex;
       field.addEventListener("input", () => this.commit());
       field.addEventListener("focus", () => {

@@ -1,16 +1,14 @@
 import { MatchIcon } from "@/app/_components/icons";
-import type { Feature } from "@/app/_features/core/types";
+import { toolFeature } from "@/app/_features/core/toolFeature";
 import type { ToolAction } from "@/app/_lib/tools";
 
 const action: ToolAction = { kind: "block", type: "match" };
 
-export const toolQuestionMatch: Feature = {
+export const toolQuestionMatch = toolFeature({
   id: "tool.question.match",
-  kind: "tool",
+  action,
   label: "Matching",
   icon: <MatchIcon />,
   tone: "indigo",
   tags: ["match", "link", "relier", "اربط"],
-  dragPayload: action,
-  run: (ctx) => ctx.shell.runTool(action),
-};
+});

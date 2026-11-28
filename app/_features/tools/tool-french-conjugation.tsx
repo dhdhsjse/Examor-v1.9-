@@ -1,15 +1,13 @@
 import { TableIcon } from "@/app/_components/icons";
-import type { Feature } from "@/app/_features/core/types";
+import { toolFeature } from "@/app/_features/core/toolFeature";
 import type { ToolAction } from "@/app/_lib/tools";
 
 const action: ToolAction = { kind: "asset", assetId: "table-conjugation" };
 
-export const toolFrenchConjugation: Feature = {
+export const toolFrenchConjugation = toolFeature({
   id: "tool.french.conjugation",
-  kind: "tool",
+  action,
   label: "Conjugation",
   icon: <TableIcon />,
   tone: "emerald",
-  dragPayload: action,
-  run: (ctx) => ctx.shell.runTool(action),
-};
+});

@@ -1,15 +1,13 @@
 import { OpenQuestionIcon } from "@/app/_components/icons";
-import type { Feature } from "@/app/_features/core/types";
+import { toolFeature } from "@/app/_features/core/toolFeature";
 import type { ToolAction } from "@/app/_lib/tools";
 
 const action: ToolAction = { kind: "block", type: "open" };
 
-export const toolQuestionOpen: Feature = {
+export const toolQuestionOpen = toolFeature({
   id: "tool.question.open",
-  kind: "tool",
+  action,
   label: "Open question",
   icon: <OpenQuestionIcon />,
   tone: "indigo",
-  dragPayload: action,
-  run: (ctx) => ctx.shell.runTool(action),
-};
+});
