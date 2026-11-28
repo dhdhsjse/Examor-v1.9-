@@ -283,6 +283,7 @@ export type Group = {
   header?: (ctx: Ctx) => ReactNode; // the dropdown's trigger (menu groups)
   menuAlignEnd?: boolean;
   className?: string;
+  indicator?: 'knob' | 'line'; // a knob (segmented control) or a line (tabs) that slides to the pressed feature
 };
 
 // A top-level section of the left navigation (Home, Insert, Design, Page layout). Plain data.

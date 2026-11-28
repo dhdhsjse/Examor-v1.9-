@@ -15,6 +15,6 @@ export const activeInspectorGroup: Group = {
   id: "group.active-inspector",
   order: 15,
   when: (ctx) => ctx.shell.rightTab === "properties" && hasActiveInspector(ctx),
-  className: "min-h-0 flex-1 overflow-y-auto",
+  className: "ui-panel-in min-h-0 flex-1 overflow-y-auto",
   features: [activeInspectorPanel],
 };

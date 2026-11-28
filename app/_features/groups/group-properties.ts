@@ -7,6 +7,6 @@ export const propertiesGroup: Group = {
   id: "group.properties",
   order: 20,
   when: (ctx) => ctx.shell.rightTab === "properties" && !hasActiveInspector(ctx),
-  className: "min-h-0 flex-1 overflow-y-auto",
+  className: "ui-panel-in min-h-0 flex-1 overflow-y-auto",
   features: [inspectorPanel],
 };

@@ -118,7 +118,7 @@ export function OrderEditor({ b, onChange }: { b: OrderBlock; onChange: OnChange
             />
           </Field>
           {b.items.length > 1 && (
-            <p className="rounded-[5px] bg-subtle px-2 py-1 text-xs leading-snug text-muted [overflow-wrap:anywhere]" dir="auto">
+            <p className="rounded-[8px] bg-subtle px-2 py-1 text-xs leading-snug text-muted [overflow-wrap:anywhere]" dir="auto">
               {order.map((i) => plainText(b.items[i])).join("  /  ")}
             </p>
           )}
@@ -163,7 +163,7 @@ export function ClassifyEditor({ b, onChange }: { b: ClassifyBlock; onChange: On
       <Field group label={t("Categories")} hint={t("One word per line. The correction sheet fills the table.")}>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-1.5">
           {b.groups.map((g, i) => (
-            <div key={i} className="flex min-w-0 flex-col gap-1 rounded-[5px] border border-line p-1">
+            <div key={i} className="flex min-w-0 flex-col gap-1 rounded-[8px] border border-line p-1">
               <div className="flex items-center gap-1">
                 <TextInput value={g.name} placeholder={t("Category…")} ariaLabel={t("Category")} className="w-full font-semibold" onChange={(name) => setGroup(i, { name }, "name")} />
                 {b.groups.length > 2 && (
@@ -216,7 +216,7 @@ function BankPreview({ words }: { words: string[] }) {
     <div
       title={t("Box of words on the page")}
       aria-label={t("Box of words on the page")}
-      className="min-h-7 rounded-[5px] border border-dashed border-line bg-white px-2 py-1 text-center text-xs leading-snug text-ink [overflow-wrap:anywhere]"
+      className="min-h-7 rounded-[8px] border border-dashed border-line bg-white px-2 py-1 text-center text-xs leading-snug text-ink [overflow-wrap:anywhere]"
       aria-live="polite"
     >
       {clean.length ? clean.join(" / ") : <GhostTyping text={`${t("word")} … / ${t("word")} … / ${t("word")} … / ${t("word")} …`} />}

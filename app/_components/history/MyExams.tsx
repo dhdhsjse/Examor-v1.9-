@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Copy, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { copyExam, deleteExam, listExams, renameExam, type ExamInfo } from "@/app/_lib/myExams";
 import { useUi } from "@/app/_lib/uiLang";
@@ -139,13 +139,21 @@ export default function MyExams({ currentId, flush, onOpen, onRenameCurrent, onN
         <div className="flex-1 overflow-y-auto p-2">
           {error && <p className="p-3 text-xs text-red-700">{error}</p>}
           {!exams && !error && <p className="p-3 text-xs text-muted">{t("Loading…")}</p>}
-          {exams?.length === 0 && <p className="p-8 text-center text-xs text-faint">{t("No exams yet. An exam appears here as soon as you change it.")}</p>}
+          {exams?.length === 0 && (
+          <div className="ui-panel-in flex flex-col items-center gap-3 p-8 text-center">
+            <span className="relative grid size-12 place-items-center">
+              <span aria-hidden className="ui-empty-glow absolute inset-0 rounded-full bg-accent-soft" />
+              <span className="ui-empty-art relative grid size-10 place-items-center rounded-[12px] bg-surface text-accent-strong shadow-[var(--ui-card)]"><FileText size={18} strokeWidth={1.6} aria-hidden /></span>
+            </span>
+            <p className="max-w-64 text-xs leading-relaxed text-faint">{t("No exams yet. An exam appears here as soon as you change it.")}</p>
+          </div>
+          )}
           {!!exams?.length && !shown.length && <p className="p-8 text-center text-xs text-faint">{t("No exam matches your search.")}</p>}
-          <ul>
+          <ul className="ui-items">
             {shown.map((e) => {
               const current = e.id === currentId;
               return (
-                <li key={e.id} data-testid="my-exam" data-exam={e.id} className="group flex items-center gap-1 rounded-lg pe-2 hover:bg-subtle">
+                <li key={e.id} data-testid="my-exam" data-exam={e.id} className="group flex items-center gap-1 rounded-[10px] pe-2 transition-colors hover:bg-subtle">
                   {renaming === e.id ? (
                     <div className="min-w-0 flex-1 px-3 py-2.5">
                       <input

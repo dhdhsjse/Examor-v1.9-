@@ -71,7 +71,7 @@ export default function PageStrip({ pages, blocks, heights, activeIndex, onJump,
       {/* Thumbnails + add button (hidden while collapsed) */}
       <div
         id="page-strip"
-        className={`flex flex-1 flex-col items-center gap-2.5 overflow-x-hidden overflow-y-auto pt-2.5 pb-3 transition-opacity duration-200 ${
+        className={`ui-items flex flex-1 flex-col items-center gap-2.5 overflow-x-hidden overflow-y-auto pt-2.5 pb-3 transition-opacity duration-200 ${
           collapsed ? "pointer-events-none hidden opacity-0" : "opacity-100"
         }`}
       >
@@ -85,8 +85,8 @@ export default function PageStrip({ pages, blocks, heights, activeIndex, onJump,
                 onClick={() => onJump(i)}
                 data-paper=""
                 style={{ width: width * scale, height: height * scale }}
-                className={`relative overflow-hidden rounded-[2px] bg-white shadow-sm ring-1 transition-all ${
-                  active ? "ring-2 ring-indigo-500" : "ring-black/10 group-hover:ring-indigo-300"
+                className={`relative overflow-hidden rounded-[4px] bg-white shadow-sm ring-1 transition-[box-shadow,translate] duration-200 ${
+                  active ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : "ring-black/10 group-hover:-translate-y-px group-hover:shadow-md group-hover:ring-indigo-300"
                 }`}
               >
                 <PageBars pageId={page.id} blocks={blocks} heights={heights} scale={scale} />
@@ -112,7 +112,7 @@ export default function PageStrip({ pages, blocks, heights, activeIndex, onJump,
         <button
           onClick={onAddPage}
           title={t("Add page")}
-          className="grid h-7 w-10 shrink-0 place-items-center rounded border border-dashed border-slate-300 text-muted transition-colors hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700"
+          className="grid h-7 w-10 shrink-0 place-items-center rounded-[8px] border border-dashed border-slate-300 text-muted transition hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700"
         >
           <svg width="11" height="11" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
             <path d="M2.5 6h7M6 2.5v7" />

@@ -44,7 +44,7 @@ export function ActionButton({
       aria-label={iconOnly ? label : undefined}
       aria-pressed={active}
       data-testid={testId}
-      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[5px] text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40 ${size} ${look}`}
+      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40 ${size} ${look}`}
     >
       {icon}
       {!iconOnly && <span>{label}</span>}
@@ -88,7 +88,7 @@ export function Menu({ trigger, children, align = "start", up }: { trigger: (ope
 
 export function MenuItem({ children, onClick, disabled, hint }: { children: ReactNode; onClick: () => void; disabled?: boolean; hint?: string }) {
   return (
-    <button role="menuitem" onClick={onClick} disabled={disabled} className="flex items-center justify-between gap-6 rounded-[5px] px-2.5 py-1.5 text-start text-xs text-ink whitespace-nowrap enabled:hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40">
+    <button role="menuitem" onClick={onClick} disabled={disabled} className="flex items-center justify-between gap-6 rounded-[8px] px-2.5 py-1.5 text-start text-xs text-ink whitespace-nowrap enabled:hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40">
       <span>{children}</span>
       {hint && <span className="text-[11px] text-faint">{hint}</span>}
     </button>

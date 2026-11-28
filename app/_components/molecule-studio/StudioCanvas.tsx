@@ -454,7 +454,7 @@ export default function StudioCanvas({ studio, student = false, ink, eraser }: P
                 y={Math.min(band.rect.y0, band.rect.y1)}
                 width={Math.abs(band.rect.x1 - band.rect.x0)}
                 height={Math.abs(band.rect.y1 - band.rect.y0)}
-                fill="rgba(79,70,229,0.08)"
+                fill="rgba(0,113,227,0.08)"
                 stroke={ACCENT}
                 strokeWidth={1 / view.scale}
                 dash={[6 / view.scale, 4 / view.scale]}
@@ -516,7 +516,7 @@ export default function StudioCanvas({ studio, student = false, ink, eraser }: P
       {/* (styled like the floating tool bar of the page, at its height; how the wheel scrolls and zooms is in its tooltip) */}
       <div title={t("Wheel: scroll · Shift: sideways · Ctrl: zoom")} data-testid="zoom-bar" className="absolute bottom-4 start-3 flex items-center gap-0.5 rounded-md border border-line bg-surface p-1 shadow-sm">
         <ZoomButton label={t("Zoom out")} onClick={() => zoomBy(1 / BUTTON_FACTOR)} icon={<Minus size={15} />} />
-        <button onClick={() => zoomBy(1 / view.scale)} title={t("Zoom to {percent}%", { percent: 100 })} className="h-8 min-w-12 rounded-[5px] px-1.5 text-center text-xs font-medium tabular-nums text-ink transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
+        <button onClick={() => zoomBy(1 / view.scale)} title={t("Zoom to {percent}%", { percent: 100 })} className="h-8 min-w-12 rounded-[8px] px-1.5 text-center text-xs font-medium tabular-nums text-ink transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
           {percent}%
         </button>
         <ZoomButton label={t("Zoom in")} onClick={() => zoomBy(BUTTON_FACTOR)} icon={<Plus size={15} />} />
@@ -567,7 +567,7 @@ function Scrollbar({ axis, thumb: t, onHold, onScroll, onFree, label }: { axis: 
 
 function ZoomButton({ label, onClick, icon }: { label: string; onClick: () => void; icon: ReactNode }) {
   return (
-    <button onClick={onClick} title={label} aria-label={label} className="grid size-8 place-items-center rounded-[5px] text-ink transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
+    <button onClick={onClick} title={label} aria-label={label} className="grid size-8 place-items-center rounded-[8px] text-ink transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
       {icon}
     </button>
   );

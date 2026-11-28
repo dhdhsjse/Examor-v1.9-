@@ -208,7 +208,7 @@ function CurveOptions({ b, i, fn, onChange }: { b: GraphBlock; i: number; fn: Fn
         type="button"
         disabled={!fn}
         onClick={addOne}
-        className="flex h-7 items-center gap-1.5 self-start rounded-[5px] px-1.5 text-xs text-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
+        className="flex h-7 items-center gap-1.5 self-start rounded-[8px] px-1.5 text-xs text-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
       >
         <Plus size={12} strokeWidth={2} aria-hidden />
         {t("Add a tangent")}

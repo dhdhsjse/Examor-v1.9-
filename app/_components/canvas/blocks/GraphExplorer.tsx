@@ -101,7 +101,7 @@ export function GraphExplorer({ b, height, zoom, onPatch }: Props) {
         width={b.layout.width}
         height={height}
         fill="transparent"
-        stroke="#6366f1"
+        stroke="#1a85e6"
         strokeWidth={1.5 / zoom}
         dash={[6 / zoom, 4 / zoom]}
         onMouseDown={startDrag}

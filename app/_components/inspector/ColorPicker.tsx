@@ -148,12 +148,12 @@ export default function ColorPicker({ value, onChange }: {
             title={t("Pick a color from the screen")}
             aria-label={t("Pick a color from the screen")}
             data-testid="color-picker-pipette"
-            className="grid size-7 shrink-0 place-items-center rounded-[5px] border border-line text-ink outline-none transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-accent active:scale-95"
+            className="grid size-7 shrink-0 place-items-center rounded-[8px] border border-line text-ink outline-none transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-accent active:scale-95"
           >
             <Pipette size={14} aria-hidden />
           </button>
         )}
-        <span aria-hidden className="size-7 shrink-0 rounded-[5px] ring-1 ring-black/15" style={{ background: hex }} />
+        <span aria-hidden className="size-7 shrink-0 rounded-[8px] ring-1 ring-black/15" style={{ background: hex }} />
         <input
           type="text"
           value={draft ?? hex}
@@ -171,7 +171,7 @@ export default function ColorPicker({ value, onChange }: {
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
           }}
-          className="h-7 min-w-0 flex-1 rounded-[5px] border border-line bg-surface px-1.5 font-mono text-xs text-ink uppercase outline-none focus:ring-2 focus:ring-accent"
+          className="h-7 min-w-0 flex-1 rounded-[8px] border border-line bg-surface px-1.5 font-mono text-xs text-ink uppercase outline-none focus:ring-2 focus:ring-accent"
         />
       </div>
     </div>

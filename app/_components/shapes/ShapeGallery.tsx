@@ -131,7 +131,7 @@ export function ShapesMenuButton({ onPick, onPickImage, label, active, current, 
         onClick={() => setOpen((o) => !o)}
         className={
           variant === "row"
-            ? `flex h-11 w-full items-center gap-2.5 rounded-xl px-3.5 text-[13px] font-medium tracking-[-0.01em] transition-[transform,background-color,box-shadow] duration-100 ease-out outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] ${active || open ? "bg-white text-accent-strong shadow-[0_0_0_2px_var(--color-accent,#4f46e5),0_4px_14px_rgba(79,70,229,0.15)]" : "bg-subtle text-ink hover:bg-hover"}`
+            ? `flex h-11 w-full items-center gap-2.5 rounded-xl px-3.5 text-[13px] font-medium tracking-[-0.01em] transition-[transform,background-color,box-shadow] duration-100 ease-out outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] ${active || open ? "bg-white text-accent-strong shadow-[0_0_0_2px_var(--color-accent,#0071e3),0_4px_14px_rgba(0,113,227,0.15)]" : "bg-subtle text-ink hover:bg-hover"}`
             : `flex h-8 w-full items-center gap-2 rounded border px-2 text-xs ${active ? "border-accent bg-accent-soft font-medium text-accent-strong" : "border-line bg-white text-ink hover:bg-hover"}`
         }
       >

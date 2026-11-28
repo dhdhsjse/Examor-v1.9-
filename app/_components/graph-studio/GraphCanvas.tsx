@@ -19,7 +19,7 @@ const FONT = "Arial, Helvetica, sans-serif";
 const TEXT_BOX = 120; // a text of the axes is laid out in a box this wide, aligned inside it
 const AREA_PADDING = 32;
 const MIN_SCALE = 0.1;
-const ACCENT = "#4f46e5"; // the selected curve or annotation
+const ACCENT = "#0071e3"; // the selected curve or annotation
 const HANDLE_RADIUS = 6;
 const HIT_WIDTH = 12;
 const DOT_RADIUS = 4; // a measured point
@@ -239,7 +239,7 @@ export default function GraphCanvas({ studio, ink, eraser }: { studio: GraphStud
                         onMouseLeave: (e: Konva.KonvaEventObject<MouseEvent>) => setCursor("")(e),
                       };
                       return text.runs ? (
-                        <RichText key={key} {...common} runs={text.runs} size={text.size} align={text.align} bold={text.bold} color={a.color} halo={{ color: isSelected ? "#c7d2fe" : "#ffffff", width: isSelected ? 5 : 3 }} />
+                        <RichText key={key} {...common} runs={text.runs} size={text.size} align={text.align} bold={text.bold} color={a.color} halo={{ color: isSelected ? "#c6dff9" : "#ffffff", width: isSelected ? 5 : 3 }} />
                       ) : (
                         <Text
                           key={key}
@@ -251,7 +251,7 @@ export default function GraphCanvas({ studio, ink, eraser }: { studio: GraphStud
                           fontSize={text.size}
                           fontStyle={fontStyle(text)}
                           fill={a.color}
-                          stroke={isSelected ? "#c7d2fe" : "#ffffff"}
+                          stroke={isSelected ? "#c6dff9" : "#ffffff"}
                           strokeWidth={isSelected ? 5 : 3}
                           fillAfterStrokeEnabled
                           lineJoin="round"

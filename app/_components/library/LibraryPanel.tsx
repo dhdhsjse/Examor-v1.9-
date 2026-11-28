@@ -12,6 +12,7 @@ import { DRAG_MIME } from "@/app/_lib/tools";
 import type { Lang } from "@/app/_lib/types";
 import { useT, useUi, type T } from "@/app/_lib/uiLang";
 import { TextAction, inputCls } from "../inspector/fields";
+import SlideIndicator from "@/app/_features/core/SlideIndicator";
 
 interface Props {
   lang: Lang; // exam language: figures are drawn with its words
@@ -49,11 +50,11 @@ const GRID: Record<Size, string> = {
 const PREVIEW: Record<Size, number> = { s: 8, m: 6, l: 4 };
 
 // The panel's buttons: 28px high, 5px corners, the accent ring on keyboard focus (as in the Properties panel).
-const buttonCls = "flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-[5px] px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent";
+const buttonCls = "flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-[8px] px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent";
 const quietButtonCls = `${buttonCls} bg-surface text-ink ring-1 ring-line hover:bg-hover`;
 const mainButtonCls = `${buttonCls} bg-accent text-white hover:bg-accent-strong focus-visible:ring-offset-1`;
 const cardCls =
-  "flex h-full w-full flex-col overflow-hidden rounded-lg border border-line bg-surface text-start outline-none transition-[border-color,box-shadow] hover:border-accent hover:shadow-sm focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent";
+  "ui-lift ui-card flex h-full w-full flex-col overflow-hidden rounded-[12px] bg-surface text-start outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 const load = (key: string) => {
   try {
@@ -394,7 +395,7 @@ export default function LibraryPanel({ lang, subject, initialKind, userAssets, o
               onClick={clearSearch}
               title={t("Clear search")}
               aria-label={t("Clear search")}
-              className="absolute end-0.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-[4px] text-faint outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
+              className="absolute end-0.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-[6px] text-faint outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X size={12} strokeWidth={2} aria-hidden />
             </button>
@@ -411,7 +412,7 @@ export default function LibraryPanel({ lang, subject, initialKind, userAssets, o
             ) : (
               shelf && (
                 <>
-                  <button type="button" onClick={() => open(null)} title={t("Back to the library")} aria-label={t("Back to the library")} className="-ms-1.5 grid size-7 shrink-0 place-items-center rounded-[5px] text-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent">
+                  <button type="button" onClick={() => open(null)} title={t("Back to the library")} aria-label={t("Back to the library")} className="-ms-1.5 grid size-7 shrink-0 place-items-center rounded-[8px] text-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent">
                     <ChevronLeft size={16} strokeWidth={2} aria-hidden />
                   </button>
                   <h2 className="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm font-semibold text-ink">
@@ -419,7 +420,7 @@ export default function LibraryPanel({ lang, subject, initialKind, userAssets, o
                     <span className="text-xs font-normal text-faint tabular-nums">{shelf.items.length}</span>
                   </h2>
                   {shelf.id === "mine-images" && shelf.items.length > 0 && (
-                    <button type="button" onClick={onImport} title={t("Import an image from your computer")} className="flex h-7 shrink-0 items-center gap-1 rounded-[5px] px-1.5 text-xs font-medium text-accent-strong outline-none transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent">
+                    <button type="button" onClick={onImport} title={t("Import an image from your computer")} className="flex h-7 shrink-0 items-center gap-1 rounded-[8px] px-1.5 text-xs font-medium text-accent-strong outline-none transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent">
                       <Upload size={12} strokeWidth={2} aria-hidden /> {t("Import")}
                     </button>
                   )}
@@ -468,7 +469,8 @@ function SizeToggle({ value, onChange }: { value: Size; onChange: (s: Size) => v
     { value: "l", label: t("Large"), icon: <Square size={13} aria-hidden /> },
   ];
   return (
-    <div role="group" aria-label={t("Card size")} className="ms-auto flex shrink-0 rounded-[5px] bg-subtle p-0.5">
+    <div role="group" aria-label={t("Card size")} className="relative ms-auto flex shrink-0 rounded-[9px] bg-track p-0.5">
+      <SlideIndicator />
       {sizes.map((s) => (
         <button
           key={s.value}
@@ -477,7 +479,7 @@ function SizeToggle({ value, onChange }: { value: Size; onChange: (s: Size) => v
           aria-label={s.label}
           aria-pressed={value === s.value}
           onClick={() => onChange(s.value)}
-          className={`grid size-6 place-items-center rounded-[4px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent ${value === s.value ? "bg-surface text-ink ring-1 ring-line" : "text-muted hover:text-ink"}`}
+          className={`relative z-10 grid size-6 place-items-center rounded-[7px] outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-accent ${value === s.value ? "text-ink" : "text-muted hover:text-ink"}`}
         >
           {s.icon}
         </button>
@@ -514,8 +516,8 @@ function Section({ id, label, count, action, children }: { id: string; label: st
 // Nothing to show: a picture of what is missing, one line, and the next step (`children`).
 function EmptyState({ icon, text, children }: { icon: ReactNode; text: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-lg bg-subtle px-3 py-5 text-center">
-      <span className="grid size-9 place-items-center rounded-full bg-surface text-muted">{icon}</span>
+    <div className="ui-panel-in flex flex-col items-center gap-2 rounded-[12px] bg-subtle px-3 py-5 text-center">
+      <span className="ui-empty-art grid size-9 place-items-center rounded-full bg-surface text-muted shadow-[var(--ui-card)]">{icon}</span>
       <p className="text-xs leading-snug text-muted">{text}</p>
       {children}
     </div>
@@ -532,7 +534,7 @@ function SaveBlockHelp() {
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className={quietButtonCls}>
         {t("How to save a block")}
       </button>
-      <p id={id} hidden={!open} className="rounded-[5px] bg-surface px-2.5 py-2 text-start text-xs leading-snug text-ink">
+      <p id={id} hidden={!open} className="rounded-[8px] bg-surface px-2.5 py-2 text-start text-xs leading-snug text-ink">
         {t("Select a block on the page and click its bookmark button to keep it here.")}
       </p>
     </EmptyState>
@@ -628,7 +630,7 @@ function DeleteButton({ name, onDelete }: { name: string; onDelete: () => void }
           e.stopPropagation();
           setArmed(false);
         }}
-        className={`absolute end-1 top-1 flex h-6 items-center justify-center gap-1 rounded-[5px] text-[11px] leading-none font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent ${
+        className={`absolute end-1 top-1 flex h-6 items-center justify-center gap-1 rounded-[8px] text-[11px] leading-none font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent ${
           armed ? "bg-red-600 px-1.5 text-white" : "w-6 bg-surface text-muted ring-1 ring-line hover:bg-red-50 hover:text-red-700"
         }`}
       >

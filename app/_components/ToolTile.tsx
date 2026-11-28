@@ -36,7 +36,7 @@ export default function ToolTile({ icon, label, tone, action, onUse }: Props) {
         e.dataTransfer.effectAllowed = "copy";
       }}
       title={draggable ? tr("{label} — click or drag onto the page", { label }) : label}
-      className="flex h-10 min-w-0 items-center gap-2 rounded-[5px] bg-subtle px-2 text-start transition-colors hover:bg-hover active:bg-line focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+      className="ui-lift flex h-10 min-w-0 items-center gap-2 rounded-[10px] bg-subtle px-2 text-start hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
     >
       <span className={`ui-icon grid size-4 shrink-0 place-items-center ${TONES[tone]}`}>{icon}</span>
       <span className="line-clamp-2 min-w-0 text-xs leading-tight break-words text-ink">{label}</span>

@@ -17,14 +17,14 @@ export default function SectionDetail({ section, ctx, onBack, onLibrary }: { sec
   const options = [...section.options].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
   return (
-    <div role="region" aria-label={label} className="flex flex-col">
-      <div className="sticky top-0 z-10 flex h-9 items-center gap-1 border-b border-line bg-surface px-1.5">
+    <div role="region" aria-label={label} className="ui-slide-in flex flex-col">
+      <div className="sticky top-0 z-10 flex h-9 items-center gap-1 border-b border-line bg-surface/95 px-1.5 backdrop-blur">
         <button ref={backRef} type="button" onClick={onBack} aria-label={ctx.t("Back")} title={ctx.t("Back")} className={iconBtn}>
           <BackIcon aria-hidden />
         </button>
         <span className="truncate text-xs font-semibold text-ink">{label}</span>
       </div>
-      <div className="flex flex-col divide-y divide-line">
+      <div className="ui-items flex flex-col divide-y divide-line">
         {options.map((o) => (
           <OptionGroup key={o.id} option={o} ctx={ctx} onLibrary={onLibrary} />
         ))}

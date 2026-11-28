@@ -29,7 +29,7 @@ export function PanelToggle({ side, open, dir, title, controls, onToggle, placem
       aria-label={title}
       aria-expanded={open}
       aria-controls={controls}
-      className={`absolute z-30 grid h-8 w-4 place-items-center rounded-[5px] border border-line bg-surface text-muted shadow-sm transition-[color,opacity] hover:text-ink focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent ${
+      className={`absolute z-30 grid h-8 w-4 place-items-center rounded-full border border-line bg-surface text-muted shadow-sm transition-[color,opacity,scale] duration-150 hover:scale-110 hover:text-ink focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-accent ${
         open ? "opacity-0 group-hover/edge:opacity-100" : ""
       } ${edge} ${y}`}
     >

@@ -10,12 +10,12 @@ import { useT } from "@/app/_lib/uiLang";
 // The controls of the Graph Studio's panels. Settings sit in rounded grey groups, one row each: its name on the left, its control on the right (a
 // white field with a hairline, a switch, a small menu). A text that is long to type is the one exception: its name is over it.
 export const control =
-  "rounded-lg bg-white px-2.5 text-[13px] text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.07)] outline-none transition-shadow duration-150 placeholder:text-faint focus:shadow-[0_0_0_2px_var(--color-accent,#4f46e5)]";
+  "rounded-lg bg-white px-2.5 text-[13px] text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.07)] outline-none transition-shadow duration-150 placeholder:text-faint focus:shadow-[0_0_0_2px_var(--color-accent,#0071e3)]";
 // A tool or a choice as a tile (its height is the caller's): grey, and white with a coloured outline when it is the one in hand; a press shrinks it a little.
 export const tileBase =
   "flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium leading-tight tracking-[-0.005em] transition-[transform,background-color,box-shadow] duration-100 ease-out outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.96] disabled:opacity-40";
 export const idle = "bg-subtle text-ink hover:bg-hover";
-export const held = "bg-white text-accent-strong shadow-[0_0_0_2px_var(--color-accent,#4f46e5),0_4px_14px_rgba(79,70,229,0.15)]";
+export const held = "bg-white text-accent-strong shadow-[0_0_0_2px_var(--color-accent,#0071e3),0_4px_14px_rgba(0,113,227,0.15)]";
 // A row of a list to pick from (a sheet, an example): its name, and what it is under it.
 export const listRow = (on: boolean) => `flex w-full items-center gap-2 px-3.5 py-2.5 text-start transition-colors outline-none focus-visible:bg-white disabled:opacity-50 ${on ? "bg-white text-accent-strong" : "text-ink enabled:hover:bg-hover"}`;
 // A grey button that does something once (fit the paper, write the pairs)

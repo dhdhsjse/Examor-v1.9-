@@ -1,6 +1,7 @@
 "use client";
 
 import { ClipboardList, Pin, PinOff, X } from "lucide-react";
+import SlideIndicator from "@/app/_features/core/SlideIndicator";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import {
   clearRecentEquations,
@@ -269,8 +270,8 @@ export default function FloatingKeyboard({ where, onClose, openTarget }: Props) 
         role="group"
         aria-label={t("Math keyboard")}
         data-testid="math-keyboard"
-        className={`keyboard-rise flex max-h-[46vh] flex-col overflow-hidden border border-line bg-white/95 shadow-[0_18px_50px_-12px_rgba(16,24,40,0.35)] backdrop-blur-md ${
-          docked ? "rounded-t-xl border-b-0" : "rounded-xl"
+        className={`keyboard-rise ui-menu flex max-h-[46vh] flex-col overflow-hidden ${
+          docked ? "rounded-t-[14px]" : "rounded-[14px]"
         }`}
       >
         {/* Title bar: drag it to move the window. Math / Physics and close. */}
@@ -282,7 +283,7 @@ export default function FloatingKeyboard({ where, onClose, openTarget }: Props) 
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           onDoubleClick={dock}
-          className="flex cursor-grab touch-none select-none items-center gap-2 border-b border-line bg-subtle/70 px-2 py-1.5 active:cursor-grabbing"
+          className="flex cursor-grab touch-none select-none items-center gap-2 border-b border-line px-2 py-1 active:cursor-grabbing"
         >
           <svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor" className="shrink-0 text-faint" aria-hidden>
             {[2, 7, 12].flatMap((y) => [2.5, 7.5].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.2" />))}
@@ -290,7 +291,8 @@ export default function FloatingKeyboard({ where, onClose, openTarget }: Props) 
           <span className="truncate text-xs font-semibold text-ink">{t("Math keyboard")}</span>
 
           {/* Which keys: chosen by hand, whatever the subject of the exam. */}
-          <div role="group" aria-label={t("Keyboard keys")} data-testid="keyboard-layout" className="ms-auto flex shrink-0 rounded-lg bg-white/80 p-0.5 ring-1 ring-line">
+          <div role="group" aria-label={t("Keyboard keys")} data-testid="keyboard-layout" className="relative ms-auto flex shrink-0 rounded-[9px] bg-track p-0.5">
+            <SlideIndicator />
             {KEYBOARD_LAYOUTS.map((l) => (
               <button
                 key={l}
@@ -298,13 +300,13 @@ export default function FloatingKeyboard({ where, onClose, openTarget }: Props) 
                 data-layout={l}
                 onClick={() => chooseKeyboardLayout(l)}
                 title={l === "math" ? t("Math keys: fractions, trigonometry, limits, sets…") : t("Physics keys: vectors, units, constants, chemistry…")}
-                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${l === layout ? "bg-indigo-600 text-white shadow-sm" : "text-muted hover:text-ink"}`}
+                className={`relative z-10 cursor-pointer rounded-[7px] px-2.5 py-0.5 text-xs font-medium transition-colors duration-200 ${l === layout ? "text-ink" : "text-muted hover:text-ink"}`}
               >
                 {l === "math" ? t("Math") : t("Physics")}
               </button>
             ))}
           </div>
-          <button onClick={onClose} title={t("Close the keyboard")} aria-label={t("Close the keyboard")} className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted hover:bg-red-50 hover:text-red-700">
+          <button onClick={onClose} title={t("Close the keyboard")} aria-label={t("Close the keyboard")} className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-full bg-track text-muted transition hover:bg-red-50 hover:text-red-700 active:scale-90">
             <svg width="11" height="11" viewBox="0 0 10 10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
               <path d="M2 2l6 6M8 2L2 8" />
             </svg>
@@ -312,14 +314,14 @@ export default function FloatingKeyboard({ where, onClose, openTarget }: Props) 
         </div>
 
         {/* The tabs wrap onto a second row rather than scroll: a tab hidden off to the side would not be found. */}
-        <div className="flex flex-wrap gap-1 border-b border-line px-2 py-1.5">
+        <div className="flex flex-wrap gap-0.5 border-b border-line px-2 py-1">
           <button
             aria-pressed={onClipboard}
             data-testid="keyboard-clipboard-tab"
             onClick={() => pickTab(CLIPBOARD_TAB)}
             title={t("Your recent and pinned equations")}
-            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              onClipboard ? "bg-white text-indigo-700 shadow-sm ring-1 ring-line" : "text-muted hover:text-ink"
+            className={`flex items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-xs font-medium transition ${
+              onClipboard ? "bg-accent-soft text-accent-strong" : "text-muted hover:bg-hover hover:text-ink"
             }`}
           >
             <ClipboardList size={13} strokeWidth={2} aria-hidden />
@@ -332,8 +334,8 @@ export default function FloatingKeyboard({ where, onClose, openTarget }: Props) 
               key={x.id}
               aria-pressed={!onClipboard && x.id === tab.id}
               onClick={() => pickTab(x.id)}
-              className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                !onClipboard && x.id === tab.id ? "bg-white text-indigo-700 shadow-sm ring-1 ring-line" : "text-muted hover:text-ink"
+              className={`rounded-[8px] px-2.5 py-1 text-xs font-medium transition ${
+                !onClipboard && x.id === tab.id ? "bg-accent-soft text-accent-strong" : "text-muted hover:bg-hover hover:text-ink"
               }`}
             >
               {t(x.label)}
@@ -353,14 +355,14 @@ export default function FloatingKeyboard({ where, onClose, openTarget }: Props) 
         ) : (
         <>
         {group && tab.groups && (
-          <div role="group" aria-label={t(tab.label)} data-testid="keyboard-groups" className="flex flex-wrap gap-1 border-b border-line bg-subtle/40 px-2.5 py-1.5">
+          <div role="group" aria-label={t(tab.label)} data-testid="keyboard-groups" className="flex flex-wrap gap-1 border-b border-line px-2 py-1">
             {tab.groups.map((g) => (
               <button
                 key={g.id}
                 aria-pressed={g.id === group.id}
                 onClick={() => pickGroup(g.id)}
                 className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
-                  g.id === group.id ? "bg-indigo-600 text-white shadow-sm" : "bg-white text-muted ring-1 ring-line hover:text-ink"
+                  g.id === group.id ? "bg-accent text-white shadow-sm" : "bg-track text-muted hover:bg-track-hover hover:text-ink"
                 }`}
               >
                 {t(g.label)}
@@ -369,7 +371,7 @@ export default function FloatingKeyboard({ where, onClose, openTarget }: Props) 
             ))}
           </div>
         )}
-        <div key={`${layout}-${tab.id}-${group?.id ?? ""}`} className="grid min-h-0 grid-cols-[repeat(auto-fill,minmax(58px,1fr))] gap-1.5 overflow-y-auto p-2.5" dir="ltr">
+        <div key={`${layout}-${tab.id}-${group?.id ?? ""}`} className="ui-panel-in grid min-h-0 grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1 overflow-y-auto p-2" dir="ltr">
           {keys.map((key, i) => {
             const noText = textForms !== null && textForms[i] === null;
             const off = !keysOn || noText;
@@ -381,8 +383,8 @@ export default function FloatingKeyboard({ where, onClose, openTarget }: Props) 
                 aria-disabled={off}
                 onMouseDown={keep}
                 onClick={() => !noText && press(key)}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border border-line bg-white px-1.5 transition hover:-translate-y-px hover:border-indigo-300 hover:bg-indigo-50/60 hover:shadow-sm active:translate-y-0 ${
-                  key.wide ? "col-span-3 h-16" : "h-11"
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-[9px] bg-white px-1.5 shadow-[var(--ui-card)] transition hover:-translate-y-px hover:bg-accent-soft hover:shadow-[var(--ui-card-hover)] active:translate-y-0 active:scale-95 ${
+                  key.wide ? "col-span-3 h-14" : "h-9"
                 } ${noText ? "opacity-30" : keysOn ? "" : "opacity-60"}`}
               >
                 <KeyFace latex={keyLabel(key)} />
@@ -396,7 +398,7 @@ export default function FloatingKeyboard({ where, onClose, openTarget }: Props) 
         )}
 
         {/* Editing keys */}
-        <div className="flex items-center gap-1.5 border-t border-line px-2.5 py-1.5 text-xs">
+        <div className="flex items-center gap-1 border-t border-line px-2 py-1 text-xs">
           <EditKey title={t("Move left")} onClick={edit.left}>◀</EditKey>
           <EditKey title={t("Move right")} onClick={edit.right}>▶</EditKey>
           <EditKey title={t("Delete")} onClick={edit.delete}>⌫ {t("Delete")}</EditKey>

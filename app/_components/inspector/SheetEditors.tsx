@@ -20,9 +20,9 @@ function MarkField({ value, onChange }: { value: number; onChange: (v: number) =
     setSeen(value);
     if (snapMark(Number(draft)) !== value) setDraft(String(value));
   }
-  const step = "grid size-7 place-items-center rounded-[5px] text-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-35 disabled:hover:bg-transparent";
+  const step = "grid size-7 place-items-center rounded-[8px] text-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-35 disabled:hover:bg-transparent";
   return (
-    <div className="flex shrink-0 items-center rounded-[5px] bg-subtle">
+    <div className="flex shrink-0 items-center rounded-[8px] bg-subtle">
       <button type="button" className={step} aria-label={t("Decrease")} disabled={value <= 0} onClick={() => onChange(snapMark(value - MARK_STEP))}>
         <Minus size={12} strokeWidth={2} aria-hidden />
       </button>
@@ -39,7 +39,7 @@ function MarkField({ value, onChange }: { value: number; onChange: (v: number) =
           if (e.target.value.trim() !== "" && Number.isFinite(v)) onChange(snapMark(v));
         }}
         onBlur={() => setDraft(String(value))}
-        className="h-7 w-14 rounded-[5px] bg-transparent text-center text-xs text-ink tabular-nums outline-none [appearance:textfield] focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-inner-spin-button]:appearance-none"
+        className="h-7 w-14 rounded-[8px] bg-transparent text-center text-xs text-ink tabular-nums outline-none [appearance:textfield] focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-inner-spin-button]:appearance-none"
       />
       <button type="button" className={step} aria-label={t("Increase")} onClick={() => onChange(snapMark(value + MARK_STEP))}>
         <Plus size={12} strokeWidth={2} aria-hidden />

@@ -5,6 +5,6 @@ export const libraryGroup: Group = {
   id: "group.library",
   order: 30,
   when: (ctx) => ctx.shell.rightTab === "library",
-  className: "min-h-0 flex-1 overflow-y-auto",
+  className: "ui-panel-in min-h-0 flex-1 overflow-y-auto",
   features: [libraryPanel],
 };

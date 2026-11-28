@@ -29,7 +29,7 @@ function customFormat(width: number, height: number): PageFormat {
 }
 
 const card = (on: boolean) =>
-  `flex min-w-0 items-center gap-2 rounded-[5px] border p-1.5 text-start text-xs transition-colors ${
+  `flex min-w-0 items-center gap-2 rounded-[8px] border p-1.5 text-start text-xs transition-colors ${
     on ? "border-accent text-accent" : "border-line bg-white text-ink hover:border-faint"
   }`;
 
@@ -82,7 +82,7 @@ export default function PageFormatInspector({ ctx }: { ctx: Ctx }) {
               type="button"
               aria-pressed={on}
               onClick={() => orient(o)}
-              className={`flex flex-col items-center gap-1.5 rounded-[5px] border px-2 py-2.5 text-xs transition-colors ${
+              className={`flex flex-col items-center gap-1.5 rounded-[8px] border px-2 py-2.5 text-xs transition-colors ${
                 on ? "border-accent font-semibold text-accent" : "border-line bg-white text-ink hover:border-faint"
               }`}
             >

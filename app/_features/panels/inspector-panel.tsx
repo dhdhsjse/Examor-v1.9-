@@ -49,7 +49,7 @@ export const inspectorPanel: Feature = {
         onRemakeSheet={() => shell.openSheetWizard(true)}
         onClose={shell.selectNone}
       />
-      <button type="button" onClick={() => ctx.openInspector("inspector.home.find")} className="flex h-9 w-full items-center gap-2 border-t border-line px-3 text-start text-xs font-semibold text-ink outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
+      <button type="button" onClick={() => ctx.openInspector("inspector.home.find")} className="ui-row mx-3 mt-2 mb-3 flex h-8 w-[calc(100%-1.5rem)] items-center gap-2 rounded-[10px] bg-subtle px-2.5 text-start text-xs font-medium text-ink outline-none transition hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
         <Search size={14} strokeWidth={1.8} aria-hidden className="text-muted" />
         {ctx.t("Find and replace")}
       </button>

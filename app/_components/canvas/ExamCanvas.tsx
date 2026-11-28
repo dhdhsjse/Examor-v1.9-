@@ -28,8 +28,8 @@ import FrameHandles from "./FrameHandles";
 import PageBorderView from "./PageBorderView";
 
 const SNAP_PX = 6; // snap distance on screen, in pixels
-const GUIDE_COLOR = "#c7d2fe"; // static margin/center guides
-const EDIT_GUIDE_COLOR = "#818cf8"; // margin guides while the margins are being edited
+const GUIDE_COLOR = "#c6dff9"; // static margin/center guides
+const EDIT_GUIDE_COLOR = "#5ba5ec"; // margin guides while the margins are being edited
 const SHADE = "rgba(0,0,0,0.05)"; // outside the margins, while they are being edited
 const GLIDE_SECONDS = 0.15; // margin guides move to new values instead of jumping
 const HANDLE_LONG = 24; // margin handles, in screen pixels (the same at every zoom)
@@ -49,7 +49,7 @@ export type DrawnBox = { pageIndex: number; x: number; y: number; width: number;
 const MIN_DRAWN = { width: 40, height: 20 }; // a smaller drag is taken for a click: a small text box at its usual size
 type DrawDraft = { page: number; x0: number; y0: number; x1: number; y1: number };
 const SNAP_COLOR = "#ec4899"; // pink lines while dragging
-const ACCENT = "#4f46e5";
+const ACCENT = "#0071e3";
 
 interface Props {
   doc: ExamDoc;
@@ -846,7 +846,7 @@ export default function ExamCanvas(props: Props) {
 
         {/* The box dragged with the Select tool: the blocks it touches get selected */}
         {lasso && (
-          <Rect {...draftRect(lasso)} fill="rgba(79,70,229,0.06)" stroke={ACCENT} strokeWidth={1 / zoom} dash={[4 / zoom, 3 / zoom]} listening={false} />
+          <Rect {...draftRect(lasso)} fill="rgba(0,113,227,0.06)" stroke={ACCENT} strokeWidth={1 / zoom} dash={[4 / zoom, 3 / zoom]} listening={false} />
         )}
 
         {/* Where the block dragged in its text box would go */}

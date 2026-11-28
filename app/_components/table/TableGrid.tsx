@@ -42,7 +42,7 @@ const HEAD_W = 34; // the row numbers
 const HEAD_H = 22; // the column letters
 const INK = "#111827";
 const FAINT = "#d7dce4"; // the lines of the editor's grid that the table does not draw
-const ACCENT = "#4f46e5";
+const ACCENT = "#0071e3";
 
 const clampTo = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi));
 const FIRST = cellSel(0, 0);
@@ -533,7 +533,7 @@ export default function TableGrid({ table, lang, sel, onSelect, onChange, onUndo
     }
   }
 
-  const head = (selectedLine: boolean): CSSProperties => ({ background: selectedLine ? "#e0e7ff" : "#f3f4f6", color: selectedLine ? ACCENT : "#6b7280", borderRight: `1px solid ${FAINT}`, borderBottom: `1px solid ${FAINT}`, fontSize: 11, fontWeight: selectedLine ? 700 : 500 });
+  const head = (selectedLine: boolean): CSSProperties => ({ background: selectedLine ? "#e5f0fc" : "#f3f4f6", color: selectedLine ? ACCENT : "#6b7280", borderRight: `1px solid ${FAINT}`, borderBottom: `1px solid ${FAINT}`, fontSize: 11, fontWeight: selectedLine ? 700 : 500 });
 
   return (
     <div ref={holder} className="flex min-h-0 min-w-0 flex-col" data-testid={testId}>

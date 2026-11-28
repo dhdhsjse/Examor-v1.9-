@@ -5,6 +5,7 @@ import { modeKeyToggle } from "@/app/_features/toggles/mode-key";
 export const viewGroup: Group = {
   id: "group.view",
   order: 60,
-  className: "flex shrink-0 rounded-[6px] bg-subtle p-0.5",
+  className: "flex shrink-0 rounded-[9px] bg-track p-0.5",
+  indicator: "knob",
   features: [modeExamToggle, modeKeyToggle],
 };

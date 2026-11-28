@@ -23,7 +23,7 @@ interface Props {
 }
 
 // (the look of the panel's other buttons and boxes: inspector/fields.tsx)
-const btn = "flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-[5px] bg-subtle px-2 text-xs font-medium text-ink transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-40 [&>svg]:shrink-0";
+const btn = "flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-[8px] bg-subtle px-2 text-xs font-medium text-ink transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-40 [&>svg]:shrink-0";
 const btnOn = "bg-accent-soft! text-accent!";
 const numCls = `${inputCls} h-7 tabular-nums`;
 
@@ -93,13 +93,13 @@ export default function TablePanel({ b, lang, onChange, examFont, onOpenStudio }
     <div className="flex flex-col gap-2" data-testid="table-panel">
       <div className="flex min-h-5 items-center justify-between gap-2">
         <span className="text-xs text-muted">{t("Table")}</span>
-        <button type="button" onClick={() => onOpenStudio()} data-testid="open-table-studio" className="flex h-5 items-center gap-1 rounded-[4px] px-1 text-xs font-medium text-accent outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
+        <button type="button" onClick={() => onOpenStudio()} data-testid="open-table-studio" className="flex h-5 items-center gap-1 rounded-[6px] px-1 text-xs font-medium text-accent outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
           {t("Open in Table Studio")}
           <SquareArrowOutUpRight size={11} aria-hidden />
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-[5px] border border-line">
+      <div className="overflow-hidden rounded-[8px] border border-line">
         <TableGrid table={b} lang={lang} sel={sel} onSelect={setSel} onChange={apply} compact maxHeight={420} actions={actions} examFont={examFont} testId="panel-grid" />
       </div>
 

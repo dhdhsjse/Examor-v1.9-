@@ -1,6 +1,7 @@
 "use client";
 
 import Dropdown from "./Dropdown";
+import SlideIndicator from "./SlideIndicator";
 import FeatureRenderer, { resolveLabel } from "./FeatureRenderer";
 import type { Ctx, Feature, Group } from "./types";
 
@@ -37,11 +38,16 @@ export default function GroupRenderer({ group, ctx }: { group: Group; ctx: Ctx }
     );
   }
 
-  const list = <div className={group.className}>{features.map((f) => <FeatureRenderer key={f.id} feature={f} ctx={ctx} />)}</div>;
+  const list = (
+    <div className={`${group.indicator ? "relative " : ""}${group.className ?? ""}`}>
+      {group.indicator && <SlideIndicator variant={group.indicator} />}
+      {features.map((f) => <FeatureRenderer key={f.id} feature={f} ctx={ctx} />)}
+    </div>
+  );
   if (!label) return list;
   return (
-    <section aria-label={label} className="border-b border-line p-2">
-      <h3 className="flex h-7 items-center px-1.5 text-xs font-semibold text-ink">{label}</h3>
+    <section aria-label={label} className="border-b border-line px-2 pt-2.5 pb-2">
+      <h3 className="flex h-6 items-center px-1.5 text-xs font-semibold text-ink">{label}</h3>
       {list}
     </section>
   );

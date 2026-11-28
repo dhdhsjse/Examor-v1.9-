@@ -45,9 +45,9 @@ export default function EditCanvas({ svg, selection, onSelection, zoom, editable
     const q = (s: string) => s.replace(/"/g, "");
     const R = "[data-testid=\"edit-canvas\"] "; // only this canvas: the previews show the same ids
     return [
-      ...selection.atoms.map((id) => `${R}[data-atom-id="${q(id)}"]>:is(rect,circle):first-child{fill:rgba(79,70,229,.16);stroke:#4f46e5;stroke-width:1.2}${R}[data-atom-id="${q(id)}"] text{fill:#4f46e5}`),
-      ...selection.bonds.map((id) => `${R}[data-bond-id="${q(id)}"] line:not([data-hit]){stroke:#4f46e5;stroke-width:2.8}`),
-      ...selection.lonePairs.map((id) => `${R}[data-lp-id="${q(id)}"] .lp{fill:#4f46e5;stroke:#4f46e5}${R}[data-lp-id="${q(id)}"]>circle:first-child{fill:rgba(79,70,229,.16)}`),
+      ...selection.atoms.map((id) => `${R}[data-atom-id="${q(id)}"]>:is(rect,circle):first-child{fill:rgba(0,113,227,.16);stroke:#0071e3;stroke-width:1.2}${R}[data-atom-id="${q(id)}"] text{fill:#0071e3}`),
+      ...selection.bonds.map((id) => `${R}[data-bond-id="${q(id)}"] line:not([data-hit]){stroke:#0071e3;stroke-width:2.8}`),
+      ...selection.lonePairs.map((id) => `${R}[data-lp-id="${q(id)}"] .lp{fill:#0071e3;stroke:#0071e3}${R}[data-lp-id="${q(id)}"]>circle:first-child{fill:rgba(0,113,227,.16)}`),
     ].join("");
   }, [selection]);
 

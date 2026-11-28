@@ -24,8 +24,8 @@ type Scope = "global" | "page";
 const NONE = "__none__";
 const OFF: HeaderFooterConfig = { enabled: false, templateId: "", data: {} };
 const segment = (on: boolean) =>
-  `flex-1 rounded-[4px] px-2 py-1 text-xs transition-colors ${on ? "bg-white font-semibold text-ink ring-1 ring-line" : "text-muted hover:text-ink"}`;
-const inputCls = "rounded-[5px] border border-transparent bg-subtle px-2 py-1 text-xs text-ink outline-none hover:border-line focus:border-accent focus:bg-white";
+  `flex-1 rounded-[6px] px-2 py-1 text-xs transition-colors ${on ? "bg-white font-semibold text-ink ring-1 ring-line" : "text-muted hover:text-ink"}`;
+const inputCls = "rounded-[8px] border border-transparent bg-subtle px-2 py-1 text-xs text-ink outline-none hover:border-line focus:border-accent focus:bg-white";
 
 // Page layout → Header and footer, in the right panel: the one place for the exam header and the
 // footer (an exam header selected on the page opens it too). "Whole document" edits what every page
@@ -47,7 +47,7 @@ export default function HeaderFooterInspector({ ctx }: { ctx: Ctx }) {
 
   return (
     <div className="flex flex-col">
-      <div role="radiogroup" aria-label={t("Apply to")} className="mb-3 flex gap-0.5 rounded-[5px] bg-subtle p-0.5">
+      <div role="radiogroup" aria-label={t("Apply to")} className="mb-3 flex gap-0.5 rounded-[8px] bg-subtle p-0.5">
         {(["global", "page"] as const).map((s) => (
           <button key={s} type="button" role="radio" aria-checked={scope === s} onClick={() => setScope(s)} className={segment(scope === s)}>
             {s === "global" ? t("Whole document") : t("This page ({n})", { n: index + 1 })}
@@ -58,7 +58,7 @@ export default function HeaderFooterInspector({ ctx }: { ctx: Ctx }) {
       {selected && <SelectedHeader ctx={ctx} block={selected} loose={loose} index={index} />}
 
       {scope === "page" && own && page && !loose && (
-        <div className="mb-3 flex flex-col gap-2 rounded-[5px] border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
+        <div className="mb-3 flex flex-col gap-2 rounded-[8px] border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
           {t("This page has its own settings.")}
           <button
             type="button"
@@ -90,7 +90,7 @@ function SelectedHeader({ ctx, block, loose, index }: { ctx: Ctx; block: HeaderB
     if (c) shell.setChrome("header", { ...c, enabled: false }, block.layout.pageId);
   };
   return (
-    <div className="mb-3 flex flex-col gap-2 rounded-[5px] border border-line p-2.5 text-xs text-ink">
+    <div className="mb-3 flex flex-col gap-2 rounded-[8px] border border-line p-2.5 text-xs text-ink">
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold">{t("Exam header of page {n}", { n: index + 1 })}</span>
         <span className="flex gap-1">

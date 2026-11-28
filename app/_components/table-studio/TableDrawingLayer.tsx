@@ -16,7 +16,7 @@ import { DEFAULT_FONT_SIZE, DEFAULT_TEXT_COLOR, FREEHAND_ID, SHAPE_FONT, newShap
 export type TableTool = "select" | "draw" | "shape" | "textbox" | "eraser";
 
 const ROOM_BELOW = 200; // page px of empty room under the rows while a drawing tool is in hand (a shape may go below the table)
-const ACCENT = "#4f46e5";
+const ACCENT = "#0071e3";
 // The text box being drawn: a dashed frame (the box itself has no fill and no outline: only its text is on the page)
 const TEXTBOX_FRAME: Partial<ShapeStyle> = { fill: null, stroke: ACCENT, strokeWidth: 1, dash: "dashed" };
 
@@ -218,7 +218,7 @@ export default function TableDrawingLayer(props: Props) {
         <Layer ref={layerRef}>
           {/* the room under the rows where a drawing may go too (on the page the table gets taller) */}
           {!selecting && height > rowsHeight && (
-            <Rect y={rowsHeight} width={width} height={height - rowsHeight} fill="rgba(79,70,229,0.03)" stroke="#c7d2fe" strokeWidth={1 / s} dash={[6 / s, 4 / s]} listening={false} />
+            <Rect y={rowsHeight} width={width} height={height - rowsHeight} fill="rgba(0,113,227,0.03)" stroke="#c6dff9" strokeWidth={1 / s} dash={[6 / s, 4 / s]} listening={false} />
           )}
           <StudioShapes
             // (the text being typed is shown by its box on the table, not twice)

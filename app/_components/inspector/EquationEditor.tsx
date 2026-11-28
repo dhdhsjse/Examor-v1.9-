@@ -76,7 +76,7 @@ export default function EquationEditor({ b, onLatex, keyboardOpen, onToggleKeybo
         <button
           type="button"
           onClick={onToggleKeyboard}
-          className={`flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 truncate rounded-[5px] px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+          className={`flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 truncate rounded-[8px] px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${
             keyboardOpen ? "bg-accent text-white hover:bg-accent-strong" : "bg-subtle text-ink hover:bg-hover"
           }`}
         >
@@ -93,7 +93,7 @@ export default function EquationEditor({ b, onLatex, keyboardOpen, onToggleKeybo
             mathCommand("selectAll");
             mathCommand("deleteBackward");
           }}
-          className="flex h-7 shrink-0 items-center rounded-[5px] px-2 text-xs font-medium text-muted transition-colors outline-none hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-accent"
+          className="flex h-7 shrink-0 items-center rounded-[8px] px-2 text-xs font-medium text-muted transition-colors outline-none hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-accent"
         >
           {t("Clear")}
         </button>

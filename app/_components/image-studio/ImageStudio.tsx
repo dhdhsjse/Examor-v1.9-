@@ -184,8 +184,8 @@ export default function ImageStudio({ editing, madeElsewhere = false, onUpdate, 
 
   const header = studioHeaderProps();
   const iconButton = "grid size-7 shrink-0 place-items-center rounded text-muted enabled:hover:bg-hover enabled:hover:text-ink disabled:opacity-40";
-  const choice = (on: boolean) => `h-7 rounded-[5px] border px-1 text-[11px] transition-colors ${on ? "border-accent font-semibold text-accent" : "border-line text-ink hover:border-faint"}`;
-  const button = "flex h-8 items-center justify-center gap-1.5 rounded-[5px] border border-line bg-white px-3 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-accent-soft disabled:opacity-40";
+  const choice = (on: boolean) => `h-7 rounded-[8px] border px-1 text-[11px] transition-colors ${on ? "border-accent font-semibold text-accent" : "border-line text-ink hover:border-faint"}`;
+  const button = "flex h-8 items-center justify-center gap-1.5 rounded-[8px] border border-line bg-white px-3 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-accent-soft disabled:opacity-40";
 
   return (
     <div data-testid="image-studio" className="fixed inset-0 z-50 flex flex-col bg-white">
@@ -320,7 +320,7 @@ export default function ImageStudio({ editing, madeElsewhere = false, onUpdate, 
             <Section title={t("Picture")}>
               <p className="text-xs leading-snug text-muted">{t("Draw or write on the picture with the bar under it, or crop it.")}</p>
               {madeElsewhere && (
-                <p role="note" data-testid="made-elsewhere" className="rounded-[5px] bg-amber-50 px-2 py-1.5 text-xs leading-snug text-amber-800 ring-1 ring-amber-200">
+                <p role="note" data-testid="made-elsewhere" className="rounded-[8px] bg-amber-50 px-2 py-1.5 text-xs leading-snug text-amber-800 ring-1 ring-amber-200">
                   {t("This picture is made from its own settings (a library figure or another Studio). Once cropped or drawn on here, it becomes a plain picture: those settings can no longer change it.")}
                 </p>
               )}

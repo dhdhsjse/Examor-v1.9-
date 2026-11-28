@@ -69,11 +69,11 @@ export function DividerEditor({ b, onChange }: { b: DividerBlock; onChange: OnCh
                 aria-pressed={on}
                 // (another look starts at its own thickness)
                 onClick={() => onChange({ style: s.id, thickness: undefined }, "style")}
-                className={`flex min-w-0 flex-col items-stretch gap-1 truncate rounded-[5px] border px-2 pt-1.5 pb-1 text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                className={`flex min-w-0 flex-col items-stretch gap-1 truncate rounded-[8px] border px-2 pt-1.5 pb-1 text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   on ? "border-accent bg-accent-soft text-accent" : "border-line bg-white text-muted hover:border-accent/50 hover:text-ink"
                 }`}
               >
-                <DividerPreview style={s.id} color={on ? "#4f46e5" : "#374151"} label={s.id === "label" ? "Partie 2" : undefined} />
+                <DividerPreview style={s.id} color={on ? "#0071e3" : "#374151"} label={s.id === "label" ? "Partie 2" : undefined} />
                 {t(s.label)}
               </button>
             );

@@ -109,7 +109,7 @@ function DataInspector({ studio }: { studio: GraphStudioState }) {
           dir="ltr"
           placeholder={"0\t9\n1\t6,2\n2\t4.1"}
           data-testid="paste-values"
-          className="w-full rounded-lg bg-white px-2.5 py-2 font-mono text-xs text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.07)] outline-none transition-shadow focus:shadow-[0_0_0_2px_var(--color-accent,#4f46e5)]"
+          className="w-full rounded-lg bg-white px-2.5 py-2 font-mono text-xs text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.07)] outline-none transition-shadow focus:shadow-[0_0_0_2px_var(--color-accent,#0071e3)]"
         />
         <button onClick={addPasted} disabled={!pasted.trim()} data-testid="paste-add" className={button}>
           {t("Add these values")}

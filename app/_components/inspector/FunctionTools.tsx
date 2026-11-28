@@ -63,7 +63,7 @@ export default function FunctionTools({ latex, lang, onInsert }: Props) {
               <ToolButton onClick={makeTable} label={t("Variation table")} icon={<TableGlyph />} disabled={badRange} />
             </div>
             <details className="group/fn">
-              <summary className="flex h-6 cursor-pointer list-none items-center gap-1 rounded-[4px] text-xs text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+              <summary className="flex h-6 cursor-pointer list-none items-center gap-1 rounded-[6px] text-xs text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
                 {t("Options of the table")}
                 <ChevronDown size={12} strokeWidth={2} aria-hidden className="transition-transform group-open/fn:rotate-180" />
               </summary>
@@ -93,7 +93,7 @@ function ToolButton({ onClick, label, icon, disabled }: { onClick: () => void; l
       disabled={disabled}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className="flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[5px] border border-line bg-white px-1 text-xs font-medium text-ink transition-colors outline-none hover:border-accent hover:bg-accent-soft hover:text-accent focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
+      className="flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[8px] border border-line bg-white px-1 text-xs font-medium text-ink transition-colors outline-none hover:border-accent hover:bg-accent-soft hover:text-accent focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
     >
       {icon}
       <span className="max-w-full truncate">{label}</span>
