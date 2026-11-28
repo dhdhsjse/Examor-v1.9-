@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import "./home.css";
 import "./labArt.css";
 import { ChemArt, Elec2dArt, ElecArt, follow, MechArt, unfollow, VideoArt } from "./labArt";
+import { LabLoading } from "./LabLoading";
 import { Arrow, BackArrow, rise } from "./parts";
 import type { Strings } from "./strings";
 import { useHomeLang } from "./useHomeLang";
@@ -15,6 +16,19 @@ import { WindowButtons } from "./WindowButtons";
 export default function LabsHub() {
   const { ready, s, dir, lang } = useHomeLang();
   const [choosing, setChoosing] = useState(false);
+  // the 3D bench clicked: the lab's page takes a few seconds to come, a loading screen fills them
+  const [opening, setOpening] = useState(false);
+  useEffect(() => {
+    // back from the lab, the hub may come back as it was left (the browser's page cache): without the loading screen
+    const back = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        setOpening(false);
+        setChoosing(false);
+      }
+    };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
   if (!ready) return <div className="home" />;
   return (
     <div className="home hub" dir={dir} lang={lang}>
@@ -57,13 +71,14 @@ export default function LabsHub() {
           </div>
         </section>
       </main>
-      {choosing && <ElecChooser s={s} onClose={() => setChoosing(false)} />}
+      {choosing && <ElecChooser s={s} onClose={() => setChoosing(false)} onOpen={() => setOpening(true)} />}
+      {opening && <LabLoading text={s.elecOpening} />}
     </div>
   );
 }
 
 // Which electricity bench: the 3D one, or the 2D diagrams (/circuits: drawn there, then converted to the 3D bench).
-function ElecChooser({ s, onClose }: { s: Strings; onClose: () => void }) {
+function ElecChooser({ s, onClose, onOpen }: { s: Strings; onClose: () => void; onOpen: () => void }) {
   const first = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     first.current?.focus();
@@ -83,7 +98,13 @@ function ElecChooser({ s, onClose }: { s: Strings; onClose: () => void }) {
           </button>
         </div>
         <div className="hub-options">
-          <a ref={first} href="/electricity" className="hub-option">
+          <a
+            ref={first}
+            href="/electricity"
+            className="hub-option"
+            // a plain click opens the lab here (a new tab or window leaves this page as it is)
+            onClick={(e) => e.button === 0 && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && onOpen()}
+          >
             <span className="hub-option-art">
               <ElecArt />
             </span>

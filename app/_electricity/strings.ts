@@ -6,6 +6,7 @@ import { STUDY_AR, STUDY_EN, STUDY_FR } from "./study/texts";
 const EN = {
   appName: "Electricity Lab",
   allLabs: "All labs",
+  loadingBench: "Wiring up the bench…",
   study: STUDY_EN,
   untitled: "Untitled bench",
   fromDrawing: "From my 2D circuit",
@@ -177,6 +178,7 @@ type Partial2<T> = { [K in keyof T]?: T[K] extends (...a: never[]) => unknown ? 
 const FR: Partial2<Strings> = {
   appName: "Labo d'électricité",
   allLabs: "Tous les labos",
+  loadingBench: "On câble la paillasse…",
   study: STUDY_FR,
   untitled: "Paillasse sans titre",
   fromDrawing: "Depuis mon circuit 2D",
@@ -341,6 +343,7 @@ const FR: Partial2<Strings> = {
 const AR: Partial2<Strings> = {
   appName: "مخبر الكهرباء",
   allLabs: "كل المخابر",
+  loadingBench: "جارٍ توصيل الطاولة…",
   study: STUDY_AR,
   untitled: "طاولة بدون عنوان",
   fromDrawing: "من دارتي ثنائية الأبعاد",

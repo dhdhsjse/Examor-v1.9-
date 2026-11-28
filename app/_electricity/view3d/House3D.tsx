@@ -15,6 +15,11 @@ import { photoView, useBenchBackground } from "./photo";
 import { glowTexture, labelTexture } from "./textures";
 import { setCursor } from "./theme";
 
+/** Calls `f` once the canvas has drawn its first frame (two animation frames after it is made). */
+export function afterFirstFrame(f?: () => void) {
+  if (f) requestAnimationFrame(() => requestAnimationFrame(f));
+}
+
 const CAMERA: [number, number, number] = [10, 150, 430];
 const TARGET: [number, number, number] = [10, 105, 0];
 
@@ -34,12 +39,14 @@ export interface HouseProps {
   kwh: number;
   quality: "high" | "low";
   viewKey: number;
+  /** the first picture is on screen (the loading screen can go) */
+  onShown?: () => void;
 }
 
 export default function HouseCanvas(props: HouseProps) {
   const high = props.quality === "high";
   return (
-    <Canvas shadows={high} dpr={high ? [1, 2] : 1} camera={{ position: CAMERA, fov: 34, near: 5, far: 3000 }} gl={{ antialias: true, preserveDrawingBuffer: true }}>
+    <Canvas shadows={high} dpr={high ? [1, 2] : 1} camera={{ position: CAMERA, fov: 34, near: 5, far: 3000 }} gl={{ antialias: true, preserveDrawingBuffer: true }} onCreated={() => afterFirstFrame(props.onShown)}>
       <HouseScene {...props} high={high} />
     </Canvas>
   );
