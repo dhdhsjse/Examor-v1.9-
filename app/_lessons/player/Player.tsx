@@ -25,7 +25,9 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
   const [p, setP] = useState<Progress>(() => loadProgress(lesson));
   const pRef = useRef(p);
   const [playing, setPlaying] = useState(false);
-  const [started, setStarted] = useState(false);
+  // a lesson taken up again on a checkpoint opens on its question: there is nothing to start, and a Start button would sit over the
+  // options (and do nothing, since a checkpoint does not play)
+  const [started, setStarted] = useState(() => lesson.scenes[p.at].type === "checkpoint");
   const [ended, setEnded] = useState(false);
   const [nonce, setNonce] = useState(0); // a new value opens the scene on screen again
   const playingRef = useRef(playing); // for the scene that opens: start playing at once, or wait (kept by the effect on `playing`)
