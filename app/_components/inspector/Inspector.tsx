@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, ChevronDown, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { DEFAULT_SIZE } from "@/app/_lib/blockLayout";
+import { DEFAULT_SIZE, blockLang, blockMeta } from "@/app/_lib/blockLayout";
 import { BLOCK_TYPE_NAMES, type BlockPreset } from "@/app/_lib/blocks";
 import type { BlockOrder } from "@/app/_lib/blockOrder";
 import { DEFAULT_FONT } from "@/app/_lib/fonts";
@@ -20,7 +20,7 @@ import SheetSettings from "./SheetSettings";
 import { FontSelect } from "../rich/FormatBar";
 import { BlockFontControls, hasFontControls } from "./FontControls";
 import { iconBtn } from "@/app/_features/core/ui";
-import { Group, MenuSelect, Row, SmallButton, Stepper, Toggle, inputCls } from "./fields";
+import { Group, MenuSelect, Row, Segmented, SmallButton, Stepper, Toggle, inputCls } from "./fields";
 
 interface Props {
   block: Block | undefined;
@@ -117,7 +117,7 @@ export default function Inspector(props: Props) {
       <ContentEditorSwitch
         key={block.id}
         block={block}
-        lang={props.meta.lang}
+        lang={blockLang(block, props.meta)}
         totalPoints={props.stats.points}
         keyboardOpen={props.keyboardOpen}
         onToggleKeyboard={props.onToggleKeyboard}
@@ -126,12 +126,27 @@ export default function Inspector(props: Props) {
         onLatex={(latex) => props.onLatex(block, latex)}
         onReplaceImage={() => props.onReplaceImage(block.id)}
         examFont={props.meta.fontFamily}
-        meta={props.meta}
+        meta={blockMeta(block, props.meta)}
         onOpenTableStudio={props.onOpenTableStudio}
         onOpenChartStudio={props.onOpenChartStudio}
         onOpenImageStudio={props.onOpenImageStudio}
         sheet={props.sheet}
       />
+      {/* An Arabic question or title on an exam in French (or a French one on an Arabic exam). Auto = the exam's direction. */}
+      {WRITTEN.includes(block.type) && (
+        <Group title={t("Writing direction")}>
+          <Segmented
+            value={block.dir ?? "auto"}
+            onChange={(dir) => props.onChange(block.id, { dir: dir === "auto" ? undefined : dir }, "dir")}
+            options={[
+              { value: "auto", label: t("Auto") },
+              // (by the language they are written in, as in Exam language: right to left is Arabic, with its words: صحيح / خطأ, أ ب ج, ن)
+              { value: "rtl", label: "العربية" },
+              { value: "ltr", label: "Français" },
+            ]}
+          />
+        </Group>
+      )}
       {/* (the text style is changed more often than the position: it comes first) */}
       {hasFontControls(block) && <BlockFontControls b={block} meta={props.meta} onChange={(patch, field) => props.onChange(block.id, patch, field)} />}
       {/* (not for a block in a text box's text: it is drawn with its box) */}
@@ -144,6 +159,9 @@ export default function Inspector(props: Props) {
     </div>
   );
 }
+
+// The blocks that are written, so can be written right to left or left to right (a writing direction of their own).
+const WRITTEN: Block["type"][] = ["mcq", "truefalse", "blank", "open", "match", "order", "classify", "text", "textbox", "table", "image"];
 
 // An icon button of the panel header (Save to library, Duplicate, Delete).
 function HeaderButton({ label, danger, disabled, onClick, children }: { label: string; danger?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {

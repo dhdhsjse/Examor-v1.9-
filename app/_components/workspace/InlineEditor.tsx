@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { blockRtl } from "@/app/_lib/blockLayout";
+import { blockMeta, blockRtl } from "@/app/_lib/blockLayout";
 import { openHints, withHints } from "@/app/_lib/blocks";
 import { editRegions, fieldKey, fieldValue, type EditField } from "@/app/_lib/editRegions";
-import { isRtl } from "@/app/_lib/i18n";
 import { richSessions } from "@/app/_lib/richSession";
 import type { RunStyle } from "@/app/_lib/richText";
 import type { Block, ExamMeta, ViewMode } from "@/app/_lib/types";
@@ -34,8 +33,10 @@ const LIST_FIELDS = ["option", "statement", "part"];
 // A text box placed exactly over a text of the page, so the teacher types "on the paper".
 // It sits inside the zoomed layer, so its sizes are real page pixels. A format bar floats above it
 // (screen size): select words to color / resize / change their font, or style the whole text.
-export default function InlineEditor({ block, field, number, meta, mode, zoom, top, left, onChange, onDone, onNext, onEnter, selectAll }: Props) {
+export default function InlineEditor({ block, field, number, meta: examMeta, mode, zoom, top, left, onChange, onDone, onNext, onEnter, selectAll }: Props) {
   const t = useT();
+  // (a block written the other way round than the exam is typed in its own language)
+  const meta = blockMeta(block, examMeta);
   const ref = useRef<RichHandle>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<{ style: RunStyle; range: { start: number; end: number } }>({ style: {}, range: { start: 0, end: 0 } });
@@ -45,7 +46,7 @@ export default function InlineEditor({ block, field, number, meta, mode, zoom, t
   const region = editRegions(shown, number, meta, mode).find((r) => fieldKey(r.field) === fieldKey(field));
   const value = fieldValue(block, field);
   // A text block can be written the other way round than the exam (Home → Paragraph).
-  const rtl = block.type === "text" ? blockRtl(block, meta) : isRtl(meta.lang);
+  const rtl = blockRtl(block, meta);
   // The empty question or statement of an open question shows its ghost example (light grey) until the teacher types.
   const hints = block.type === "open" ? openHints(meta.lang) : null;
   const ghost = field.kind === "text" ? hints?.question : field.kind === "context" ? hints?.statement : undefined;

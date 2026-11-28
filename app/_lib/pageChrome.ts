@@ -200,6 +200,8 @@ export function headerConfigOf(b: HeaderBlock, templateId = headerTemplateForSty
   if (autoOutOf) data.autoOutOf = "1";
   if (b.accent) data.accent = b.accent;
   if (b.font?.family) data.fontFamily = b.font.family;
+  if (b.textScale && b.textScale !== 1) data.textScale = String(b.textScale);
+  for (const [k, v] of Object.entries(b.sizes ?? {})) if (v && v !== 1) data[`size.${k}`] = String(v);
   for (const [k, a] of Object.entries(b.aligns ?? {})) if (a) data[`align.${k}`] = a;
   return { enabled: true, templateId, data };
 }
@@ -265,8 +267,15 @@ function sourceOf(doc: ExamDoc, blockId: string) {
   return { b, kind, i, config, pageId: own ? b.layout.pageId : undefined };
 }
 
-const HEADER_LOOK = ["accent", "autoOutOf", "fontFamily"];
+const HEADER_LOOK = ["accent", "autoOutOf", "fontFamily", "textScale"];
 const withoutKeys = (data: Record<string, string>, drop: (k: string) => boolean) => Object.fromEntries(Object.entries(data).filter(([k]) => !drop(k)));
+// The sizes kept when the header gets another style: those of its fields ("line.<n>", the texts that show no field, are the style's own)
+const withoutLineSizes = (sizes: HeaderBlock["sizes"]) => {
+  const kept = Object.fromEntries(Object.entries(sizes ?? {}).filter(([k]) => !k.startsWith("line.")));
+  return Object.keys(kept).length ? kept : undefined;
+};
+/** The settings of a header with the sizes of the texts that show no field taken out (they belong to the style it had) */
+export const withoutLineSizeData = (data: Record<string, string>) => withoutKeys(data, (k) => k.startsWith("size.line."));
 
 // A change made on a page's header or footer (typed on the page, styled in its format bar, or in the
 // right panel: style, color, font, alignment) changes the settings it comes from: the page's own, or
@@ -279,10 +288,13 @@ export function chromeEdit(doc: ExamDoc, blockId: string, patch: Record<string, 
   const { b, config } = src;
   let templateId = config.templateId;
   let data: Record<string, string>;
-  if (b.type === "header" && ["fields", "style", "accent", "font", "aligns"].some((k) => k in patch)) {
+  if (b.type === "header" && ["fields", "style", "accent", "font", "aligns", "textScale", "sizes"].some((k) => k in patch)) {
     const changed = { ...b, ...patch, fields: { ...b.fields, ...(patch.fields as Partial<HeaderFields> | undefined) } } as HeaderBlock;
-    if (changed.style !== b.style) templateId = headerTemplateForStyle(changed.style).id;
-    const kept = withoutKeys(config.data, (k) => HEADER_LOOK.includes(k) || k.startsWith("align."));
+    if (changed.style !== b.style) {
+      templateId = headerTemplateForStyle(changed.style).id;
+      changed.sizes = withoutLineSizes(changed.sizes);
+    }
+    const kept = withoutKeys(config.data, (k) => HEADER_LOOK.includes(k) || k.startsWith("align.") || k.startsWith("size."));
     // Texts left as the template has them are not kept: another template then shows its own.
     const base = buildChrome(doc, src.i, "header", t, { enabled: true, templateId, data: {} }).find((x) => x.type === "header");
     const defaults = base?.type === "header" ? (base.fields as unknown as Record<string, unknown>) : {};

@@ -133,6 +133,9 @@ interface BlockBase {
   // Position (Properties): drawn in the bottom layer, under the text, tables, text boxes, shapes and pictures of its page instead of
   // over them. Missing = in front. (Before, only a picture had it.)
   behind?: boolean;
+  // Writing direction (Properties): a block written the other way round than the exam (an Arabic question on an exam in French) is laid
+  // out in that language: its direction, its printed words (Vrai/Faux, A B C, pts), its hints. Missing = the exam's.
+  dir?: "ltr" | "rtl";
 }
 
 // ---- Questions (they have points and a correct answer) ----
@@ -299,6 +302,7 @@ export interface ImageBlock extends BlockBase {
   srcAnswer?: string; // what the correction sheet shows instead of `src` (a chart that is blank for the students)
   probaStudio?: ProbaConfig; // probability trees and figures from the Probability Studio: `src` is their picture, redrawn on edit
   imageEdit?: ImageEdit; // a picture cropped or drawn on in the Image Studio: the picture before, the crop and the drawings (`src` is what they make)
+  flip?: boolean; // drawn mirrored, its right side on the left (a ruled strip with its margin on the right, for writing in Arabic)
   // Text printed under the picture (a description, a legend, a source…), rich text. `layout.height` stays the picture's own
   // height: the caption is added below it (blockHeight).
   caption?: string;
@@ -392,6 +396,7 @@ export interface HeaderFields {
   authority?: string; // top line of the official header, e.g. the ministry (missing in older files)
   republic?: string; // first line of the Algerian header ("République Algérienne…")
   directorate?: string; // Algerian header: "Direction de l'Éducation de la wilaya de …"
+  district?: string; // Algerian primary school header: the inspection district ("مقاطعة : …")
   school: string;
   title: string;
   subject: string;
@@ -409,8 +414,15 @@ export interface HeaderBlock extends BlockBase {
   type: "header";
   style: HeaderStyle;
   fields: HeaderFields;
+  // The language of its texts when it is not the exam's (an Arabic header typed on an exam set to French): its words, its defaults and its
+  // direction follow it. Missing = the exam's.
+  lang?: Lang;
   accent?: string; // main color of the colored styles (missing = each style's own color)
   aligns?: Partial<Record<string, TextAlign>>; // alignment chosen for a text of the header, by field key
+  textScale?: number; // the size of all its texts, words sized one by one too (1 or missing = the style's own sizes)
+  // The size of one of its texts (× textScale), by the key headerParts gives it: the field it shows ("school"), or "line.<n>" for the
+  // n-th text that shows none (the name line, the labels)
+  sizes?: Partial<Record<string, number>>;
   // A page header spans the paper: its texts and boxes stay this far from each edge (the page margins);
   // only its bands and rules run to the edges. Missing = everything inside the block's width.
   inset?: { left: number; right: number };

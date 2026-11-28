@@ -25,7 +25,7 @@ const ltr = (s: string) => `⁦${s}⁩`;
 // The exam header (23 styles). Mirrors itself for Arabic. The teacher's accent color, when set,
 // replaces each style's own color.
 export default function HeaderView({ b, meta, mode, totalPoints }: Props) {
-  const lang = meta.lang;
+  const lang = b.lang ?? meta.lang;
   const family = fontStack(b.font?.family || meta.fontFamily);
   // Drawn between the insets (headerParts moves it there); bands and rules run from x0 to x1, the
   // edges of the paper.

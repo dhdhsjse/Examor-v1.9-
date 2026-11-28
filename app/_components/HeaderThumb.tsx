@@ -80,6 +80,6 @@ export function HeaderThumb({ block, meta, className = "" }: { block: HeaderBloc
 
 // An example header of a style, for pictures outside an exam (the exam's own texts are not known there).
 export function demoHeader(style: HeaderStyle, lang: Lang, accent?: string): HeaderBlock {
-  const b = createBlock("header", lang, "demo", { style, fields: { ...defaultHeaderFields(lang), ...designDefaults(style) }, width: 794, ...(accent ? { accent } : {}) }) as HeaderBlock;
+  const b = createBlock("header", lang, "demo", { style, fields: { ...defaultHeaderFields(lang), ...designDefaults(style, lang) }, width: 794, ...(accent ? { accent } : {}) }) as HeaderBlock;
   return { ...b, inset: { left: 48, right: 48 }, layout: { ...b.layout, x: 0, y: 48 } };
 }

@@ -112,7 +112,7 @@ const LAYOUTS: Template[] = [
   },
   {
     id: "devoir-ar",
-    name: "فرض محروس",
+    name: "فرض",
     description: "Arabic test with true/false and open questions",
     lang: "ar",
     header: "minimal",

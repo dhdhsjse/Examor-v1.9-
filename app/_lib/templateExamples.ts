@@ -119,8 +119,8 @@ export const EXAMPLES: Template[] = [
     description: "Arabic reading text with questions, matching and a sentence to order",
     lang: "ar",
     header: "official",
-    title: "فرض محروس رقم 1 — اللغة العربية",
-    fields: { subject: "اللغة العربية", level: "الأولى إعدادي", duration: "ساعة واحدة" },
+    title: "الفرض الأول",
+    fields: { subject: "اللغة العربية", level: "السنة الأولى متوسط", duration: "ساعة واحدة" },
     extras: [
       heading("أولا : النص"),
       paragraph("خرج سعيد في الصباح الباكر إلى الحقل مع أبيه. كانت الشمس تشرق ببطء، والطيور تغرد فوق الأشجار. ساعد سعيد أباه في سقي الزرع، ثم جلسا تحت شجرة الزيتون يستريحان."),
@@ -150,8 +150,8 @@ export const EXAMPLES: Template[] = [
     description: "Arabic math test: multiple choice in columns, a triangle, squared answer space",
     lang: "ar",
     header: "cards",
-    title: "فرض محروس رقم 1 — الرياضيات",
-    fields: { subject: "الرياضيات", level: "الثانية إعدادي", duration: "ساعة واحدة" },
+    title: "الفرض الأول",
+    fields: { subject: "الرياضيات", level: "السنة الثانية متوسط", duration: "ساعة واحدة" },
     extras: [
       heading("التمرين الأول", "band"),
       { type: "mcq", preset: { text: "مجموع قياسات زوايا مثلث يساوي :", options: ["90°", "180°", "270°", "360°"], correct: 1, columns: 4, points: 1 } },

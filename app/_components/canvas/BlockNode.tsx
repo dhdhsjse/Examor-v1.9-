@@ -3,6 +3,7 @@
 import type Konva from "konva";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Group, Rect } from "react-konva";
+import { blockMeta } from "@/app/_lib/blockLayout";
 import { withHints } from "@/app/_lib/blocks";
 import { clickTargets, editRegions, type EditField } from "@/app/_lib/editRegions";
 import { isFixedTable } from "@/app/_lib/table";
@@ -121,6 +122,8 @@ const setCursor = (e: Konva.KonvaEventObject<MouseEvent>, cursor: string) => {
 // One block on the canvas: handles select, hover, drag and resize. Draws its content inside.
 export default function BlockNode(props: Props) {
   const { block, x, y, height, selected, interactive, textTool, drawing, onSelect, onDragMove, onDragEnd, onResize, onEdit } = props;
+  // (a block written the other way round than the exam is drawn in its own language)
+  const meta = blockMeta(block, props.meta);
   const [hoverHere, setHoverHere] = useState(false);
   const hover = props.passive ? !!props.hovered : hoverHere;
   // (Konva may tell a block the mouse is over it before React has finished putting it on the page: a block just added or selected
@@ -248,14 +251,14 @@ export default function BlockNode(props: Props) {
       {explore && block.type === "graph" ? (
         <GraphExplorer b={block} height={height} zoom={props.zoom} onPatch={props.onPatch} />
       ) : (
-        <Content block={block} number={props.number} meta={props.meta} mode={props.mode} interactive={interactive} selected={selected} totalPoints={props.totalPoints} typing={props.typing} typingCell={props.typingCell} sheet={props.sheet} />
+        <Content block={block} number={props.number} meta={meta} mode={props.mode} interactive={interactive} selected={selected} totalPoints={props.totalPoints} typing={props.typing} typingCell={props.typingCell} sheet={props.sheet} />
       )}
 
       {/* Invisible areas on top of the texts: double-click, click a selected block (or click with
           the T tool) to type there. A text box: a first click selects it, the next one types anywhere inside it. */}
       {interactive &&
         !props.erasable &&
-        editRegions(withHints(block, props.meta.lang, { statement: selected }), props.number, props.meta, props.mode).map((r, k) => (
+        editRegions(withHints(block, meta.lang, { statement: selected }), props.number, meta, props.mode).map((r, k) => (
           <Rect
             key={`e${k}`}
             {...(r.hit ?? { x: r.x - 2, y: r.y - 1, width: r.width + 4, height: Math.max(r.height, 16) + 2 })}
@@ -294,7 +297,7 @@ export default function BlockNode(props: Props) {
       {/* Click a circle / box to set the correct answer */}
       {interactive &&
         !props.erasable &&
-        clickTargets(block, props.number, props.meta).map((t, k) => (
+        clickTargets(block, props.number, meta).map((t, k) => (
           <Rect
             key={`c${k}`}
             x={t.x}
@@ -312,7 +315,7 @@ export default function BlockNode(props: Props) {
 
       {/* Drag the lines of the selected table to resize its columns and rows (not a fixed one: it is scaled as a whole, like a picture) */}
       {interactive && selected && !textTool && block.type === "table" && !isFixedTable(block) && (
-        <TableHandles b={block} meta={props.meta} zoom={props.zoom} onPatch={props.onPatch} />
+        <TableHandles b={block} meta={meta} zoom={props.zoom} onPatch={props.onPatch} />
       )}
     </Group>
   );

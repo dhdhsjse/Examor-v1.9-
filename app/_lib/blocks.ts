@@ -293,12 +293,15 @@ export function createBlock(type: BlockType, lang: Lang, pageId: string, preset:
 export function defaultHeaderFields(lang: Lang) {
   return lang === "ar"
     ? {
-        authority: "المملكة المغربية — وزارة التربية الوطنية والتعليم الأولي والرياضة",
-        school: "الثانوية الإعدادية",
-        title: "فرض محروس رقم 1",
+        // as on Algerian exams
+        republic: "الجمهورية الجزائرية الديمقراطية الشعبية",
+        authority: "وزارة التربية الوطنية",
+        directorate: "مديرية التربية لولاية ...",
+        school: "ثانوية ...",
+        title: "اختبار الفصل الأول",
         subject: "الرياضيات",
-        level: "الثالثة إعدادي",
-        duration: "ساعة واحدة",
+        level: "السنة الثالثة ثانوي",
+        duration: "ساعتان",
         year: "2025/2026",
         date: "",
         instructions: "أجب عن جميع الأسئلة بخط واضح. لا يسمح باستعمال الآلة الحاسبة.",

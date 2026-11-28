@@ -15,7 +15,8 @@ import { pageMargins } from "@/app/_lib/onboarding/applyOnboarding";
 import { footerTemplates, headerTemplates } from "@/app/_lib/onboarding/headerFooterLibrary";
 import type { HeaderFooterTemplate } from "@/app/_lib/onboardingTypes";
 import { isRich, parseRich, plainText, serializeRich } from "@/app/_lib/richText";
-import { buildChrome, chromeConfig, chromeTemplate, globalChrome, type ChromeKind } from "@/app/_lib/pageChrome";
+import { buildChrome, chromeConfig, chromeTemplate, globalChrome, withoutLineSizeData, type ChromeKind } from "@/app/_lib/pageChrome";
+import { headerTexts } from "@/app/_components/canvas/blocks/headerParts";
 import { pageSize } from "@/app/_lib/pageFormats";
 import type { ExamDoc, HeaderBlock, HeaderFooterConfig } from "@/app/_lib/types";
 
@@ -25,6 +26,8 @@ const NONE = "__none__";
 const OFF: HeaderFooterConfig = { enabled: false, templateId: "", data: {} };
 const segment = (on: boolean) =>
   `flex-1 rounded-[6px] px-2 py-1 text-xs transition-colors ${on ? "bg-white font-semibold text-ink ring-1 ring-line" : "text-muted hover:text-ink"}`;
+// The sizes the texts of an exam header can have (1: its style's own)
+const TEXT_SCALES = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5];
 const inputCls = "rounded-[8px] border border-transparent bg-subtle px-2 py-1 text-xs text-ink outline-none hover:border-line focus:border-accent focus:bg-white";
 
 // Page layout → Header and footer, in the right panel: the one place for the exam header and the
@@ -137,7 +140,8 @@ function ChromeSection({ ctx, kind, scope, index }: { ctx: Ctx; kind: ChromeKind
     // (what the whole exam is graded out of follows the header of the exam)
     if (kind === "header" && global && key === "outOf" && value !== undefined && Number(value) >= 1) shell.setMeta({ fullMark: Math.round(Number(value)) }, "fullMark");
   };
-  const defaults = defaultTexts(doc, index, kind, template.id, ctx.t);
+  // (in the language of the typed texts, as the page: an Arabic header typed on an exam set to French shows the Arabic ones)
+  const defaults = defaultTexts(doc, index, kind, template.id, ctx.t, current.data);
   const texts = template.fields?.filter((f) => f.key !== "outOf") ?? [];
   const graded = template.fields?.some((f) => f.key === "outOf");
   const colored = !!template.sketch && isColoredHeader(template.sketch);
@@ -148,7 +152,8 @@ function ChromeSection({ ctx, kind, scope, index }: { ctx: Ctx; kind: ChromeKind
     shell.setMeta({ accent }, "accent");
     if (current.data.accent) setData("accent", undefined);
   };
-  const pick = (templateId: string) => (templateId === NONE ? change({ enabled: false }) : change({ templateId, enabled: true }));
+  // (another style: the sizes given to its texts that show no field go, they were the old style's)
+  const pick = (templateId: string) => (templateId === NONE ? change({ enabled: false }) : change({ templateId, enabled: true, data: templateId === current.templateId ? current.data : withoutLineSizeData(current.data) }));
 
   return (
     <section className="flex flex-col gap-2.5">
@@ -192,6 +197,25 @@ function ChromeSection({ ctx, kind, scope, index }: { ctx: Ctx; kind: ChromeKind
             />
           </div>
         )}
+
+        {template.sketch && (
+          <label className="flex flex-col gap-1">
+            <span className="text-xs font-semibold text-muted">{t("Text size")}</span>
+            <select
+              value={String(Number(current.data.textScale) || 1)}
+              onChange={(e) => setData("textScale", e.target.value === "1" ? undefined : e.target.value)}
+              className={inputCls}
+            >
+              {TEXT_SCALES.map((k) => (
+                <option key={k} value={String(k)}>
+                  {`${Math.round(k * 100)} %`}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {kind === "header" && template.sketch && <TextSizes ctx={ctx} index={index} config={{ ...current, enabled: true, templateId: template.id }} onSize={(key, v) => setData(`size.${key}`, v)} />}
 
         {kind === "footer" && <Preview ctx={ctx} kind={kind} index={index} config={{ ...current, enabled: true, templateId: template.id }} />}
 
@@ -299,13 +323,51 @@ function restyled(old: string | undefined, typed: string): string {
 }
 
 // The texts a template shows when nothing is typed: its exam header's texts, and its text lines.
-function defaultTexts(doc: ExamDoc, index: number, kind: ChromeKind, templateId: string, t: Ctx["t"]): Record<string, string> {
-  const built = buildChrome(doc, index, kind, t, { enabled: true, templateId, data: {} });
+function defaultTexts(doc: ExamDoc, index: number, kind: ChromeKind, templateId: string, t: Ctx["t"], data: Record<string, string> = {}): Record<string, string> {
+  const built = buildChrome(doc, index, kind, t, { enabled: true, templateId, data });
   const header = built.find((b) => b.type === "header");
   const fields = header?.type === "header" ? header.fields : defaultHeaderFields(doc.meta.lang);
   const out: Record<string, string> = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, String(v)]));
   for (const b of built) if (b.type === "text") out[b.meta?.field ?? "text"] = plainText(b.text);
   return out;
+}
+
+// The size of each text of the exam header, one by one (× the size of all of them): its fields, the name line, the labels.
+function TextSizes({ ctx, index, config, onSize }: { ctx: Ctx; index: number; config: HeaderFooterConfig; onSize: (key: string, value: string | undefined) => void }) {
+  const { t } = ctx;
+  const header = buildChrome(ctx.doc, index, "header", t, config).find((b): b is HeaderBlock => b.type === "header");
+  const texts = header ? headerTexts(header, ctx.doc.meta) : [];
+  if (!texts.length) return null;
+  const changed = texts.filter((x) => Number(config.data[`size.${x.key}`]) > 0).length;
+  return (
+    <details className="group rounded-[8px] bg-subtle/60 px-2 py-1.5">
+      <summary className="cursor-pointer select-none text-xs font-semibold text-muted">
+        {t("Size of each text")}
+        {changed > 0 && <span className="ms-1 font-normal text-faint">({changed})</span>}
+      </summary>
+      <div className="mt-1.5 flex flex-col gap-1">
+        {texts.map((x) => (
+          <div key={x.key} className="flex items-center gap-2">
+            <span dir="auto" title={x.text} className="min-w-0 flex-1 truncate text-xs text-ink">
+              {x.text}
+            </span>
+            <select
+              aria-label={`${t("Text size")}: ${x.text}`}
+              value={String(Number(config.data[`size.${x.key}`]) || 1)}
+              onChange={(e) => onSize(x.key, e.target.value === "1" ? undefined : e.target.value)}
+              className={`${inputCls} w-[76px] shrink-0`}
+            >
+              {TEXT_SCALES.map((k) => (
+                <option key={k} value={String(k)}>
+                  {`${Math.round(k * 100)} %`}
+                </option>
+              ))}
+            </select>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
 }
 
 // What the page will show: the exam header's look, and the text lines as they read.

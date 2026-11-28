@@ -111,6 +111,42 @@ describe("header designs", () => {
     expect(JSON.stringify(red)).toContain("#dc2626");
   });
 
+  it("prints Algerian exam headers in Arabic", () => {
+    for (const design of HEADER_DESIGNS) {
+      const texts = JSON.stringify(opsOf(headerOf(doc("ar"), design.id), "ar").ops.filter((o) => o.k === "text").map((o) => o.text));
+      expect(texts, design.id).not.toMatch(/المغربية|محروس|إعدادي|النسب|النقطة/);
+    }
+    const school = opsOf(headerOf(doc("ar"), "exam-arabic-official"), "ar").ops.flatMap((o) => (o.k === "text" ? [o.text] : []));
+    expect(school).toEqual(expect.arrayContaining(["الجمهورية الجزائرية الديمقراطية الشعبية", "وزارة التربية الوطنية", "مديرية التربية لولاية ...", "ثانوية ...", "اختبار الفصل الأول في مادة : الرياضيات"]));
+    // the primary school one, as on the paper: school, district, level, "الموسم الدراسي", the framed "<exam> في مادة <subject>"
+    const primary = opsOf(headerOf(doc("ar"), "exam-primary-dz"), "ar").ops.flatMap((o) => (o.k === "text" ? [o.text] : []));
+    expect(primary).toEqual(expect.arrayContaining(["الجمهورية الجزائرية الديمقراطية الشعبية", "وزارة التربية الوطنية", "ابتدائية ...", "مقاطعة : ...", "المستوى : السنة الثانية ابتدائي", "الموسم الدراسي : 2025/2026", "اختبار الفصل الأول في مادة اللغة العربية"]));
+    const typedDistrict = buildChrome(doc("ar"), 0, "header", t, { enabled: true, templateId: "header.exam-primary-dz", data: { district: "البرج 07" } }).find((b): b is HeaderBlock => b.type === "header")!;
+    expect(typedDistrict.fields.district).toBe("البرج 07");
+    // a title that already says "في مادة …" is not given its subject a second time
+    const named = buildChrome(doc("ar"), 0, "header", t, { enabled: true, templateId: "header.exam-primary-dz", data: { title: "اختبار الفصل الأول في مادة الرياضيات" } }).find((b): b is HeaderBlock => b.type === "header")!;
+    const framed = opsOf(named, "ar").ops.flatMap((o) => (o.k === "text" && o.text.startsWith("اختبار") ? [o.text] : []));
+    expect(framed).toEqual(["اختبار الفصل الأول في مادة الرياضيات"]);
+    // the Algerian designs bring their top lines in French too
+    const fr = opsOf(headerOf(doc("fr"), "exam-bac"), "fr").ops.flatMap((o) => (o.k === "text" ? [o.text] : []));
+    expect(fr).toEqual(expect.arrayContaining(["République Algérienne Démocratique et Populaire", "Ministère de l'Éducation Nationale"]));
+  });
+
+  it("draws an Arabic header typed on an exam set to French in Arabic (and the other way round)", () => {
+    const data = { republic: "الجمهورية الجزائرية الديمقراطية الشعبية", school: "ابتدائية المجاهد", title: "اختبار الفصل الأول في مادة اللغة العربية" };
+    for (const id of ["header.algerian", "header.exam-arabic-official"]) {
+      const h = buildChrome(doc("fr"), 0, "header", t, { enabled: true, templateId: id, data }).find((b): b is HeaderBlock => b.type === "header")!;
+      expect(h.lang, id).toBe("ar");
+      // the texts not typed are the Arabic ones
+      expect(h.fields.level, id).toBe("السنة الثالثة ثانوي");
+      expect(h.fields.subject, id).toBe("الرياضيات");
+    }
+    const fr = buildChrome(doc("ar"), 0, "header", t, { enabled: true, templateId: "header.algerian", data: { school: "Lycée Ibn Khaldoun", title: "Composition du premier trimestre" } }).find((b): b is HeaderBlock => b.type === "header")!;
+    expect(fr.lang).toBe("fr");
+    // nothing typed: the exam's language
+    expect(headerOf(doc("fr"), "exam-bac").lang).toBeUndefined();
+  });
+
   it("has a French and an Arabic name for every design and family", () => {
     const names = [...HEADER_DESIGNS.map((d) => d.name), ...DESIGN_CATEGORIES.map((c) => c.name), "Earlier styles", "Theme color", "Design's own"];
     expect(names.filter((n) => !FR[n])).toEqual([]);

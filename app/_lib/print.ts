@@ -29,6 +29,9 @@ async function mount(svgs: string[], sheets: Sheet[]): Promise<() => void> {
   const root = document.createElement("div");
   root.id = ROOT_ID;
   root.setAttribute("aria-hidden", "true");
+  // Paper: the dark theme's rules that lighten the black ink of the interface's pictures (globals.css) must not reach the sheets, else
+  // in dark mode every black text and line of the PDF comes out light.
+  root.setAttribute("data-paper", "");
   root.innerHTML =
     `<style>${css}</style>` +
     sheets
