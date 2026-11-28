@@ -1,0 +1,256 @@
+/* The lessons page (LessonsApp.tsx): the Labs hub's look (app/_home/home.css, the same paper, cards and shadows, kept as a copy here
+   because the lessons import nothing of the hub), one wide card per course with its picture and its sessions. */
+
+.cr {
+  --cr-bg: #e7e3db;
+  --cr-card: #f4f1ea;
+  --cr-line: #d6d0c4;
+  --cr-subtle: #ece8e0;
+  --cr-ink: var(--color-ink);
+  --cr-muted: var(--color-muted);
+  --cr-shadow: 0 1px 2px rgb(20 20 30 / 0.05), 0 8px 24px -12px rgb(20 20 30 / 0.12);
+  --cr-shadow-up: 0 2px 4px rgb(20 20 30 / 0.05), 0 24px 48px -20px rgb(20 20 30 / 0.28);
+  --cr-wash: 9%;
+  --cr-grid: rgb(30 45 60 / 0.045);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  overflow: auto;
+  color: var(--cr-ink);
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(60% 55% at 0% 0%, color-mix(in srgb, #5b4ff0 var(--cr-wash), transparent), transparent 70%),
+    radial-gradient(50% 50% at 100% 8%, color-mix(in srgb, #b7791f var(--cr-wash), transparent), transparent 70%),
+    radial-gradient(55% 55% at 100% 100%, color-mix(in srgb, #1d8fb5 var(--cr-wash), transparent), transparent 70%),
+    var(--cr-bg);
+  background-attachment: fixed;
+}
+.cr::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(var(--cr-grid) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--cr-grid) 1px, transparent 1px) 0 0 / 32px 32px;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 35%, #000 100%);
+}
+[data-theme="dark"] .cr {
+  --cr-bg: #0d1220;
+  --cr-card: var(--color-surface);
+  --cr-line: var(--color-line);
+  --cr-subtle: color-mix(in srgb, var(--color-surface), #fff 4%);
+  --cr-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --cr-shadow-up: 0 2px 4px rgb(0 0 0 / 0.3), 0 24px 48px -20px rgb(0 0 0 / 0.7);
+  --cr-wash: 13%;
+  --cr-grid: rgb(200 215 240 / 0.04);
+}
+:root[data-theme="dark"] .cr a.cr-back { color: var(--cr-ink); }
+.cr :is(a, button):focus-visible { outline: 2px solid var(--c, var(--color-accent)); outline-offset: 2px; }
+
+.cr-rise { opacity: 0; animation: cr-rise 0.7s var(--ease-out) forwards; animation-delay: var(--d, 0ms); }
+@keyframes cr-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ---------- top bar ---------- */
+.cr-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1160px; margin: 0 auto; padding: 22px 32px 0; }
+.cr-back, .cr-add {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px;
+  border-radius: 999px; border: 1px solid var(--cr-line); background: var(--cr-card); color: var(--cr-ink);
+  font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer;
+  transition: box-shadow 0.2s var(--ease-out);
+}
+.cr-back:hover, .cr-add:hover { box-shadow: var(--cr-shadow); }
+.cr-back svg { transition: transform 0.2s var(--ease-out); }
+.cr-back:hover svg { transform: translateX(-2px); }
+[dir="rtl"] .cr-back svg { transform: scaleX(-1); }
+[dir="rtl"] .cr-back:hover svg { transform: scaleX(-1) translateX(-2px); }
+.cr-add { color: var(--cr-muted); }
+.cr-add:hover { color: var(--cr-ink); }
+
+/* ---------- the courses ---------- */
+.cr-main { max-width: 1160px; margin: 0 auto; padding: 28px 32px 56px; }
+.cr-title { margin: 0; font-size: clamp(28px, 3.4vw, 40px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; }
+.cr-muted { color: var(--cr-muted); margin-top: 28px; }
+.cr-courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin-top: 28px; align-items: start; }
+
+/* a course card is a stack: two sheets peek out above it, as a playlist does, so it reads as "more inside", not as one lab */
+.cr-course {
+  position: relative; width: 100%; display: flex; flex-direction: column; margin-top: 12px; padding: 0;
+  border-radius: 16px; background: var(--cr-card); border: 1px solid var(--cr-line); box-shadow: var(--cr-shadow);
+  color: inherit; font: inherit; text-align: start; cursor: pointer;
+  transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+}
+.cr-course::before, .cr-course::after {
+  content: ""; position: absolute; left: 50%; translate: -50% 0; height: 6px;
+  border: 1px solid var(--cr-line); border-bottom: 0; border-radius: 10px 10px 0 0;
+  transition: transform 0.3s var(--ease-out);
+}
+.cr-course::before { top: -7px; height: 7px; width: 92%; background: color-mix(in srgb, var(--c) 22%, var(--cr-card)); }
+.cr-course::after { top: -13px; width: 82%; background: color-mix(in srgb, var(--c) 10%, var(--cr-card)); }
+.cr-course:hover, .cr-course:focus-visible { transform: translateY(-3px); box-shadow: var(--cr-shadow-up); }
+.cr-course:hover::before { transform: translateY(-2px); }
+.cr-course:hover::after { transform: translateY(-4px); }
+
+.cr-thumb {
+  position: relative; isolation: isolate; height: 150px; border-radius: 15px 15px 0 0;
+  display: grid; place-items: center; overflow: hidden;
+  color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--cr-card));
+}
+[data-theme="dark"] :is(.cr-thumb, .cr-hero-art) { background: color-mix(in srgb, var(--c) 16%, var(--cr-card)); color: color-mix(in srgb, var(--c) 72%, #fff); }
+:is(.cr-thumb, .cr-hero-art)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--c) 22%, transparent) 1px, transparent 0) 0 0 / 16px 16px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 80%);
+}
+.cr-thumb > svg { width: 100%; height: 100%; padding: 12px 16px; box-sizing: border-box; }
+/* the playlist mark: how many sessions, on the picture's corner */
+.cr-pl {
+  position: absolute; bottom: 10px; inset-inline-end: 10px; display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
+  color: #fff; background: color-mix(in srgb, var(--c) 82%, #000);
+}
+.cr-foot { display: flex; align-items: center; gap: 12px; padding: 14px 16px 16px 18px; padding-inline: 18px 16px; }
+.cr-foot-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cr-foot-text strong { font-size: 17px; font-weight: 700; }
+.cr-count { font-size: 13px; font-weight: 600; color: var(--cr-muted); }
+.cr-chev {
+  flex: none; width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center;
+  color: color-mix(in srgb, var(--c) 80%, var(--cr-ink)); background: color-mix(in srgb, var(--c) 12%, transparent);
+  transition: transform 0.25s var(--ease-out), background-color 0.25s;
+}
+.cr-course:hover .cr-chev { transform: translateX(3px); background: color-mix(in srgb, var(--c) 20%, transparent); }
+[dir="rtl"] .cr-chev svg { transform: scaleX(-1); }
+[dir="rtl"] .cr-course:hover .cr-chev { transform: translateX(-3px); }
+
+/* ---------- a course's own page: the whole page takes the course's colour ---------- */
+.cr--course {
+  background:
+    radial-gradient(90% 70% at 50% -15%, color-mix(in srgb, var(--c) calc(var(--cr-wash) * 3.5), transparent), transparent 75%),
+    radial-gradient(40% 50% at 100% 100%, color-mix(in srgb, var(--c) var(--cr-wash), transparent), transparent 70%),
+    var(--cr-bg);
+  background-attachment: fixed;
+}
+.cr--course .cr-main { max-width: 900px; }
+.cr--course .cr-bar { max-width: 900px; }
+.cr-hero {
+  display: grid; grid-template-columns: 300px 1fr; align-items: center; overflow: hidden;
+  border-radius: 20px; border: 1px solid color-mix(in srgb, var(--c) 30%, var(--cr-line));
+  background: color-mix(in srgb, var(--c) 10%, var(--cr-card)); box-shadow: var(--cr-shadow);
+}
+.cr-hero-art { position: relative; isolation: isolate; height: 170px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--cr-card)); }
+.cr-hero-art svg { width: 100%; height: 100%; padding: 14px 18px; box-sizing: border-box; }
+.cr-hero-text { padding: 20px 28px; display: flex; flex-direction: column; gap: 6px; }
+.cr--course .cr-sessions { margin-top: 22px; gap: 8px; }
+.cr--course .cr-session { min-height: 64px; background: var(--cr-card); border-color: var(--cr-line); box-shadow: var(--cr-shadow); }
+.cr--course .cr-session:hover { border-color: color-mix(in srgb, var(--c) 45%, var(--cr-line)); }
+.cr--course .cr-session-text strong { font-size: 16px; }
+
+/* ---------- the sessions ---------- */
+.cr-empty { margin-top: 22px; padding: 28px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--c) 35%, var(--cr-line)); text-align: center; color: var(--cr-muted); font-weight: 600; }
+.cr-sessions { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cr-session-wrap { position: relative; }
+.cr-session {
+  width: 100%; display: flex; align-items: center; gap: 14px;
+  min-height: 56px; padding: 8px 14px 8px 8px; padding-inline: 8px 14px;
+  border-radius: 12px; border: 1px solid transparent; background: var(--cr-subtle);
+  color: inherit; font: inherit; text-align: start; cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.cr-session:hover { background: color-mix(in srgb, var(--c) 8%, var(--cr-card)); border-color: color-mix(in srgb, var(--c) 35%, var(--cr-line)); }
+.cr-num {
+  flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+  font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--c) 80%, var(--cr-ink)); background: color-mix(in srgb, var(--c) 12%, var(--cr-card));
+}
+.cr-session--done .cr-num { color: #fff; background: var(--c); }
+.cr-session-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cr-session-text strong { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr[dir="ltr"] .cr-session-text > * { text-align: left; }
+.cr[dir="rtl"] .cr-session-text > * { text-align: right; }
+.cr-sub { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--cr-muted); }
+.cr-tag { flex: none; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: color-mix(in srgb, var(--c) 80%, var(--cr-ink)); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.cr-bar-mini { display: block; width: 100%; max-width: 160px; height: 4px; margin-top: 3px; border-radius: 2px; background: color-mix(in srgb, var(--c) 18%, transparent); overflow: hidden; }
+.cr-bar-mini span { display: block; height: 100%; border-radius: inherit; background: var(--c); }
+.cr-go {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13.5px; font-weight: 600; color: color-mix(in srgb, var(--c) 80%, var(--cr-ink));
+  transition: gap 0.25s var(--ease-out);
+}
+.cr-session:hover .cr-go { gap: 9px; }
+[dir="rtl"] .cr-go svg { transform: scaleX(-1); }
+.cr-session-wrap:has(.cr-remove) .cr-session { padding-inline-end: 48px; }
+.cr-remove {
+  position: absolute; top: 50%; inset-inline-end: 10px; translate: 0 -50%;
+  width: 28px; height: 28px; display: grid; place-items: center; border-radius: 999px; border: 0;
+  background: transparent; color: var(--cr-muted); cursor: pointer; opacity: 0;
+  transition: opacity 0.2s, background-color 0.2s, color 0.2s;
+}
+.cr-session-wrap:hover .cr-remove, .cr-remove:focus-visible { opacity: 1; }
+.cr-remove:hover { background: color-mix(in srgb, #d14343 12%, transparent); color: #c03636; }
+
+/* ---------- messages (an import, a file that could not be read) ---------- */
+.cr-note { margin-top: 18px; padding: 12px 16px; border-radius: 12px; font-size: 14px; background: color-mix(in srgb, #2f9e6a 10%, var(--cr-card)); border: 1px solid color-mix(in srgb, #2f9e6a 35%, var(--cr-line)); }
+.cr-note--bad { background: color-mix(in srgb, #d14343 8%, var(--cr-card)); border-color: color-mix(in srgb, #d14343 35%, var(--cr-line)); }
+.cr-note-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
+.cr-note-x { border: 0; background: none; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.cr-note ul { margin: 8px 0 0; padding-inline-start: 18px; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: var(--cr-muted); }
+
+@media (max-width: 760px) {
+  .cr-bar, .cr-main { padding-inline: 18px; }
+  .cr-courses { grid-template-columns: 1fr; }
+  .cr-hero { grid-template-columns: 1fr; }
+  .cr-hero-text { padding: 16px 20px 20px; }
+}
+
+/* ---------- the pictures (CourseArt.tsx): first frame at rest, playing while the course is hovered or focused ---------- */
+.ca-draw { stroke-dasharray: 1; stroke-dashoffset: 0.62; transition: stroke-dashoffset 0.6s var(--ease-out); }
+:is(.cr-course:is(:hover, :focus-visible), .cr-hero) .ca-draw { stroke-dashoffset: 0; transition-duration: 1.4s; }
+.ca-ride { offset-rotate: auto; offset-distance: 38%; }
+.ca-sweep { stroke-dasharray: 1; stroke-dashoffset: 0.75; transform-box: view-box; transform-origin: 194px 74px; }
+.ca-radius { transform-box: view-box; transform-origin: 194px 74px; transform: rotate(90deg); }
+
+.ca-write { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.ca-marker { transform: translateX(90px); }
+.ca-tick--now { fill: currentColor; }
+
+.ca-spin { transform: translateX(-40px); }
+.ca-route { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.ca-pin { transform-box: fill-box; transform-origin: center bottom; }
+
+:is(.cr-course:is(:hover, :focus-visible), .cr-hero) .ca-ride { animation: ca-ride 3.2s ease-in-out -1.25s infinite alternate; }
+@keyframes ca-ride { from { offset-distance: 4%; } to { offset-distance: 96%; } }
+:is(.cr-course:is(:hover, :focus-visible), .cr-hero) .ca-sweep { animation: ca-sweep 3.6s linear -0.9s infinite; }
+@keyframes ca-sweep { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+:is(.cr-course:is(:hover, :focus-visible), .cr-hero) .ca-radius { animation: ca-turn 3.6s linear -0.9s infinite; }
+@keyframes ca-turn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+:is(.cr-course:is(:hover, :focus-visible), .cr-hero) .ca-write { animation: ca-write 3.6s ease-out infinite; animation-delay: calc(var(--i) * 0.35s); }
+@keyframes ca-write { 0% { stroke-dashoffset: 1; } 30%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+:is(.cr-course:is(:hover, :focus-visible), .cr-hero) .ca-marker { animation: ca-march 4.5s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+@keyframes ca-march {
+  0%, 12% { transform: translateX(0); }
+  22%, 34% { transform: translateX(45px); }
+  44%, 56% { transform: translateX(90px); }
+  66%, 78% { transform: translateX(135px); }
+  88%, 100% { transform: translateX(180px); }
+}
+:is(.cr-course:is(:hover, :focus-visible), .cr-hero) .ca-tick { animation: ca-tick 4.5s infinite; animation-delay: calc(var(--i) * 0.99s); }
+@keyframes ca-tick { 0%, 20% { fill: currentColor; } 24%, 100% { fill: var(--cr-card); } }
+:is(.cr-course:is(:hover, :focus-visible), .cr-hero) .ca-col { animation: ca-col 0.6s var(--ease-out) both; animation-delay: calc(var(--i) * 0.08s); }
+@keyframes ca-col { from { stroke-opacity: 0.2; } to { stroke-opacity: 0.85; } }
+
+:is(.cr-course:is(:hover, :focus-visible), .cr-hero) .ca-spin { animation: ca-spin 9s linear infinite; }
+@keyframes ca-spin { from { transform: translateX(-40px); } to { transform: translateX(-160px); } }
+:is(.cr-course:is(:hover, :focus-visible), .cr-hero) .ca-route { animation: ca-route 3.4s ease-in-out infinite; }
+@keyframes ca-route { 0% { stroke-dashoffset: 1; } 55%, 100% { stroke-dashoffset: 0; } }
+:is(.cr-course:is(:hover, :focus-visible), .cr-hero) .ca-pin { animation: ca-pin 3.4s infinite; }
+@keyframes ca-pin {
+  0%, 50% { transform: translateY(-14px); opacity: 0; }
+  58% { transform: translateY(0); opacity: 1; animation-timing-function: ease-out; }
+  64% { transform: translateY(-4px); }
+  70%, 100% { transform: translateY(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr *, .cr *::before, .cr *::after { animation: none !important; transition: none !important; }
+  .cr-rise { opacity: 1; }
+}

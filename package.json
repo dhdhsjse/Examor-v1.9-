@@ -15,6 +15,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "@rdkit/rdkit": "^2026.9.1",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
@@ -29,6 +30,7 @@
     "@tiptap/react": "^3.32.0",
     "@tiptap/starter-kit": "^3.32.0",
     "docx": "9.14.0",
+    "gsap": "^3.15.1",
     "jspdf": "^4.2.1",
     "konva": "^10.8.0",
     "lucide-react": "^1.58.0",

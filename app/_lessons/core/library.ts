@@ -1,0 +1,102 @@
+import { labFiles } from "@/app/_labkit/labFiles";
+import { labStore } from "@/app/_labkit/files";
+import { parseLesson, parseLessonText } from "./parse";
+import type { Lesson } from "./types";
+
+// Where the lessons come from, read when the section opens (no lesson is part of the code):
+// - the app's own: public/lesson-files/, listed in its index.json (new ones there ship with the next build);
+// - imported: any lesson file the user picks, kept in the section's own storage (desktop: %APPDATA%\com.examor.app\lessons\; browser:
+//   the "examorLessons" database), so lessons can be added with no new version of the app. Importing a file with the id of one
+//   imported before replaces it (how a lesson being written is tried again).
+
+export const BUILT_IN = "/lesson-files/";
+
+export interface Entry {
+  lesson: Lesson;
+  source: "app" | "imported";
+}
+
+const store = labStore("lessons", "examorLessons");
+const files = labFiles<never>("Examor lesson");
+const INDEX = "imported/index.json";
+const fileOf = (id: string) => `imported/${id}.json`;
+
+/** a narration path written relative to the lesson's folder made absolute (the app's lessons only; imported ones need full links) */
+function withBase(lesson: Lesson, base: string): Lesson {
+  const abs = (u: string) => (/^([a-z][a-z0-9+.-]*:|\/)/i.test(u) ? u : base + u);
+  return { ...lesson, scenes: lesson.scenes.map((s) => (s.type !== "checkpoint" && s.audio ? { ...s, audio: abs(s.audio) } : s)) };
+}
+
+/** the app's own lessons, and what is wrong with any that could not be read */
+async function loadBuiltIn(): Promise<{ entries: Entry[]; errors: string[] }> {
+  const errors: string[] = [];
+  let names: string[] = [];
+  try {
+    const index = await (await fetch(BUILT_IN + "index.json")).json();
+    names = Array.isArray(index?.lessons) ? index.lessons.filter((n: unknown): n is string => typeof n === "string") : [];
+  } catch {
+    return { entries: [], errors: ["lesson-files/index.json could not be read"] };
+  }
+  const read = await Promise.all(
+    names.map(async (name) => {
+      try {
+        const r = await fetch(BUILT_IN + encodeURIComponent(name));
+        if (!r.ok) throw new Error(String(r.status));
+        return { name, parsed: parseLesson(await r.json()) };
+      } catch (e) {
+        return { name, parsed: { ok: false as const, errors: [`could not be read (${e instanceof Error ? e.message : "?"})`] } };
+      }
+    }),
+  );
+  const entries: Entry[] = [];
+  for (const { name, parsed } of read) {
+    if (parsed.ok) entries.push({ lesson: withBase(parsed.lesson, BUILT_IN), source: "app" });
+    else errors.push(`${name}: ${parsed.errors[0]}`);
+  }
+  return { entries, errors };
+}
+
+async function importedIds(): Promise<string[]> {
+  const ids = await store.readJson<unknown>(INDEX);
+  return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === "string") : [];
+}
+
+async function loadImported(): Promise<Entry[]> {
+  const out: Entry[] = [];
+  for (const id of await importedIds()) {
+    const parsed = parseLesson(await store.readJson<unknown>(fileOf(id)));
+    if (parsed.ok) out.push({ lesson: parsed.lesson, source: "imported" });
+  }
+  return out;
+}
+
+/** every lesson: the app's first, then the imported ones (one with the id of an app lesson is left out) */
+export async function loadLibrary(): Promise<{ entries: Entry[]; errors: string[] }> {
+  const [own, imported] = await Promise.all([loadBuiltIn(), loadImported().catch(() => [] as Entry[])]);
+  const taken = new Set(own.entries.map((e) => e.lesson.id));
+  return { entries: [...own.entries, ...imported.filter((e) => !taken.has(e.lesson.id))], errors: own.errors };
+}
+
+export type ImportResult = { ok: true; lesson: Lesson; replaced: boolean } | { ok: false; errors: string[] } | null;
+
+/** asks for a lesson file and keeps it; null when the user cancelled */
+export async function importLesson(appIds: ReadonlySet<string>): Promise<ImportResult> {
+  const picked = await files.openLabFile();
+  if (!picked) return null;
+  const parsed = parseLessonText(picked.text);
+  if (!parsed.ok) return parsed;
+  const { lesson } = parsed;
+  if (appIds.has(lesson.id)) return { ok: false, errors: [`"${lesson.id}" is the id of a lesson of the app: give this one another id`] };
+  const ids = await importedIds();
+  await store.writeJson(fileOf(lesson.id), lesson, { backup: false });
+  if (!ids.includes(lesson.id)) await store.writeJson(INDEX, [...ids, lesson.id]);
+  return { ok: true, lesson, replaced: ids.includes(lesson.id) };
+}
+
+export async function removeImported(id: string): Promise<void> {
+  await store.writeJson(
+    INDEX,
+    (await importedIds()).filter((x) => x !== id),
+  );
+  await store.removeJson(fileOf(id));
+}
