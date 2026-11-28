@@ -16,8 +16,8 @@ import { messagesByAtom } from "./issueMessages";
 import type { StudioTool } from "./useMoleculeStudio";
 
 export const INK = "#1f2937";
-export const ACCENT = "#4f46e5"; // selected, and the bond being drawn
-const ACCENT_SOFT = "#a5b4fc"; // under the mouse
+export const ACCENT = "#0071e3"; // selected, and the bond being drawn
+const ACCENT_SOFT = "#9cc7f4"; // under the mouse
 const DANGER = "#dc2626"; // under the eraser
 const BOND_WIDTH = 1.6;
 const BOND_HIT_WIDTH = 14; // a bond is clicked within 7 units of its line, not only on the 1.6-wide stroke

@@ -124,7 +124,7 @@ export default function VersionHistory({ current, onRestore, onClose }: Props) {
             <div className="flex-1 overflow-y-auto p-2">
               {error && <p className="p-3 text-xs text-red-700">{error}</p>}
               {!versions && !error && <p className="p-3 text-xs text-muted">{t("Loading…")}</p>}
-              {versions?.length === 0 && <p className="p-6 text-center text-xs text-faint">{t("No versions yet. The first automatic copy is made a few minutes after you start editing.")}</p>}
+              {versions?.length === 0 && <p className="ui-panel-in p-6 text-center text-xs text-faint">{t("No versions yet. The first automatic copy is made a few minutes after you start editing.")}</p>}
               {groups.map((g) => (
                 <section key={g.day} className="mb-2">
                   <h3 className="px-2 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-faint">{g.day}</h3>

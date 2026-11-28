@@ -63,7 +63,7 @@ const KINDS: { kind: ChartKind; label: string; icon: ReactNode }[] = [
   { kind: "halfpie", label: "Half pie", icon: HALF_PIE },
 ];
 
-const inputCls = "h-7 w-full min-w-0 rounded-[5px] border border-transparent bg-subtle px-2 text-xs text-ink outline-none hover:border-line focus:border-accent focus:bg-white";
+const inputCls = "h-7 w-full min-w-0 rounded-[8px] border border-transparent bg-subtle px-2 text-xs text-ink outline-none hover:border-line focus:border-accent focus:bg-white";
 const PADDING = 24; // (room round the chart in the middle)
 const DOCK_ROOM = 56; // (and under it, for the floating tool bar)
 const MIN_SCALE = 0.25;
@@ -211,7 +211,7 @@ export default function ChartStudio({ editing, onInsert, onUpdate, onClose }: Pr
                   title={t(k.label)}
                   data-testid={`kind-${k.kind}`}
                   onClick={() => change({ kind: k.kind })}
-                  className={`flex min-h-[3.25rem] min-w-0 flex-col items-center justify-center gap-1 rounded-[5px] border px-0.5 py-1.5 text-center text-[11px] leading-tight transition-colors ${chart.kind === k.kind ? "border-accent font-semibold text-accent" : "border-line text-ink hover:border-faint"}`}
+                  className={`flex min-h-[3.25rem] min-w-0 flex-col items-center justify-center gap-1 rounded-[8px] border px-0.5 py-1.5 text-center text-[11px] leading-tight transition-colors ${chart.kind === k.kind ? "border-accent font-semibold text-accent" : "border-line text-ink hover:border-faint"}`}
                 >
                   {k.icon}
                   <span className="w-full break-words">{t(k.label)}</span>
@@ -246,7 +246,7 @@ export default function ChartStudio({ editing, onInsert, onUpdate, onClose }: Pr
               type="button"
               data-testid="add-row"
               onClick={() => change({ rows: [...chart.rows, { label: String.fromCharCode(65 + (chart.rows.length % 26)), value: null }] }, `add-row:${Date.now()}`)}
-              className="flex h-7 w-full items-center gap-1.5 rounded-[5px] px-2 text-xs text-muted hover:bg-hover hover:text-ink"
+              className="flex h-7 w-full items-center gap-1.5 rounded-[8px] px-2 text-xs text-muted hover:bg-hover hover:text-ink"
             >
               <Plus size={12} strokeWidth={2} aria-hidden /> {t("Add a value")}
             </button>
@@ -397,7 +397,7 @@ function Row({
         className={`${inputCls} text-end tabular-nums`}
       />
       {onRemove ? (
-        <button type="button" onClick={onRemove} title={t("Remove")} aria-label={t("Remove")} className="grid size-6 place-items-center rounded-[5px] text-faint hover:bg-red-50 hover:text-red-700">
+        <button type="button" onClick={onRemove} title={t("Remove")} aria-label={t("Remove")} className="grid size-6 place-items-center rounded-[8px] text-faint hover:bg-red-50 hover:text-red-700">
           <X size={12} aria-hidden />
         </button>
       ) : (

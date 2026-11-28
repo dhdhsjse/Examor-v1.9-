@@ -239,7 +239,7 @@ export default function BlockNode(props: Props) {
         width={width}
         height={height}
         fill={media ? "transparent" : selected && interactive ? "#f7f7ff" : "#ffffff"}
-        stroke={interactive && props.grouped ? "#4f46e5" : interactive && hover && !selected ? "#c7d2fe" : undefined}
+        stroke={interactive && props.grouped ? "#0071e3" : interactive && hover && !selected ? "#c6dff9" : undefined}
         strokeWidth={props.grouped ? 1.5 / props.zoom : 1}
         dash={props.grouped ? [5 / props.zoom, 3 / props.zoom] : [4, 3]}
         cornerRadius={4}
@@ -260,7 +260,7 @@ export default function BlockNode(props: Props) {
             key={`e${k}`}
             {...(r.hit ?? { x: r.x - 2, y: r.y - 1, width: r.width + 4, height: Math.max(r.height, 16) + 2 })}
             fill="transparent"
-            stroke={hover && (textTool || selected) && !r.hit ? "#e0e7ff" : undefined}
+            stroke={hover && (textTool || selected) && !r.hit ? "#e5f0fc" : undefined}
             strokeWidth={1}
             cornerRadius={3}
             onMouseEnter={(e) => setCursor(e, textTool || selected ? "text" : moveCursor)}

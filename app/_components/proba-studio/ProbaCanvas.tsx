@@ -16,9 +16,9 @@ import { useT } from "@/app/_lib/uiLang";
 import { isPlaceTool, type ProbaStudioState } from "./useProbaStudio";
 
 const AREA_PADDING = 16; // (the p-4 around the sheet)
-const ACCENT = "#4f46e5";
-const HOVER = "#6366f1"; // a part of a tree under the mouse
-const PICKED = "#4338ca"; // the selected event and its branch
+const ACCENT = "#0071e3";
+const HOVER = "#1a85e6"; // a part of a tree under the mouse
+const PICKED = "#0066cc"; // the selected event and its branch
 const GRID = 20;
 const TEXT_BOX = 600; // a text is laid out in a box this wide, aligned inside it
 /** The zoom steps of the − and + buttons (and Ctrl + the wheel) */
@@ -326,7 +326,7 @@ export default function ProbaCanvas({ studio, ink, eraser, inlineRequest, onInli
                       {/* what can be grabbed: the whole box of the item */}
                       <Rect x={d.bounds.x - 4} y={d.bounds.y - 4} width={d.bounds.w + 8} height={d.bounds.h + 8} fill="transparent" listening={selecting} />
                       {isSelected && <Rect x={d.bounds.x - 6} y={d.bounds.y - 6} width={d.bounds.w + 12} height={d.bounds.h + 12} stroke={ACCENT} strokeWidth={1.2 / scale} dash={[5 / scale, 4 / scale]} cornerRadius={4} listening={false} />}
-                      {nodeHit && <Rect x={nodeHit.box.x} y={nodeHit.box.y} width={nodeHit.box.w} height={nodeHit.box.h} fill="rgba(79,70,229,0.10)" cornerRadius={5} listening={false} />}
+                      {nodeHit && <Rect x={nodeHit.box.x} y={nodeHit.box.y} width={nodeHit.box.w} height={nodeHit.box.h} fill="rgba(0,113,227,0.10)" cornerRadius={5} listening={false} />}
                       <Prims prims={d.prims} colors={colors} />
 
                       {/* a tree: each event, each branch and each probability lights up under the mouse; a click selects that branch */}

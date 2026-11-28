@@ -57,7 +57,7 @@ export default function StickerPanel({ stamp, onPick, pad, auto, onAuto }: {
           e.dataTransfer.effectAllowed = "copy";
         }}
         onClick={() => onPick(on ? null : action)}
-        className={`h-7 w-full min-w-0 truncate rounded-[5px] px-1.5 text-xs font-medium tabular-nums transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-accent ${
+        className={`h-7 w-full min-w-0 truncate rounded-[8px] px-1.5 text-xs font-medium tabular-nums transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-accent ${
           on ? "bg-emerald-600 text-white" : "bg-subtle text-ink hover:bg-hover"
         }`}
       >
@@ -134,7 +134,7 @@ export default function StickerPanel({ stamp, onPick, pad, auto, onAuto }: {
       aria-label={t("Add a sticker")}
       data-testid="sticker-add"
       onClick={() => setAdding(true)}
-      className="grid h-7 place-items-center rounded-[5px] border border-dashed border-line text-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
+      className="grid h-7 place-items-center rounded-[8px] border border-dashed border-line text-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
     >
       <Plus size={14} strokeWidth={2} aria-hidden />
     </button>

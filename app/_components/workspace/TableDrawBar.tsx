@@ -130,7 +130,7 @@ export default function TableDrawBar({ mode, onMode, hasTable, cells, span, onMe
         onChange={(e) => {
           set(e.target.value);
         }}
-        className="h-7 w-14 rounded-[5px] border border-line bg-surface px-1.5 text-right tabular-nums outline-none focus:ring-2 focus:ring-accent"
+        className="h-7 w-14 rounded-[8px] border border-line bg-surface px-1.5 text-right tabular-nums outline-none focus:ring-2 focus:ring-accent"
       />
     </label>
   );
@@ -207,7 +207,7 @@ export default function TableDrawBar({ mode, onMode, hasTable, cells, span, onMe
                 data-testid="table-split-go"
                 onClick={submitSplit}
                 disabled={!validSplit}
-                className="mt-1 h-7 rounded-[5px] bg-accent text-xs font-medium text-white outline-none transition-colors hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+                className="mt-1 h-7 rounded-[8px] bg-accent text-xs font-medium text-white outline-none transition-colors hover:bg-accent-strong focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {t("Split")}
               </button>

@@ -18,7 +18,7 @@ interface Props {
 }
 
 const iconBtn =
-  "grid size-8 place-items-center rounded-[5px] text-muted transition-colors outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent";
+  "grid size-8 place-items-center rounded-[8px] text-muted transition-colors outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent";
 
 // The slider is logarithmic: 10% → 100% takes the same room as 100% → 400%... roughly.
 const LOG_MIN = Math.log(ZOOM_MIN);
@@ -57,14 +57,14 @@ export default function ZoomBar({ zoom, fitMode, showGuides, onZoom, onFitPage, 
   };
 
   return (
-    <div className="group pointer-events-auto flex items-center gap-0.5 rounded-[10px] border border-line bg-surface p-1 shadow-[0_4px_16px_-4px_rgba(0,0,0,0.16)]">
+    <div className="floating-bar-shadow ui-glass group pointer-events-auto flex items-center gap-0.5 rounded-[14px] border border-line p-1">
       <button
         onClick={onToggleGuides}
         title={t("Guides and snapping")}
         aria-label={t("Guides and snapping")}
         aria-pressed={showGuides}
-        className={`grid size-8 place-items-center rounded-[5px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-          showGuides ? "bg-hover text-ink" : "text-muted hover:bg-hover hover:text-ink"
+        className={`grid size-8 place-items-center rounded-[8px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+          showGuides ? "bg-accent-soft text-accent-strong" : "text-muted hover:bg-hover hover:text-ink"
         }`}
       >
         <svg width="16" height="16" aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -127,16 +127,16 @@ export default function ZoomBar({ zoom, fitMode, showGuides, onZoom, onFitPage, 
           }}
           title={t("Type a zoom level")}
           aria-label={t("Zoom")}
-          className="h-8 w-12 rounded-[5px] bg-transparent text-center text-xs font-semibold tabular-nums text-ink outline-none hover:bg-hover focus:bg-white focus:ring-2 focus:ring-accent"
+          className="h-8 w-12 rounded-[8px] bg-transparent text-center text-xs font-semibold tabular-nums text-ink outline-none hover:bg-hover focus:bg-white focus:ring-2 focus:ring-accent"
         />
-        <button onClick={() => setOpen(!open)} className="grid h-8 w-4 place-items-center rounded-[5px] text-muted outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent" title={t("Zoom presets")} aria-label={t("Zoom presets")} aria-expanded={open}>
+        <button onClick={() => setOpen(!open)} className="grid h-8 w-4 place-items-center rounded-[8px] text-muted outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent" title={t("Zoom presets")} aria-label={t("Zoom presets")} aria-expanded={open}>
           <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor">
             <path d="M1 2.5h6L4 6z" />
           </svg>
         </button>
 
         {open && (
-          <div className="absolute end-0 bottom-full mb-2 w-36 rounded-md bg-pop p-1 text-xs text-white shadow-lg">
+          <div className="ui-menu absolute end-0 bottom-full mb-2 w-36 origin-bottom-right rounded-[12px] p-1 text-xs text-ink">
             <MenuItem active={fitMode === "page"} onClick={() => pick(onFitPage)} hint="Ctrl 0">
               {t("Fit page")}
             </MenuItem>
@@ -160,10 +160,10 @@ function MenuItem({ active, onClick, hint, children }: { active: boolean; onClic
   return (
     <button
       onClick={onClick}
-      className={`flex h-7 w-full items-center justify-between rounded-[5px] px-2 text-start outline-none hover:bg-accent focus-visible:bg-accent ${active ? "font-semibold" : ""}`}
+      className={`group/item flex h-7 w-full items-center justify-between rounded-[7px] px-2 text-start outline-none hover:bg-accent hover:text-white focus-visible:bg-accent focus-visible:text-white ${active ? "font-semibold" : ""}`}
     >
       {children}
-      {active ? <Check size={12} strokeWidth={2.5} aria-hidden /> : hint && <span className="text-xs text-white/60">{hint}</span>}
+      {active ? <Check size={12} strokeWidth={2.5} aria-hidden /> : hint && <span className="text-xs text-faint group-hover/item:text-white/75">{hint}</span>}
     </button>
   );
 }

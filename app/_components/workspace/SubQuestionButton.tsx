@@ -24,7 +24,7 @@ export default function SubQuestionButton({ block: b, number, lang, onAdd }: Pro
       onMouseDown={(e) => e.stopPropagation()}
       onClick={onAdd}
       title={t("Add a sub-question and type it on the page")}
-      className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-dashed border-indigo-300 bg-white/95 py-1 ps-2 pe-3 text-xs font-semibold text-indigo-700 shadow-[0_6px_18px_-10px_rgba(79,70,229,0.6)] backdrop-blur transition-colors hover:border-solid hover:border-indigo-500 hover:bg-indigo-50"
+      className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-dashed border-indigo-300 bg-white/95 py-1 ps-2 pe-3 text-xs font-semibold text-indigo-700 shadow-[0_6px_18px_-10px_rgba(0,113,227,0.6)] backdrop-blur transition-colors hover:border-solid hover:border-indigo-500 hover:bg-indigo-50"
     >
       <span className="grid size-4 place-items-center rounded-full bg-indigo-600 text-white">
         <Plus size={11} strokeWidth={3} aria-hidden />

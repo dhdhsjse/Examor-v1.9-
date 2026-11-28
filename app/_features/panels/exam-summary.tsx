@@ -24,7 +24,7 @@ export const examSummaryPanel: Feature = {
           <b className="font-semibold text-ink">{questions}</b> {sheet ? (questions === 1 ? t("row") : t("rows")) : questions === 1 ? t("question") : t("questions")}
         </span>
         <span
-          className={over ? "flex items-center gap-1 rounded bg-red-50 px-1 ring-1 ring-red-200" : undefined}
+          className={over ? "flex items-center gap-1 rounded-full bg-red-50 px-1.5 ring-1 ring-red-200" : undefined}
           title={sheet ? (over ? t("The marks add up to more than the full mark!") : t("What the marks of the sheet add up to / the full mark of the exam")) : over ? t("The questions add up to more than the full mark!") : t("Points of all the questions / full mark")}
         >
           {over && <TriangleAlert size={11} strokeWidth={2} className="text-red-700" aria-hidden />}

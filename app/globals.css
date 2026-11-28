@@ -3,24 +3,50 @@
    which crashed the CSS build during `tauri dev`. */
 @source not "../src-tauri";
 
-/* App theme, close to Figma's: white panels, neutral greys (no blue tint), hairline borders, and one
-   indigo accent kept for the main action and the active tool. */
+/* App theme: the Labs' (app/_lab/lab.css), so the editor and the Labs read as one app. Apple's system greys, white panels,
+   hairlines, rounded grey groups with white fields inside, segmented controls with a raised knob, green switches, and the
+   system blue for the main action, the active tool and what is chosen. */
 @theme {
-  --color-canvas: #ececec;      /* grey work area around the pages */
-  --color-surface: #ffffff;     /* panels and bars */
-  --color-subtle: #f5f5f5;      /* inputs inside panels */
-  --color-hover: #ebebeb;       /* hover on rows and icon buttons */
-  --color-line: #e6e6e6;        /* borders */
-  --color-ink: #1e1e1e;         /* main text */
-  --color-muted: #5c5c5c;       /* secondary text */
-  --color-faint: #6b6b6b;       /* hints: at least 4.5:1 on surface and subtle (WCAG AA) */
-  --color-accent: #4f46e5;      /* active state, main actions */
-  --color-accent-strong: #4338ca;
-  --color-accent-soft: #eceafe; /* hover / selected backgrounds */
-  --color-pop: #1f1f1f;         /* menus and tooltips: dark in both looks */
+  --color-canvas: #f0f0f3;      /* the desk around the pages */
+  --color-surface: #ffffff;     /* panels, bars, menus, dialogs */
+  --color-subtle: #f2f2f7;      /* grouped rows, fields */
+  --color-hover: rgb(0 0 0 / 0.05);
+  --color-line: #e3e3e8;        /* hairlines */
+  --color-ink: #1d1d1f;         /* text */
+  --color-muted: #6e6e73;       /* secondary text (4.7:1 on white) */
+  --color-faint: #6c6c71;       /* hints, units (5.2:1 on white, 4.7:1 on a group) */
+  --color-accent: #0071e3;      /* main actions, the active state (white text 4.6:1) */
+  --color-accent-strong: #0066cc; /* the accent as text */
+  --color-accent-soft: #e5f0fc; /* selected / pressed backgrounds */
+  --color-pop: rgb(30 30 32 / 0.9); /* tooltips and notices: a dark frosted HUD in both looks */
 
-  /* System fonts that render both Arabic and French well. */
-  --font-sans: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+  /* The parts of the Labs' controls */
+  --color-track: rgb(120 120 128 / 0.14);       /* segmented track, switch off, quiet buttons */
+  --color-track-hover: rgb(120 120 128 / 0.22);
+  --color-knob: #ffffff;                        /* the raised part of a segmented control */
+  --color-field: #ffffff;                       /* a field inside a grey group */
+  --color-switch: #34c759;                      /* a switch that is on */
+
+  /* Indigo was the old accent: what still says indigo gets the blue of the accent */
+  --color-indigo-50: #f0f6fe; --color-indigo-100: #e5f0fc; --color-indigo-200: #c6dff9; --color-indigo-300: #9cc7f4; --color-indigo-400: #5ba5ec;
+  --color-indigo-500: #1a85e6; --color-indigo-600: #0071e3; --color-indigo-700: #0066cc; --color-indigo-800: #00529f; --color-indigo-900: #003e79;
+
+  /* The system font (San Francisco on Apple devices, Segoe UI on Windows), Arabic in the system's Arabic font */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, Arial, sans-serif;
+
+  /* Motion: quick and soft. Things that come in ease out; things that leave ease in, faster. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Shadows of the Labs: cards, knobs, menus */
+:root {
+  --ui-card: 0 0 0 0.5px rgb(0 0 0 / 0.07), 0 1px 3px rgb(0 0 0 / 0.06);
+  --ui-card-hover: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.1);
+  --ui-knob-shadow: 0 1px 3px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.04);
+  --ui-field-edge: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 1px rgb(0 0 0 / 0.03);
+  --ui-menu: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 12px 32px rgb(0 0 0 / 0.14), 0 2px 6px rgb(0 0 0 / 0.06);
+  --ui-glass: rgb(250 250 252 / 0.82);
 }
 
 body {
@@ -83,12 +109,14 @@ body {
   padding: 6px 8px;
   font-size: 22px;
   border: 1px solid var(--color-line);
-  border-radius: 6px;
+  border-radius: 10px;
   background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 .equation-host math-field:focus-within {
-  border-color: #818cf8;
-  outline: 2px solid #e0e7ff;
+  border-color: var(--color-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent);
 }
 /* We use our own math keyboard: hide MathLive's keyboard and menu buttons. */
 .equation-host math-field::part(virtual-keyboard-toggle),
@@ -107,12 +135,12 @@ body {
   padding: 0 2px;
   font-size: 1em;
   border-radius: 3px;
-  background: rgba(99, 102, 241, 0.08);
+  background: rgba(0, 113, 227, 0.08);
   outline: none;
 }
 .inline-math math-field:focus-within {
-  background: rgba(99, 102, 241, 0.16);
-  box-shadow: 0 0 0 1px #a5b4fc;
+  background: rgba(0, 113, 227, 0.14);
+  box-shadow: 0 0 0 1px #99c6f5;
 }
 .inline-math math-field::part(virtual-keyboard-toggle),
 .inline-math math-field::part(menu-toggle) {
@@ -122,7 +150,7 @@ body {
 /* Soft dot grid behind the pages, like a design tool. */
 .workspace-dots {
   background-color: var(--color-canvas);
-  background-image: radial-gradient(#d4d4d4 1px, transparent 1px);
+  background-image: radial-gradient(#d2d2d8 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
@@ -161,7 +189,7 @@ body {
 /* The Format painter is armed (Home → Clipboard): the cursor is a brush until the words are painted or Esc is pressed. */
 body[data-painter="on"],
 body[data-painter="on"] * {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14.622 17.897-10.68-2.913'/%3E%3Cpath d='M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z'/%3E%3Cpath d='M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15'/%3E%3C/svg%3E") 3 21, copy !important;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%230071e3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14.622 17.897-10.68-2.913'/%3E%3Cpath d='M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z'/%3E%3Cpath d='M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15'/%3E%3C/svg%3E") 3 21, copy !important;
 }
 
 /* Home → Show formatting marks: ¶ ends every paragraph and ↵ every line break, in the text box being typed in (never on the page or in the PDF). */
@@ -187,12 +215,12 @@ body[data-painter="on"] * {
 /* A block placed in the text (tiptap-slot.ts): only its room, the page draws the block in it. */
 .textbox-editor .block-slot {
   flex: none;
-  outline: 1px dashed #a5b4fc;
+  outline: 1px dashed #99c6f5;
   outline-offset: -1px;
   cursor: grab;
 }
 .textbox-editor .block-slot.ProseMirror-selectednode {
-  outline: 2px solid #6366f1;
+  outline: 2px solid #0071e3;
 }
 /* An item of a list: its marker (the decoration of lists, tiptap-paragraph.ts) hangs in the room kept before its text. */
 .textbox-editor .ProseMirror p[data-marker] {
@@ -358,53 +386,65 @@ a {
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  /* Steps of the interface, from the desk up */
-  --color-canvas: #0b0f1c;      /* the desk around the pages */
-  --color-surface: #141a2b;     /* panels and bars */
-  --color-subtle: #1d2438;      /* fields and groups inside the panels */
-  --color-hover: #283150;       /* hover on rows and icon buttons */
-  --color-line: #313b5a;        /* hairlines */
-  --color-ink: #eef1fa;         /* main text: 15:1 on the panels */
-  --color-muted: #aab2cc;       /* secondary text: 8:1 */
-  --color-faint: #97a0bd;       /* hints: 4.9:1 even on a raised field */
-  --color-accent: #5b5ff0;      /* active state, rings, main actions (white text on it: 4.8:1) */
-  --color-accent-strong: #b4bffd; /* accent as text */
-  --color-accent-soft: #262b5e; /* selected / hover backgrounds */
-  --color-pop: #222a42;         /* menus and tooltips */
+  /* Steps of the interface, from the desk up (Apple's dark greys, as in the Labs) */
+  --color-canvas: #161618;      /* the desk around the pages */
+  --color-surface: #1c1c1e;     /* panels and bars */
+  --color-subtle: #2c2c2e;      /* fields and groups inside the panels */
+  --color-hover: rgb(255 255 255 / 0.08); /* hover on rows and icon buttons */
+  --color-line: #38383a;        /* hairlines */
+  --color-ink: #f5f5f7;         /* main text: 16:1 on the panels */
+  --color-muted: #a1a1a6;       /* secondary text: 7:1 */
+  --color-faint: #98989d;       /* hints: 4.9:1 even on a raised field */
+  --color-accent: #0a7aeb;      /* active state, rings, main actions (white text on it: 4.5:1) */
+  --color-accent-strong: #5eb0ff; /* accent as text */
+  --color-accent-soft: rgb(10 132 255 / 0.22); /* selected / hover backgrounds */
+  --color-pop: rgb(58 58 62 / 0.92); /* menus and tooltips */
+  --color-track: rgb(120 120 128 / 0.3);
+  --color-track-hover: rgb(120 120 128 / 0.42);
+  --color-knob: #636366;
+  --color-field: #3a3a3c;
+  --color-switch: #30d158;
+
+  --ui-card: 0 0 0 0.5px rgb(255 255 255 / 0.09), 0 1px 3px rgb(0 0 0 / 0.3);
+  --ui-card-hover: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 10px 28px rgb(0 0 0 / 0.5);
+  --ui-knob-shadow: 0 1px 3px rgb(0 0 0 / 0.35), 0 0 0 0.5px rgb(255 255 255 / 0.06);
+  --ui-field-edge: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 1px rgb(0 0 0 / 0.2);
+  --ui-menu: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 14px 36px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.3);
+  --ui-glass: rgb(44 44 46 / 0.86);
 
   /* Steps only dark mode needs */
-  --dark-raised: #1d2438;       /* `bg-white` on a panel */
-  --dark-raised-2: #283150;     /* `bg-white` inside a field or a group */
-  --dark-hairline: rgb(148 163 214 / 0.16); /* what black hairlines (border-black/…, ring-black/…) become */
-  --dark-focus: #818cf8;
-  --dark-glyph-ink: #dfe4f2;    /* what black ink in the little pictures of the interface becomes */
+  --dark-raised: #2c2c2e;       /* `bg-white` on a panel */
+  --dark-raised-2: #3a3a3c;     /* `bg-white` inside a field or a group */
+  --dark-hairline: rgb(255 255 255 / 0.12); /* what black hairlines (border-black/…, ring-black/…) become */
+  --dark-focus: #5eb0ff;
+  --dark-glyph-ink: #e5e5ea;    /* what black ink in the little pictures of the interface becomes */
 
-  /* Greys: the navy steps above, then lighter blue-greys for icons and text */
-  --color-slate-50: #141a2b; --color-slate-100: #1d2438; --color-slate-200: #283150; --color-slate-300: #3d4766; --color-slate-400: #56607f; --color-slate-500: #7d87a6; --color-slate-600: #a3acc7; --color-slate-700: #c3cadd; --color-slate-800: #d9deeb; --color-slate-900: #eef1fa;
-  --color-gray-50: #141a2b; --color-gray-100: #1d2438; --color-gray-200: #283150; --color-gray-300: #3d4766; --color-gray-400: #56607f; --color-gray-500: #7d87a6; --color-gray-600: #a3acc7; --color-gray-700: #c3cadd; --color-gray-800: #d9deeb; --color-gray-900: #eef1fa;
-  --color-zinc-50: #141a2b; --color-zinc-100: #1d2438; --color-zinc-200: #283150; --color-zinc-300: #3d4766; --color-zinc-400: #56607f; --color-zinc-500: #7d87a6; --color-zinc-600: #a3acc7; --color-zinc-700: #c3cadd; --color-zinc-800: #d9deeb; --color-zinc-900: #eef1fa;
-  --color-neutral-50: #141a2b; --color-neutral-100: #1d2438; --color-neutral-200: #283150; --color-neutral-300: #3d4766; --color-neutral-400: #56607f; --color-neutral-500: #7d87a6; --color-neutral-600: #a3acc7; --color-neutral-700: #c3cadd; --color-neutral-800: #d9deeb; --color-neutral-900: #eef1fa;
-  --color-stone-50: #141a2b; --color-stone-100: #1d2438; --color-stone-200: #283150; --color-stone-300: #3d4766; --color-stone-400: #56607f; --color-stone-500: #7d87a6; --color-stone-600: #a3acc7; --color-stone-700: #c3cadd; --color-stone-800: #d9deeb; --color-stone-900: #eef1fa;
+  /* Greys: the graphite steps above, then lighter greys for icons and text */
+  --color-slate-50: #1c1c1e; --color-slate-100: #2c2c2e; --color-slate-200: #3a3a3c; --color-slate-300: #48484a; --color-slate-400: #636366; --color-slate-500: #8e8e93; --color-slate-600: #aeaeb2; --color-slate-700: #c7c7cc; --color-slate-800: #dcdce0; --color-slate-900: #f5f5f7;
+  --color-gray-50: #1c1c1e; --color-gray-100: #2c2c2e; --color-gray-200: #3a3a3c; --color-gray-300: #48484a; --color-gray-400: #636366; --color-gray-500: #8e8e93; --color-gray-600: #aeaeb2; --color-gray-700: #c7c7cc; --color-gray-800: #dcdce0; --color-gray-900: #f5f5f7;
+  --color-zinc-50: #1c1c1e; --color-zinc-100: #2c2c2e; --color-zinc-200: #3a3a3c; --color-zinc-300: #48484a; --color-zinc-400: #636366; --color-zinc-500: #8e8e93; --color-zinc-600: #aeaeb2; --color-zinc-700: #c7c7cc; --color-zinc-800: #dcdce0; --color-zinc-900: #f5f5f7;
+  --color-neutral-50: #1c1c1e; --color-neutral-100: #2c2c2e; --color-neutral-200: #3a3a3c; --color-neutral-300: #48484a; --color-neutral-400: #636366; --color-neutral-500: #8e8e93; --color-neutral-600: #aeaeb2; --color-neutral-700: #c7c7cc; --color-neutral-800: #dcdce0; --color-neutral-900: #f5f5f7;
+  --color-stone-50: #1c1c1e; --color-stone-100: #2c2c2e; --color-stone-200: #3a3a3c; --color-stone-300: #48484a; --color-stone-400: #636366; --color-stone-500: #8e8e93; --color-stone-600: #aeaeb2; --color-stone-700: #c7c7cc; --color-stone-800: #dcdce0; --color-stone-900: #f5f5f7;
 
-  /* Hues: 50–300 are the hue mixed into the panel colour (backgrounds, borders); 700–900 are light shades for text on them (6:1 or more).
+  /* Hues: 50–300 are the hue mixed into the panel grey (backgrounds, borders); 700–900 are light shades for text on them (6:1 or more).
      400–600 (fills with white text, dots, strong borders) stay as they are. */
-  --color-red-50: #301f2e; --color-red-100: #402230; --color-red-200: #562733; --color-red-300: #792d37; --color-red-700: #f98282; --color-red-800: #fba7a7; --color-red-900: #fcc6c6;
-  --color-orange-50: #322628; --color-orange-100: #422c27; --color-orange-200: #593525; --color-orange-300: #7d4321; --color-orange-700: #fb9f53; --color-orange-800: #fdbb86; --color-orange-900: #fdd3b1;
-  --color-amber-50: #312b27; --color-amber-100: #413425; --color-amber-200: #584221; --color-amber-300: #7c571c; --color-amber-700: #fbc73e; --color-amber-800: #fdd777; --color-amber-900: #fde5a7;
-  --color-yellow-50: #302e26; --color-yellow-100: #3f3924; --color-yellow-200: #544821; --color-yellow-300: #76601b; --color-yellow-700: #fbd231; --color-yellow-800: #fcdf6e; --color-yellow-900: #fdeba1;
-  --color-lime-50: #233128; --color-lime-100: #2a3e27; --color-lime-200: #364f25; --color-lime-300: #486c21; --color-lime-700: #aee94d; --color-lime-800: #c6f082; --color-lime-900: #daf5ae;
-  --color-green-50: #163032; --color-green-100: #173c35; --color-green-200: #184d3a; --color-green-300: #1a6942; --color-green-700: #60e28f; --color-green-800: #8febb0; --color-green-900: #b7f2cc;
-  --color-emerald-50: #132f36; --color-emerald-100: #133a3c; --color-emerald-200: #134a45; --color-emerald-300: #126353; --color-emerald-700: #4cd8a5; --color-emerald-800: #81e4c0; --color-emerald-900: #aeedd6;
-  --color-teal-50: #142f3b; --color-teal-100: #143a44; --color-teal-200: #144950; --color-teal-300: #146364; --color-teal-700: #46d9c7; --color-teal-800: #7de4d7; --color-teal-900: #abeee5;
-  --color-cyan-50: #122e41; --color-cyan-100: #11394d; --color-cyan-200: #10495e; --color-cyan-300: #0e6279; --color-cyan-700: #3dd8f0; --color-cyan-800: #76e4f4; --color-cyan-900: #a7edf8;
-  --color-sky-50: #132c44; --color-sky-100: #133651; --color-sky-200: #124464; --color-sky-300: #115a82; --color-sky-700: #50c5f9; --color-sky-800: #84d6fb; --color-sky-900: #afe5fc;
-  --color-blue-50: #192845; --color-blue-100: #1c2f54; --color-blue-200: #203968; --color-blue-300: #264a88; --color-blue-700: #73b0fb; --color-blue-800: #9cc7fc; --color-blue-900: #bfdbfd;
-  --color-indigo-50: #1e2445; --color-indigo-100: #242953; --color-indigo-200: #2c3166; --color-indigo-300: #383d86; --color-indigo-700: #909af9; --color-indigo-800: #b1b8fb; --color-indigo-900: #cdd1fc;
-  --color-violet-50: #232345; --color-violet-100: #2c2754; --color-violet-200: #382e68; --color-violet-300: #4b3888; --color-violet-700: #b299fb; --color-violet-800: #c8b7fc; --color-violet-900: #dcd1fd;
-  --color-purple-50: #272246; --color-purple-100: #322654; --color-purple-200: #402c68; --color-purple-300: #583589; --color-purple-700: #c893fc; --color-purple-800: #d8b3fd; --color-purple-900: #e6cefe;
-  --color-fuchsia-50: #2e2044; --color-fuchsia-100: #3b2352; --color-fuchsia-200: #4f2766; --color-fuchsia-300: #6f2e85; --color-fuchsia-700: #eb89fa; --color-fuchsia-800: #f1acfb; --color-fuchsia-900: #f6c9fd;
-  --color-pink-50: #302039; --color-pink-100: #3f2341; --color-pink-200: #55284c; --color-pink-300: #772f5e; --color-pink-700: #f583bf; --color-pink-800: #f8a8d2; --color-pink-900: #fbc7e2;
-  --color-rose-50: #311f32; --color-rose-100: #412135; --color-rose-200: #57253a; --color-rose-300: #7b2b42; --color-rose-700: #fb8294; --color-rose-800: #fda7b3; --color-rose-900: #fdc6ce;
+  --color-red-50: color-mix(in oklab, var(--color-red-500) 10%, #1c1c1e); --color-red-100: color-mix(in oklab, var(--color-red-500) 15%, #1c1c1e); --color-red-200: color-mix(in oklab, var(--color-red-500) 23%, #1c1c1e); --color-red-300: color-mix(in oklab, var(--color-red-500) 36%, #1c1c1e); --color-red-700: #f98282; --color-red-800: #fba7a7; --color-red-900: #fcc6c6;
+  --color-orange-50: color-mix(in oklab, var(--color-orange-500) 10%, #1c1c1e); --color-orange-100: color-mix(in oklab, var(--color-orange-500) 15%, #1c1c1e); --color-orange-200: color-mix(in oklab, var(--color-orange-500) 23%, #1c1c1e); --color-orange-300: color-mix(in oklab, var(--color-orange-500) 36%, #1c1c1e); --color-orange-700: #fb9f53; --color-orange-800: #fdbb86; --color-orange-900: #fdd3b1;
+  --color-amber-50: color-mix(in oklab, var(--color-amber-500) 10%, #1c1c1e); --color-amber-100: color-mix(in oklab, var(--color-amber-500) 15%, #1c1c1e); --color-amber-200: color-mix(in oklab, var(--color-amber-500) 23%, #1c1c1e); --color-amber-300: color-mix(in oklab, var(--color-amber-500) 36%, #1c1c1e); --color-amber-700: #fbc73e; --color-amber-800: #fdd777; --color-amber-900: #fde5a7;
+  --color-yellow-50: color-mix(in oklab, var(--color-yellow-500) 10%, #1c1c1e); --color-yellow-100: color-mix(in oklab, var(--color-yellow-500) 15%, #1c1c1e); --color-yellow-200: color-mix(in oklab, var(--color-yellow-500) 23%, #1c1c1e); --color-yellow-300: color-mix(in oklab, var(--color-yellow-500) 36%, #1c1c1e); --color-yellow-700: #fbd231; --color-yellow-800: #fcdf6e; --color-yellow-900: #fdeba1;
+  --color-lime-50: color-mix(in oklab, var(--color-lime-500) 10%, #1c1c1e); --color-lime-100: color-mix(in oklab, var(--color-lime-500) 15%, #1c1c1e); --color-lime-200: color-mix(in oklab, var(--color-lime-500) 23%, #1c1c1e); --color-lime-300: color-mix(in oklab, var(--color-lime-500) 36%, #1c1c1e); --color-lime-700: #aee94d; --color-lime-800: #c6f082; --color-lime-900: #daf5ae;
+  --color-green-50: color-mix(in oklab, var(--color-green-500) 10%, #1c1c1e); --color-green-100: color-mix(in oklab, var(--color-green-500) 15%, #1c1c1e); --color-green-200: color-mix(in oklab, var(--color-green-500) 23%, #1c1c1e); --color-green-300: color-mix(in oklab, var(--color-green-500) 36%, #1c1c1e); --color-green-700: #60e28f; --color-green-800: #8febb0; --color-green-900: #b7f2cc;
+  --color-emerald-50: color-mix(in oklab, var(--color-emerald-500) 10%, #1c1c1e); --color-emerald-100: color-mix(in oklab, var(--color-emerald-500) 15%, #1c1c1e); --color-emerald-200: color-mix(in oklab, var(--color-emerald-500) 23%, #1c1c1e); --color-emerald-300: color-mix(in oklab, var(--color-emerald-500) 36%, #1c1c1e); --color-emerald-700: #4cd8a5; --color-emerald-800: #81e4c0; --color-emerald-900: #aeedd6;
+  --color-teal-50: color-mix(in oklab, var(--color-teal-500) 10%, #1c1c1e); --color-teal-100: color-mix(in oklab, var(--color-teal-500) 15%, #1c1c1e); --color-teal-200: color-mix(in oklab, var(--color-teal-500) 23%, #1c1c1e); --color-teal-300: color-mix(in oklab, var(--color-teal-500) 36%, #1c1c1e); --color-teal-700: #46d9c7; --color-teal-800: #7de4d7; --color-teal-900: #abeee5;
+  --color-cyan-50: color-mix(in oklab, var(--color-cyan-500) 10%, #1c1c1e); --color-cyan-100: color-mix(in oklab, var(--color-cyan-500) 15%, #1c1c1e); --color-cyan-200: color-mix(in oklab, var(--color-cyan-500) 23%, #1c1c1e); --color-cyan-300: color-mix(in oklab, var(--color-cyan-500) 36%, #1c1c1e); --color-cyan-700: #3dd8f0; --color-cyan-800: #76e4f4; --color-cyan-900: #a7edf8;
+  --color-sky-50: color-mix(in oklab, var(--color-sky-500) 10%, #1c1c1e); --color-sky-100: color-mix(in oklab, var(--color-sky-500) 15%, #1c1c1e); --color-sky-200: color-mix(in oklab, var(--color-sky-500) 23%, #1c1c1e); --color-sky-300: color-mix(in oklab, var(--color-sky-500) 36%, #1c1c1e); --color-sky-700: #50c5f9; --color-sky-800: #84d6fb; --color-sky-900: #afe5fc;
+  --color-blue-50: color-mix(in oklab, var(--color-blue-500) 10%, #1c1c1e); --color-blue-100: color-mix(in oklab, var(--color-blue-500) 15%, #1c1c1e); --color-blue-200: color-mix(in oklab, var(--color-blue-500) 23%, #1c1c1e); --color-blue-300: color-mix(in oklab, var(--color-blue-500) 36%, #1c1c1e); --color-blue-700: #73b0fb; --color-blue-800: #9cc7fc; --color-blue-900: #bfdbfd;
+  --color-indigo-50: color-mix(in oklab, #0a84ff 10%, #1c1c1e); --color-indigo-100: color-mix(in oklab, #0a84ff 16%, #1c1c1e); --color-indigo-200: color-mix(in oklab, #0a84ff 24%, #1c1c1e); --color-indigo-300: color-mix(in oklab, #0a84ff 38%, #1c1c1e); --color-indigo-400: #409cff; --color-indigo-500: #0a84ff; --color-indigo-600: #0a7aeb; --color-indigo-700: #5eb0ff; --color-indigo-800: #8cc6ff; --color-indigo-900: #b9dcff;
+  --color-violet-50: color-mix(in oklab, var(--color-violet-500) 10%, #1c1c1e); --color-violet-100: color-mix(in oklab, var(--color-violet-500) 15%, #1c1c1e); --color-violet-200: color-mix(in oklab, var(--color-violet-500) 23%, #1c1c1e); --color-violet-300: color-mix(in oklab, var(--color-violet-500) 36%, #1c1c1e); --color-violet-700: #b299fb; --color-violet-800: #c8b7fc; --color-violet-900: #dcd1fd;
+  --color-purple-50: color-mix(in oklab, var(--color-purple-500) 10%, #1c1c1e); --color-purple-100: color-mix(in oklab, var(--color-purple-500) 15%, #1c1c1e); --color-purple-200: color-mix(in oklab, var(--color-purple-500) 23%, #1c1c1e); --color-purple-300: color-mix(in oklab, var(--color-purple-500) 36%, #1c1c1e); --color-purple-700: #c893fc; --color-purple-800: #d8b3fd; --color-purple-900: #e6cefe;
+  --color-fuchsia-50: color-mix(in oklab, var(--color-fuchsia-500) 10%, #1c1c1e); --color-fuchsia-100: color-mix(in oklab, var(--color-fuchsia-500) 15%, #1c1c1e); --color-fuchsia-200: color-mix(in oklab, var(--color-fuchsia-500) 23%, #1c1c1e); --color-fuchsia-300: color-mix(in oklab, var(--color-fuchsia-500) 36%, #1c1c1e); --color-fuchsia-700: #eb89fa; --color-fuchsia-800: #f1acfb; --color-fuchsia-900: #f6c9fd;
+  --color-pink-50: color-mix(in oklab, var(--color-pink-500) 10%, #1c1c1e); --color-pink-100: color-mix(in oklab, var(--color-pink-500) 15%, #1c1c1e); --color-pink-200: color-mix(in oklab, var(--color-pink-500) 23%, #1c1c1e); --color-pink-300: color-mix(in oklab, var(--color-pink-500) 36%, #1c1c1e); --color-pink-700: #f583bf; --color-pink-800: #f8a8d2; --color-pink-900: #fbc7e2;
+  --color-rose-50: color-mix(in oklab, var(--color-rose-500) 10%, #1c1c1e); --color-rose-100: color-mix(in oklab, var(--color-rose-500) 15%, #1c1c1e); --color-rose-200: color-mix(in oklab, var(--color-rose-500) 23%, #1c1c1e); --color-rose-300: color-mix(in oklab, var(--color-rose-500) 36%, #1c1c1e); --color-rose-700: #fb8294; --color-rose-800: #fda7b3; --color-rose-900: #fdc6ce;
 }
 
 /* Surfaces: a field or a card is one step above what it sits on; the shells (Studios, bars, side panels, full-screen pages) are the panel itself */
@@ -438,10 +478,10 @@ a {
 :root[data-theme="dark"] .bg-white\/95,
 :root[data-theme="dark"] .hover\:bg-white\/60:hover,
 :root[data-theme="dark"] .hover\:bg-white\/70:hover {
-  background-color: rgb(29 36 56 / 0.9);
+  background-color: rgb(44 44 46 / 0.9);
 }
 :root[data-theme="dark"] .bg-surface\/95 {
-  background-color: rgb(20 26 43 / 0.95);
+  background-color: rgb(28 28 30 / 0.95);
 }
 
 /* Black hairlines and tints become light blue-grey ones */
@@ -453,17 +493,17 @@ a {
 }
 :root[data-theme="dark"] .bg-black\/5,
 :root[data-theme="dark"] .hover\:bg-black\/5:hover {
-  background-color: rgb(170 178 204 / 0.1);
+  background-color: rgb(255 255 255 / 0.08);
 }
 :root[data-theme="dark"] .bg-black\/10,
 :root[data-theme="dark"] .bg-black\/\[0\.08\] {
-  background-color: rgb(170 178 204 / 0.16);
+  background-color: rgb(255 255 255 / 0.13);
 }
 /* Scrims behind dialogs: the desk, dimmed */
 :root[data-theme="dark"] .bg-black\/30,
 :root[data-theme="dark"] .bg-black\/40,
 :root[data-theme="dark"] .bg-black\/50 {
-  background-color: rgb(4 6 14 / 0.62);
+  background-color: rgb(0 0 0 / 0.55);
 }
 /* Shadows: deeper, so floating things still lift off the panels */
 :root[data-theme="dark"] .shadow,
@@ -472,22 +512,22 @@ a {
 :root[data-theme="dark"] .shadow-lg,
 :root[data-theme="dark"] .shadow-xl,
 :root[data-theme="dark"] .shadow-2xl {
-  --tw-shadow-color: rgb(2 4 12 / 0.6);
+  --tw-shadow-color: rgb(0 0 0 / 0.55);
 }
 
 /* The accent: light as text, deep as a fill (white text stays readable on it), a little lighter on hover */
 :root[data-theme="dark"] .text-accent,
 :root[data-theme="dark"] .hover\:text-accent:hover {
-  color: #a5b4fc;
+  color: var(--color-accent-strong);
 }
 :root[data-theme="dark"] .bg-accent-strong,
 :root[data-theme="dark"] .hover\:bg-accent-strong:hover {
-  background-color: #4f52e0;
+  background-color: #0071e3;
 }
 :root[data-theme="dark"] .bg-pop {
   box-shadow:
-    0 0 0 1px rgb(148 163 214 / 0.18),
-    0 14px 36px rgb(2 4 12 / 0.6);
+    0 0 0 0.5px rgb(255 255 255 / 0.12),
+    0 14px 36px rgb(0 0 0 / 0.55);
 }
 @layer base {
   :root[data-theme="dark"] :focus-visible {
@@ -495,33 +535,33 @@ a {
   }
 }
 :root[data-theme="dark"] ::selection {
-  background: rgb(99 102 241 / 0.45);
+  background: rgb(10 132 255 / 0.4);
 }
 :root[data-theme="dark"] a {
-  color: #a5b4fc;
+  color: var(--color-accent-strong);
 }
 
 /* The work areas of the Studios and the print preview: a light desk, as drawings and see-through pictures need (black lines vanish on navy).
    Only the background: what floats over it (zoom, hints, tool bars) keeps the dark look, and text straight on it goes under `data-paper`. */
 :root[data-theme="dark"] .studio-desk {
-  background-color: #dfe3ec;
+  background-color: #e5e5ea;
 }
 :root[data-theme="dark"] .studio-desk::-webkit-scrollbar-thumb {
-  background-color: rgb(60 70 100 / 0.35);
+  background-color: rgb(60 60 67 / 0.35);
 }
 :root[data-theme="dark"] .studio-desk::-webkit-scrollbar-thumb:hover {
-  background-color: rgb(60 70 100 / 0.55);
+  background-color: rgb(60 60 67 / 0.55);
 }
 
 /* The desk and the paper on it */
 :root[data-theme="dark"] .workspace-dots {
-  background-image: radial-gradient(#252e48 1.2px, transparent 1.2px);
+  background-image: radial-gradient(#2c2c30 1.2px, transparent 1.2px);
 }
 :root[data-theme="dark"] .paper-shadow {
   box-shadow:
-    0 0 0 1px rgb(148 163 214 / 0.1),
-    0 2px 6px rgb(2 4 12 / 0.5),
-    0 20px 48px -12px rgb(2 4 12 / 0.85);
+    0 0 0 1px rgb(255 255 255 / 0.06),
+    0 2px 6px rgb(0 0 0 / 0.45),
+    0 20px 48px -12px rgb(0 0 0 / 0.8);
 }
 
 /* The little fields of the editors */
@@ -532,17 +572,17 @@ a {
 }
 :root[data-theme="dark"] .equation-host math-field:focus-within {
   border-color: var(--dark-focus);
-  outline-color: rgb(99 102 241 / 0.35);
+  box-shadow: 0 0 0 3px rgb(10 132 255 / 0.3);
 }
 :root[data-theme="dark"] .textbox-editor.show-marks .ProseMirror p::after,
 :root[data-theme="dark"] .textbox-editor.show-marks .ProseMirror br:not(.ProseMirror-trailingBreak)::after {
-  color: #7d87a6;
+  color: #8e8e93;
 }
 :root[data-theme="dark"] ::-webkit-scrollbar-thumb {
-  background-color: rgb(170 178 204 / 0.24);
+  background-color: rgb(255 255 255 / 0.2);
 }
 :root[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
-  background-color: rgb(170 178 204 / 0.42);
+  background-color: rgb(255 255 255 / 0.34);
 }
 /* Glyphs drawn as dark pictures (the keys of the math keyboard) are turned light */
 :root[data-theme="dark"] .kb-glyph {
@@ -576,18 +616,18 @@ a {
   :is(svg, svg *):not(.keep-ink, .keep-ink *):is([stop-color="#000" i], [stop-color="#000000" i], [stop-color="#111827" i], [stop-color="#1e1e1e" i], [stop-color="#1f2937" i], [stop-color="#374151" i], [stop-color="#475569" i]):not([data-paper] *) {
   stop-color: var(--dark-glyph-ink);
 }
-:root[data-theme="dark"] :is(svg, svg *):not(.keep-ink, .keep-ink *):is([stroke="#4f46e5" i], [stroke="#4338ca" i]):not([data-paper] *) {
-  stroke: #a5b4fc;
+:root[data-theme="dark"] :is(svg, svg *):not(.keep-ink, .keep-ink *):is([stroke="#4f46e5" i], [stroke="#4338ca" i], [stroke="#0071e3" i], [stroke="#0066cc" i]):not([data-paper] *) {
+  stroke: #5eb0ff;
 }
-:root[data-theme="dark"] :is(svg, svg *):not(.keep-ink, .keep-ink *):is([fill="#4f46e5" i], [fill="#4338ca" i]):not([data-paper] *) {
-  fill: #a5b4fc;
+:root[data-theme="dark"] :is(svg, svg *):not(.keep-ink, .keep-ink *):is([fill="#4f46e5" i], [fill="#4338ca" i], [fill="#0071e3" i], [fill="#0066cc" i]):not([data-paper] *) {
+  fill: #5eb0ff;
 }
-:root[data-theme="dark"] :is(svg, svg *):not(.keep-ink, .keep-ink *)[stop-color="#4f46e5" i]:not([data-paper] *) {
-  stop-color: #a5b4fc;
+:root[data-theme="dark"] :is(svg, svg *):not(.keep-ink, .keep-ink *):is([stop-color="#4f46e5" i], [stop-color="#0071e3" i]):not([data-paper] *) {
+  stop-color: #5eb0ff;
 }
 /* (the light grey body of the shape thumbnails: a soft blue-grey, so the light outline still stands out) */
 :root[data-theme="dark"] :is(svg, svg *):not(.keep-ink, .keep-ink *)[fill="#e8e8e8" i]:not([data-paper] *) {
-  fill: rgb(170 178 204 / 0.22);
+  fill: rgb(255 255 255 / 0.16);
 }
 /* The tiles of the Probability Studio: the white faces of dice and cards (and the patches under the labels) are see-through, so the
    light ink drawn on them reads */
@@ -623,9 +663,9 @@ a {
   --color-hover: #ebebeb;
   --color-line: #e6e6e6;
   --color-surface: #ffffff;
-  --color-accent: #4f46e5;
-  --color-accent-strong: #4338ca;
-  --color-accent-soft: #eceafe;
+  --color-accent: #0071e3;
+  --color-accent-strong: #0066cc;
+  --color-accent-soft: #e5f0fc;
   --color-slate-50: #f8fafc; --color-slate-100: #f1f5f9; --color-slate-200: #e2e8f0; --color-slate-300: #cbd5e1; --color-slate-400: #94a3b8; --color-slate-500: #64748b; --color-slate-600: #475569; --color-slate-700: #334155; --color-slate-800: #1e293b; --color-slate-900: #0f172a;
   --color-gray-50: #f9fafb; --color-gray-100: #f3f4f6; --color-gray-200: #e5e7eb; --color-gray-300: #d1d5db; --color-gray-400: #9ca3af; --color-gray-500: #6b7280; --color-gray-600: #4b5563; --color-gray-700: #374151; --color-gray-800: #1f2937; --color-gray-900: #111827;
   --color-neutral-50: #fafafa; --color-neutral-100: #f5f5f5; --color-neutral-200: #e5e5e5; --color-neutral-300: #d4d4d4; --color-neutral-400: #a3a3a3; --color-neutral-500: #737373; --color-neutral-600: #525252; --color-neutral-700: #404040; --color-neutral-800: #262626; --color-neutral-900: #171717;
@@ -637,4 +677,538 @@ a {
 }
 :root[data-theme="dark"] [data-paper] .bg-subtle .bg-white {
   background-color: #ffffff;
+}
+
+/* ======================================================================================================================================
+   The editor's controls and motion, as in the Labs. Motion is quick (120–280 ms) and only on what the interface draws: never on the
+   page canvas, the text being typed, or anything being dragged. Things move with `translate` / `scale` (not `transform`), so they
+   add to the transforms that place them. Nothing here reaches the Labs or the start screen (.lab, .home): they keep their own. */
+
+@keyframes ui-menu-in { from { opacity: 0; translate: 0 -4px; scale: 0.97; } }
+@keyframes ui-pop-in { from { opacity: 0; translate: 0 10px; scale: 0.96; } }
+@keyframes ui-fade-in { from { opacity: 0; } }
+@keyframes ui-rise-in { from { opacity: 0; translate: 0 6px; } }
+@keyframes ui-slide-in { from { opacity: 0; translate: 12px 0; } }
+@keyframes ui-slide-back { from { opacity: 0; translate: -12px 0; } }
+@keyframes ui-item-in { from { opacity: 0; translate: 0 -4px; scale: 0.98; } }
+@keyframes ui-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes ui-glow { 0%, 100% { opacity: 0.35; scale: 0.92; } 50% { opacity: 0.8; scale: 1.06; } }
+
+/* Menus, lists that drop down and small popovers grow out of their button; dialogs rise in over a scrim that fades in */
+:is([role="menu"], [role="listbox"]:not([aria-multiselectable]), [role="dialog"]:not([aria-modal])):not(.lab *, .home *) {
+  animation: ui-menu-in 0.14s var(--ease-out) both;
+  transform-origin: top center;
+}
+:is([role="dialog"][aria-modal="true"], [role="alertdialog"]):not(.lab *, .home *) {
+  animation: ui-pop-in 0.26s var(--ease-spring) both;
+}
+:is(.fixed.inset-0.bg-black\/30, .fixed.inset-0.bg-black\/40, .fixed.inset-0.bg-black\/50):not(.lab *, .home *) {
+  animation: ui-fade-in 0.18s ease-out both;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+[role="tooltip"]:not(.lab *, .home *) {
+  animation: ui-fade-in 0.12s ease-out both;
+}
+
+/* A panel's content as it comes in (a tab, an inspector), a step deeper in a list, and back */
+.ui-panel-in { animation: ui-rise-in 0.2s var(--ease-out) both; }
+.ui-slide-in { animation: ui-slide-in 0.22s var(--ease-out) both; }
+.ui-slide-back { animation: ui-slide-back 0.22s var(--ease-out) both; }
+[dir="rtl"] .ui-slide-in, [dir="rtl"].ui-slide-in { animation-name: ui-slide-back; }
+[dir="rtl"] .ui-slide-back, [dir="rtl"].ui-slide-back { animation-name: ui-slide-in; }
+/* Rows of a list: each new one drops in (the first ones of a list that opens come one after the other) */
+.ui-items > * { animation: ui-item-in 0.2s var(--ease-out) both; }
+.ui-items > :nth-child(2) { animation-delay: 15ms; }
+.ui-items > :nth-child(3) { animation-delay: 30ms; }
+.ui-items > :nth-child(4) { animation-delay: 45ms; }
+.ui-items > :nth-child(5) { animation-delay: 60ms; }
+.ui-items > :nth-child(n + 6) { animation-delay: 75ms; }
+/* A row on its way out (RemoveButton plays it before the row is taken away) */
+.ui-item-out {
+  pointer-events: none;
+  transition: opacity 0.14s ease-in, translate 0.14s ease-in, scale 0.14s ease-in;
+  opacity: 0;
+  translate: 0 -2px;
+  scale: 0.97;
+}
+
+/* Empty states: their picture breathes */
+.ui-empty-art { animation: ui-float 3.6s ease-in-out infinite; }
+.ui-empty-glow { animation: ui-glow 3.6s ease-in-out infinite; }
+
+/* Cards lift on hover and sink a little when pressed */
+.ui-lift {
+  transition: translate 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.ui-lift:hover { translate: 0 -2px; box-shadow: var(--ui-card-hover); }
+.ui-lift:active { translate: 0 0; scale: 0.985; transition-duration: 0.08s; }
+.ui-card { box-shadow: var(--ui-card); }
+
+/* Press feedback on every button of the editor: it gives a little under the pointer. In the base layer, so a button that sets its
+   own `scale` keeps it; not on the items of a menu or a list (they do not move). */
+@layer base {
+  :where(button, [role="button"]):not(:disabled, [role^="menuitem"], [role="option"], .lab *, .home *):active {
+    scale: 0.96;
+  }
+  :where(button, [role="button"]):not(.lab *, .home *) {
+    transition-property: color, background-color, border-color, outline-color, box-shadow, opacity, scale;
+    transition-duration: 0.12s;
+    transition-timing-function: var(--ease-out);
+  }
+}
+/* (a wide button gives less, or it would look like it shrinks) */
+:where(.ui-row):not(:disabled):active { scale: 0.985; }
+
+/* The knob of a segmented control and the line under the open tab slide to what is chosen (SlideIndicator in _features/core) */
+.ui-knob {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 7px;
+  background: var(--color-knob);
+  box-shadow: var(--ui-knob-shadow);
+  transition: left 0.28s var(--ease-spring), width 0.28s var(--ease-spring), top 0.28s var(--ease-spring), height 0.28s var(--ease-spring),
+    background-color 0.2s, opacity 0.15s;
+}
+.ui-knob[data-tone="green"] { background: #248a3d; }
+:root[data-theme="dark"] .ui-knob[data-tone="green"] { background: #1f7a35; }
+.ui-knob[data-variant="line"] { border-radius: 2px; background: var(--color-ink); box-shadow: none; }
+.ui-knob[data-variant="accent"] { background: var(--color-accent-soft); box-shadow: none; }
+.ui-knob[data-instant] { transition: none; }
+
+/* A grey group of settings (the Labs' grouped rows): the fields in it are white, with a hairline */
+.ui-group :is(.bg-subtle) {
+  background-color: var(--color-field);
+  box-shadow: var(--ui-field-edge);
+}
+.ui-group .ui-track, .ui-group .bg-track { background-color: var(--color-track); box-shadow: none; }
+
+/* Menus of the editor: the Labs' light menu, a hairline and a deep soft shadow */
+.ui-menu {
+  background: color-mix(in srgb, var(--color-surface) 96%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--ui-menu);
+}
+/* A floating bar over the desk (zoom, tools): frosted glass */
+.ui-glass {
+  background: var(--ui-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* Thin scrollbars like the Labs' */
+::-webkit-scrollbar-thumb {
+  background-color: rgb(120 120 128 / 0.3);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(120 120 128 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is([role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], [role="tooltip"]),
+  .ui-panel-in, .ui-slide-in, .ui-slide-back, .ui-items > *, .ui-empty-art, .ui-empty-glow,
+  .fixed.inset-0 {
+    animation: none !important;
+  }
+  .ui-lift:hover, .ui-lift:active { translate: none; scale: none; }
+  .ui-knob { transition: none; }
+  :where(button, [role="button"]):active { scale: none !important; }
+}
+
+/* ======================================================================================================================================
+   Modern, "Midnight Rose" (File → Appearance → Modern; `data-skin="modern"` on <html>, with data-theme="dark" under it). The palette of
+   the reference: #140B0F night, #3A1230 deep plum, #782D5B mulberry, #C85C8E rose, #F6DCE4 blush, #FF8A5B coral. Plum panels, blush text,
+   rose-to-coral for what is chosen and the main actions; the desk keeps the plain dot grid, in the night colour.
+   Same layout and controls as the other looks: only colours and light. Text pairs keep 4.5:1 or more. */
+:root[data-skin="modern"] {
+  --color-canvas: #140b0f;
+  --color-surface: #1d0f18;
+  --color-subtle: #2a1524;
+  --color-hover: rgb(246 220 228 / 0.07);
+  --color-line: #3d1d33;
+  --color-ink: #f6dce4;             /* blush: 15:1 on the panels */
+  --color-muted: #cfaebd;
+  --color-faint: #b08ea0;
+  --color-accent: #c85c8e;          /* rose: fills carry dark text (see .bg-accent below) */
+  --color-accent-strong: #ff9d76;   /* coral as text */
+  --color-accent-soft: rgb(200 92 142 / 0.2);
+  --color-pop: rgb(42 21 36 / 0.95);
+  --color-track: rgb(200 92 142 / 0.16);
+  --color-track-hover: rgb(200 92 142 / 0.26);
+  --color-knob: #5a2149;
+  --color-field: #3a1230;
+  --color-switch: #ff8a5b;
+
+  --ui-card: 0 0 0 0.5px rgb(246 220 228 / 0.1), 0 1px 3px rgb(0 0 0 / 0.4);
+  --ui-card-hover: 0 0 0 0.5px rgb(255 138 91 / 0.35), 0 12px 30px rgb(0 0 0 / 0.5), 0 0 26px -6px rgb(200 92 142 / 0.35);
+  --ui-knob-shadow: 0 1px 3px rgb(0 0 0 / 0.45), inset 0 0.5px 0 rgb(246 220 228 / 0.12);
+  --ui-field-edge: 0 0 0 0.5px rgb(246 220 228 / 0.1), 0 1px 1px rgb(0 0 0 / 0.25);
+  --ui-menu: 0 0 0 0.5px rgb(246 220 228 / 0.14), 0 16px 40px rgb(0 0 0 / 0.6), 0 0 34px -10px rgb(200 92 142 / 0.3);
+  --ui-glass: rgb(29 15 24 / 0.78);
+
+  --dark-raised: #2a1524;
+  --dark-raised-2: #3a1230;
+  --dark-hairline: rgb(246 220 228 / 0.12);
+  --dark-focus: #ff8a5b;
+  --dark-glyph-ink: #f3dbe3;
+
+  --color-slate-50: #1d0f18; --color-slate-100: #2a1524; --color-slate-200: #3a1230; --color-slate-300: #4d2342; --color-slate-400: #6a3a5c; --color-slate-500: #9a7088; --color-slate-600: #c3a3b4; --color-slate-700: #dcc1cd; --color-slate-800: #ecd5de; --color-slate-900: #f6dce4;
+  --color-gray-50: #1d0f18; --color-gray-100: #2a1524; --color-gray-200: #3a1230; --color-gray-300: #4d2342; --color-gray-400: #6a3a5c; --color-gray-500: #9a7088; --color-gray-600: #c3a3b4; --color-gray-700: #dcc1cd; --color-gray-800: #ecd5de; --color-gray-900: #f6dce4;
+  --color-zinc-50: #1d0f18; --color-zinc-100: #2a1524; --color-zinc-200: #3a1230; --color-zinc-300: #4d2342; --color-zinc-400: #6a3a5c; --color-zinc-500: #9a7088; --color-zinc-600: #c3a3b4; --color-zinc-700: #dcc1cd; --color-zinc-800: #ecd5de; --color-zinc-900: #f6dce4;
+  --color-neutral-50: #1d0f18; --color-neutral-100: #2a1524; --color-neutral-200: #3a1230; --color-neutral-300: #4d2342; --color-neutral-400: #6a3a5c; --color-neutral-500: #9a7088; --color-neutral-600: #c3a3b4; --color-neutral-700: #dcc1cd; --color-neutral-800: #ecd5de; --color-neutral-900: #f6dce4;
+  --color-stone-50: #1d0f18; --color-stone-100: #2a1524; --color-stone-200: #3a1230; --color-stone-300: #4d2342; --color-stone-400: #6a3a5c; --color-stone-500: #9a7088; --color-stone-600: #c3a3b4; --color-stone-700: #dcc1cd; --color-stone-800: #ecd5de; --color-stone-900: #f6dce4;
+  --color-red-50: color-mix(in oklab, var(--color-red-500) 10%, #1d0f18); --color-red-100: color-mix(in oklab, var(--color-red-500) 15%, #1d0f18); --color-red-200: color-mix(in oklab, var(--color-red-500) 23%, #1d0f18); --color-red-300: color-mix(in oklab, var(--color-red-500) 36%, #1d0f18);
+  --color-orange-50: color-mix(in oklab, var(--color-orange-500) 10%, #1d0f18); --color-orange-100: color-mix(in oklab, var(--color-orange-500) 15%, #1d0f18); --color-orange-200: color-mix(in oklab, var(--color-orange-500) 23%, #1d0f18); --color-orange-300: color-mix(in oklab, var(--color-orange-500) 36%, #1d0f18);
+  --color-amber-50: color-mix(in oklab, var(--color-amber-500) 10%, #1d0f18); --color-amber-100: color-mix(in oklab, var(--color-amber-500) 15%, #1d0f18); --color-amber-200: color-mix(in oklab, var(--color-amber-500) 23%, #1d0f18); --color-amber-300: color-mix(in oklab, var(--color-amber-500) 36%, #1d0f18);
+  --color-yellow-50: color-mix(in oklab, var(--color-yellow-500) 10%, #1d0f18); --color-yellow-100: color-mix(in oklab, var(--color-yellow-500) 15%, #1d0f18); --color-yellow-200: color-mix(in oklab, var(--color-yellow-500) 23%, #1d0f18); --color-yellow-300: color-mix(in oklab, var(--color-yellow-500) 36%, #1d0f18);
+  --color-lime-50: color-mix(in oklab, var(--color-lime-500) 10%, #1d0f18); --color-lime-100: color-mix(in oklab, var(--color-lime-500) 15%, #1d0f18); --color-lime-200: color-mix(in oklab, var(--color-lime-500) 23%, #1d0f18); --color-lime-300: color-mix(in oklab, var(--color-lime-500) 36%, #1d0f18);
+  --color-green-50: color-mix(in oklab, var(--color-green-500) 10%, #1d0f18); --color-green-100: color-mix(in oklab, var(--color-green-500) 15%, #1d0f18); --color-green-200: color-mix(in oklab, var(--color-green-500) 23%, #1d0f18); --color-green-300: color-mix(in oklab, var(--color-green-500) 36%, #1d0f18);
+  --color-emerald-50: color-mix(in oklab, var(--color-emerald-500) 10%, #1d0f18); --color-emerald-100: color-mix(in oklab, var(--color-emerald-500) 15%, #1d0f18); --color-emerald-200: color-mix(in oklab, var(--color-emerald-500) 23%, #1d0f18); --color-emerald-300: color-mix(in oklab, var(--color-emerald-500) 36%, #1d0f18);
+  --color-teal-50: color-mix(in oklab, var(--color-teal-500) 10%, #1d0f18); --color-teal-100: color-mix(in oklab, var(--color-teal-500) 15%, #1d0f18); --color-teal-200: color-mix(in oklab, var(--color-teal-500) 23%, #1d0f18); --color-teal-300: color-mix(in oklab, var(--color-teal-500) 36%, #1d0f18);
+  --color-cyan-50: color-mix(in oklab, var(--color-cyan-500) 10%, #1d0f18); --color-cyan-100: color-mix(in oklab, var(--color-cyan-500) 15%, #1d0f18); --color-cyan-200: color-mix(in oklab, var(--color-cyan-500) 23%, #1d0f18); --color-cyan-300: color-mix(in oklab, var(--color-cyan-500) 36%, #1d0f18);
+  --color-sky-50: color-mix(in oklab, var(--color-sky-500) 10%, #1d0f18); --color-sky-100: color-mix(in oklab, var(--color-sky-500) 15%, #1d0f18); --color-sky-200: color-mix(in oklab, var(--color-sky-500) 23%, #1d0f18); --color-sky-300: color-mix(in oklab, var(--color-sky-500) 36%, #1d0f18);
+  --color-blue-50: color-mix(in oklab, var(--color-blue-500) 10%, #1d0f18); --color-blue-100: color-mix(in oklab, var(--color-blue-500) 15%, #1d0f18); --color-blue-200: color-mix(in oklab, var(--color-blue-500) 23%, #1d0f18); --color-blue-300: color-mix(in oklab, var(--color-blue-500) 36%, #1d0f18);
+  --color-violet-50: color-mix(in oklab, var(--color-violet-500) 10%, #1d0f18); --color-violet-100: color-mix(in oklab, var(--color-violet-500) 15%, #1d0f18); --color-violet-200: color-mix(in oklab, var(--color-violet-500) 23%, #1d0f18); --color-violet-300: color-mix(in oklab, var(--color-violet-500) 36%, #1d0f18);
+  --color-purple-50: color-mix(in oklab, var(--color-purple-500) 10%, #1d0f18); --color-purple-100: color-mix(in oklab, var(--color-purple-500) 15%, #1d0f18); --color-purple-200: color-mix(in oklab, var(--color-purple-500) 23%, #1d0f18); --color-purple-300: color-mix(in oklab, var(--color-purple-500) 36%, #1d0f18);
+  --color-fuchsia-50: color-mix(in oklab, var(--color-fuchsia-500) 10%, #1d0f18); --color-fuchsia-100: color-mix(in oklab, var(--color-fuchsia-500) 15%, #1d0f18); --color-fuchsia-200: color-mix(in oklab, var(--color-fuchsia-500) 23%, #1d0f18); --color-fuchsia-300: color-mix(in oklab, var(--color-fuchsia-500) 36%, #1d0f18);
+  --color-pink-50: color-mix(in oklab, var(--color-pink-500) 10%, #1d0f18); --color-pink-100: color-mix(in oklab, var(--color-pink-500) 15%, #1d0f18); --color-pink-200: color-mix(in oklab, var(--color-pink-500) 23%, #1d0f18); --color-pink-300: color-mix(in oklab, var(--color-pink-500) 36%, #1d0f18);
+  --color-rose-50: color-mix(in oklab, var(--color-rose-500) 10%, #1d0f18); --color-rose-100: color-mix(in oklab, var(--color-rose-500) 15%, #1d0f18); --color-rose-200: color-mix(in oklab, var(--color-rose-500) 23%, #1d0f18); --color-rose-300: color-mix(in oklab, var(--color-rose-500) 36%, #1d0f18);
+  /* what still says indigo (the old accent) is the rose */
+  --color-indigo-50: color-mix(in oklab, #c85c8e 10%, #1d0f18); --color-indigo-100: color-mix(in oklab, #c85c8e 16%, #1d0f18); --color-indigo-200: color-mix(in oklab, #c85c8e 26%, #1d0f18); --color-indigo-300: color-mix(in oklab, #c85c8e 40%, #1d0f18); --color-indigo-400: #e07aa6; --color-indigo-500: #c85c8e; --color-indigo-600: #a8467a; --color-indigo-700: #ff9d76; --color-indigo-800: #ffc2a6; --color-indigo-900: #f6dce4;
+}
+
+/* The desk: the plain dot grid of the other looks, in the colours of the palette — nothing that pulls the eye off the page */
+:root[data-skin="modern"] .workspace-dots {
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(rgb(246 220 228 / 0.13) 1.2px, transparent 1.2px);
+  background-size: 20px 20px;
+  background-repeat: repeat;
+}
+/* The paper: lifted off the desk by a plain shadow */
+:root[data-skin="modern"] .paper-shadow {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.06),
+    0 2px 6px rgb(0 0 0 / 0.45),
+    0 20px 48px -12px rgb(0 0 0 / 0.8);
+}
+
+/* The top bar: plum light at its ends, a rose-to-coral hairline under it */
+:root[data-skin="modern"] [data-bar="bar.top"] {
+  background:
+    linear-gradient(90deg, rgb(120 45 91 / 0.35), transparent 30%, transparent 70%, rgb(200 92 142 / 0.18)),
+    var(--color-surface);
+  border-bottom-color: transparent;
+  box-shadow: inset 0 -1px 0 rgb(200 92 142 / 0.28);
+}
+/* The side panels: plum light rising from their foot */
+:root[data-skin="modern"] aside[data-bar] > .bg-surface {
+  background-image: linear-gradient(to bottom, var(--color-surface) 50%, #26101f 100%);
+}
+
+/* Main actions: the reference's last two swatches, rose into coral, with dark text and a warm glow */
+:root[data-skin="modern"] .bg-accent:not(.lab *, .home *) {
+  background-image: linear-gradient(135deg, #e0709f 0%, #ff8a5b 100%);
+}
+:root[data-skin="modern"] .bg-accent.text-white:not(.lab *, .home *),
+:root[data-skin="modern"] .bg-accent:not(.lab *, .home *) :is(.text-white, svg) {
+  color: #24091a;
+}
+:root[data-skin="modern"] button.bg-accent:not(:disabled, .lab *, .home *) {
+  box-shadow: 0 0 0 0.5px rgb(255 157 118 / 0.4), 0 4px 16px -4px rgb(255 138 91 / 0.55);
+}
+:root[data-skin="modern"] .bg-accent-strong,
+:root[data-skin="modern"] .hover\:bg-accent-strong:hover {
+  background-color: #a8467a;
+}
+/* The knob of a segmented control: a raised mulberry tile with a lit top edge */
+:root[data-skin="modern"] .ui-knob:not([data-variant]) {
+  background: linear-gradient(180deg, #6a2856, #4a1a3d);
+}
+:root[data-skin="modern"] .ui-knob[data-tone="green"] {
+  background: linear-gradient(135deg, #e0709f, #ff8a5b);
+}
+:root[data-skin="modern"] [data-tone="green"][aria-pressed="true"] {
+  color: #24091a;
+}
+/* Floating bars over the desk: frosted plum, with a rose edge */
+:root[data-skin="modern"] .ui-glass {
+  border-color: rgb(200 92 142 / 0.25);
+}
+:root[data-skin="modern"] .ui-group {
+  box-shadow: inset 0 0 0 0.5px rgb(246 220 228 / 0.07);
+}
+:root[data-skin="modern"] .ui-lift:hover {
+  background-color: color-mix(in srgb, var(--color-subtle) 70%, #5a2149);
+}
+
+/* Frosted bars, scrims, selection, scrollbars */
+:root[data-skin="modern"] :is(.bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95) {
+  background-color: rgb(42 21 36 / 0.9);
+}
+:root[data-skin="modern"] .bg-surface\/95 {
+  background-color: rgb(29 15 24 / 0.95);
+}
+:root[data-skin="modern"] :is(.bg-black\/30, .bg-black\/40, .bg-black\/50) {
+  background-color: rgb(12 4 9 / 0.62);
+}
+:root[data-skin="modern"] ::selection {
+  background: rgb(200 92 142 / 0.4);
+}
+:root[data-skin="modern"] ::-webkit-scrollbar-thumb {
+  background-color: rgb(246 220 228 / 0.18);
+}
+:root[data-skin="modern"] ::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(246 220 228 / 0.32);
+}
+/* The accent ink of the little pictures: coral */
+:root[data-skin="modern"] :is(svg, svg *):not(.keep-ink, .keep-ink *):is([stroke="#4f46e5" i], [stroke="#4338ca" i], [stroke="#0071e3" i], [stroke="#0066cc" i]):not([data-paper] *) {
+  stroke: #ff9d76;
+}
+:root[data-skin="modern"] :is(svg, svg *):not(.keep-ink, .keep-ink *):is([fill="#4f46e5" i], [fill="#4338ca" i], [fill="#0071e3" i], [fill="#0066cc" i]):not([data-paper] *) {
+  fill: #ff9d76;
+}
+
+/* ---- Modern, "Deep Teal": #0A0F14 night, #0F3D3E deep teal, #2E6F73 teal, #7FB3B8 aqua, #EADCC8 sand, #C6601F rust. Teal panels, sand
+   text, rust for what is chosen and the main actions; the desk keeps the plain dot grid, in the night colour. (Only these six colours,
+   and mixes of two of them.) */
+:root[data-skin="modern"][data-palette="teal"] {
+  --color-canvas: #0a0f14;
+  --color-surface: #0b1c20;
+  --color-subtle: #0d282b;
+  --color-hover: rgb(234 220 200 / 0.07);
+  --color-line: #1b5153;
+  --color-ink: #eadcc8;
+  --color-muted: #bacac1;
+  --color-faint: #7fb3b8;
+  --color-accent: #c6601f;
+  --color-accent-strong: #d59466;
+  --color-accent-soft: rgb(198 96 31 / 0.22);
+  --color-pop: rgb(13 40 43 / 0.95);
+  --color-track: rgb(127 179 184 / 0.14);
+  --color-track-hover: rgb(127 179 184 / 0.22);
+  --color-knob: #2e6f73;
+  --color-field: #0f3d3e;
+  --color-switch: #c6601f;
+
+  --ui-card: 0 0 0 0.5px rgb(127 179 184 / 0.14), 0 1px 3px rgb(0 0 0 / 0.4);
+  --ui-card-hover: 0 0 0 0.5px rgb(198 96 31 / 0.45), 0 12px 30px rgb(0 0 0 / 0.5), 0 0 26px -6px rgb(46 111 115 / 0.5);
+  --ui-knob-shadow: 0 1px 3px rgb(0 0 0 / 0.45), inset 0 0.5px 0 rgb(127 179 184 / 0.25);
+  --ui-field-edge: 0 0 0 0.5px rgb(127 179 184 / 0.14), 0 1px 1px rgb(0 0 0 / 0.25);
+  --ui-menu: 0 0 0 0.5px rgb(127 179 184 / 0.18), 0 16px 40px rgb(0 0 0 / 0.6), 0 0 34px -10px rgb(46 111 115 / 0.45);
+  --ui-glass: rgb(11 28 32 / 0.8);
+
+  --dark-raised: #0d282b;
+  --dark-raised-2: #0f3d3e;
+  --dark-hairline: rgb(127 179 184 / 0.14);
+  --dark-focus: #c6601f;
+  --dark-glyph-ink: #eadcc8;
+
+  --color-slate-50: #0b1c20; --color-slate-100: #0d282b; --color-slate-200: #0f3d3e; --color-slate-300: #1f5659; --color-slate-400: #2e6f73; --color-slate-500: #579196; --color-slate-600: #7fb3b8; --color-slate-700: #b5c8c0; --color-slate-800: #d5d4c5; --color-slate-900: #eadcc8;
+  --color-gray-50: #0b1c20; --color-gray-100: #0d282b; --color-gray-200: #0f3d3e; --color-gray-300: #1f5659; --color-gray-400: #2e6f73; --color-gray-500: #579196; --color-gray-600: #7fb3b8; --color-gray-700: #b5c8c0; --color-gray-800: #d5d4c5; --color-gray-900: #eadcc8;
+  --color-zinc-50: #0b1c20; --color-zinc-100: #0d282b; --color-zinc-200: #0f3d3e; --color-zinc-300: #1f5659; --color-zinc-400: #2e6f73; --color-zinc-500: #579196; --color-zinc-600: #7fb3b8; --color-zinc-700: #b5c8c0; --color-zinc-800: #d5d4c5; --color-zinc-900: #eadcc8;
+  --color-neutral-50: #0b1c20; --color-neutral-100: #0d282b; --color-neutral-200: #0f3d3e; --color-neutral-300: #1f5659; --color-neutral-400: #2e6f73; --color-neutral-500: #579196; --color-neutral-600: #7fb3b8; --color-neutral-700: #b5c8c0; --color-neutral-800: #d5d4c5; --color-neutral-900: #eadcc8;
+  --color-stone-50: #0b1c20; --color-stone-100: #0d282b; --color-stone-200: #0f3d3e; --color-stone-300: #1f5659; --color-stone-400: #2e6f73; --color-stone-500: #579196; --color-stone-600: #7fb3b8; --color-stone-700: #b5c8c0; --color-stone-800: #d5d4c5; --color-stone-900: #eadcc8;
+  --color-red-50: color-mix(in oklab, var(--color-red-500) 10%, #0b1c20); --color-red-100: color-mix(in oklab, var(--color-red-500) 15%, #0b1c20); --color-red-200: color-mix(in oklab, var(--color-red-500) 23%, #0b1c20); --color-red-300: color-mix(in oklab, var(--color-red-500) 36%, #0b1c20);
+  --color-orange-50: color-mix(in oklab, var(--color-orange-500) 10%, #0b1c20); --color-orange-100: color-mix(in oklab, var(--color-orange-500) 15%, #0b1c20); --color-orange-200: color-mix(in oklab, var(--color-orange-500) 23%, #0b1c20); --color-orange-300: color-mix(in oklab, var(--color-orange-500) 36%, #0b1c20);
+  --color-amber-50: color-mix(in oklab, var(--color-amber-500) 10%, #0b1c20); --color-amber-100: color-mix(in oklab, var(--color-amber-500) 15%, #0b1c20); --color-amber-200: color-mix(in oklab, var(--color-amber-500) 23%, #0b1c20); --color-amber-300: color-mix(in oklab, var(--color-amber-500) 36%, #0b1c20);
+  --color-yellow-50: color-mix(in oklab, var(--color-yellow-500) 10%, #0b1c20); --color-yellow-100: color-mix(in oklab, var(--color-yellow-500) 15%, #0b1c20); --color-yellow-200: color-mix(in oklab, var(--color-yellow-500) 23%, #0b1c20); --color-yellow-300: color-mix(in oklab, var(--color-yellow-500) 36%, #0b1c20);
+  --color-lime-50: color-mix(in oklab, var(--color-lime-500) 10%, #0b1c20); --color-lime-100: color-mix(in oklab, var(--color-lime-500) 15%, #0b1c20); --color-lime-200: color-mix(in oklab, var(--color-lime-500) 23%, #0b1c20); --color-lime-300: color-mix(in oklab, var(--color-lime-500) 36%, #0b1c20);
+  --color-green-50: color-mix(in oklab, var(--color-green-500) 10%, #0b1c20); --color-green-100: color-mix(in oklab, var(--color-green-500) 15%, #0b1c20); --color-green-200: color-mix(in oklab, var(--color-green-500) 23%, #0b1c20); --color-green-300: color-mix(in oklab, var(--color-green-500) 36%, #0b1c20);
+  --color-emerald-50: color-mix(in oklab, var(--color-emerald-500) 10%, #0b1c20); --color-emerald-100: color-mix(in oklab, var(--color-emerald-500) 15%, #0b1c20); --color-emerald-200: color-mix(in oklab, var(--color-emerald-500) 23%, #0b1c20); --color-emerald-300: color-mix(in oklab, var(--color-emerald-500) 36%, #0b1c20);
+  --color-teal-50: color-mix(in oklab, var(--color-teal-500) 10%, #0b1c20); --color-teal-100: color-mix(in oklab, var(--color-teal-500) 15%, #0b1c20); --color-teal-200: color-mix(in oklab, var(--color-teal-500) 23%, #0b1c20); --color-teal-300: color-mix(in oklab, var(--color-teal-500) 36%, #0b1c20);
+  --color-cyan-50: color-mix(in oklab, var(--color-cyan-500) 10%, #0b1c20); --color-cyan-100: color-mix(in oklab, var(--color-cyan-500) 15%, #0b1c20); --color-cyan-200: color-mix(in oklab, var(--color-cyan-500) 23%, #0b1c20); --color-cyan-300: color-mix(in oklab, var(--color-cyan-500) 36%, #0b1c20);
+  --color-sky-50: color-mix(in oklab, var(--color-sky-500) 10%, #0b1c20); --color-sky-100: color-mix(in oklab, var(--color-sky-500) 15%, #0b1c20); --color-sky-200: color-mix(in oklab, var(--color-sky-500) 23%, #0b1c20); --color-sky-300: color-mix(in oklab, var(--color-sky-500) 36%, #0b1c20);
+  --color-blue-50: color-mix(in oklab, var(--color-blue-500) 10%, #0b1c20); --color-blue-100: color-mix(in oklab, var(--color-blue-500) 15%, #0b1c20); --color-blue-200: color-mix(in oklab, var(--color-blue-500) 23%, #0b1c20); --color-blue-300: color-mix(in oklab, var(--color-blue-500) 36%, #0b1c20);
+  --color-violet-50: color-mix(in oklab, var(--color-violet-500) 10%, #0b1c20); --color-violet-100: color-mix(in oklab, var(--color-violet-500) 15%, #0b1c20); --color-violet-200: color-mix(in oklab, var(--color-violet-500) 23%, #0b1c20); --color-violet-300: color-mix(in oklab, var(--color-violet-500) 36%, #0b1c20);
+  --color-purple-50: color-mix(in oklab, var(--color-purple-500) 10%, #0b1c20); --color-purple-100: color-mix(in oklab, var(--color-purple-500) 15%, #0b1c20); --color-purple-200: color-mix(in oklab, var(--color-purple-500) 23%, #0b1c20); --color-purple-300: color-mix(in oklab, var(--color-purple-500) 36%, #0b1c20);
+  --color-fuchsia-50: color-mix(in oklab, var(--color-fuchsia-500) 10%, #0b1c20); --color-fuchsia-100: color-mix(in oklab, var(--color-fuchsia-500) 15%, #0b1c20); --color-fuchsia-200: color-mix(in oklab, var(--color-fuchsia-500) 23%, #0b1c20); --color-fuchsia-300: color-mix(in oklab, var(--color-fuchsia-500) 36%, #0b1c20);
+  --color-pink-50: color-mix(in oklab, var(--color-pink-500) 10%, #0b1c20); --color-pink-100: color-mix(in oklab, var(--color-pink-500) 15%, #0b1c20); --color-pink-200: color-mix(in oklab, var(--color-pink-500) 23%, #0b1c20); --color-pink-300: color-mix(in oklab, var(--color-pink-500) 36%, #0b1c20);
+  --color-rose-50: color-mix(in oklab, var(--color-rose-500) 10%, #0b1c20); --color-rose-100: color-mix(in oklab, var(--color-rose-500) 15%, #0b1c20); --color-rose-200: color-mix(in oklab, var(--color-rose-500) 23%, #0b1c20); --color-rose-300: color-mix(in oklab, var(--color-rose-500) 36%, #0b1c20);
+  --color-indigo-50: color-mix(in oklab, #c6601f 10%, #0b1c20); --color-indigo-100: color-mix(in oklab, #c6601f 16%, #0b1c20); --color-indigo-200: color-mix(in oklab, #c6601f 26%, #0b1c20); --color-indigo-300: color-mix(in oklab, #c6601f 40%, #0b1c20); --color-indigo-400: #cd7941; --color-indigo-500: #c6601f; --color-indigo-600: #c6601f; --color-indigo-700: #d59466; --color-indigo-800: #ddb18d; --color-indigo-900: #eadcc8;
+}
+:root[data-skin="modern"][data-palette="teal"] .workspace-dots {
+  background-image: radial-gradient(rgb(127 179 184 / 0.16) 1.2px, transparent 1.2px);
+}
+:root[data-skin="modern"][data-palette="teal"] [data-bar="bar.top"] {
+  background: linear-gradient(90deg, rgb(46 111 115 / 0.3), transparent 30%, transparent 70%, rgb(198 96 31 / 0.14)), var(--color-surface);
+  box-shadow: inset 0 -1px 0 rgb(198 96 31 / 0.35);
+}
+:root[data-skin="modern"][data-palette="teal"] aside[data-bar] > .bg-surface {
+  background-image: linear-gradient(to bottom, var(--color-surface) 50%, #0d3032 100%);
+}
+:root[data-skin="modern"][data-palette="teal"] .bg-accent:not(.lab *, .home *) {
+  background-image: linear-gradient(135deg, #cd7941 0%, #c6601f 100%);
+}
+:root[data-skin="modern"][data-palette="teal"] .bg-accent.text-white:not(.lab *, .home *),
+:root[data-skin="modern"][data-palette="teal"] .bg-accent:not(.lab *, .home *) :is(.text-white, svg) {
+  color: #0a0f14;
+}
+:root[data-skin="modern"][data-palette="teal"] button.bg-accent:not(:disabled, .lab *, .home *) {
+  box-shadow: 0 0 0 0.5px rgb(234 220 200 / 0.3), 0 4px 16px -4px rgb(198 96 31 / 0.6);
+}
+:root[data-skin="modern"][data-palette="teal"] .bg-accent-strong,
+:root[data-skin="modern"][data-palette="teal"] .hover\:bg-accent-strong:hover {
+  background-color: #c6601f;
+}
+:root[data-skin="modern"][data-palette="teal"] .ui-knob:not([data-variant]) {
+  background: linear-gradient(180deg, #2e6f73, #1d5456);
+}
+:root[data-skin="modern"][data-palette="teal"] .ui-knob[data-tone="green"] {
+  background: linear-gradient(135deg, #cd7941, #c6601f);
+}
+:root[data-skin="modern"][data-palette="teal"] [data-tone="green"][aria-pressed="true"] {
+  color: #0a0f14;
+}
+:root[data-skin="modern"][data-palette="teal"] .ui-glass {
+  border-color: rgb(127 179 184 / 0.22);
+}
+:root[data-skin="modern"][data-palette="teal"] .ui-group {
+  box-shadow: inset 0 0 0 0.5px rgb(127 179 184 / 0.08);
+}
+:root[data-skin="modern"][data-palette="teal"] .ui-lift:hover {
+  background-color: #0e3536;
+}
+:root[data-skin="modern"][data-palette="teal"] :is(.bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95) {
+  background-color: rgb(13 40 43 / 0.9);
+}
+:root[data-skin="modern"][data-palette="teal"] .bg-surface\/95 {
+  background-color: rgb(11 28 32 / 0.95);
+}
+:root[data-skin="modern"][data-palette="teal"] :is(.bg-black\/30, .bg-black\/40, .bg-black\/50) {
+  background-color: rgb(10 15 20 / 0.65);
+}
+:root[data-skin="modern"][data-palette="teal"] ::selection {
+  background: rgb(46 111 115 / 0.6);
+}
+:root[data-skin="modern"][data-palette="teal"] ::-webkit-scrollbar-thumb {
+  background-color: rgb(127 179 184 / 0.22);
+}
+:root[data-skin="modern"][data-palette="teal"] ::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(127 179 184 / 0.38);
+}
+:root[data-skin="modern"][data-palette="teal"] :is(svg, svg *):not(.keep-ink, .keep-ink *):is([stroke="#4f46e5" i], [stroke="#4338ca" i], [stroke="#0071e3" i], [stroke="#0066cc" i]):not([data-paper] *) {
+  stroke: #d59466;
+}
+:root[data-skin="modern"][data-palette="teal"] :is(svg, svg *):not(.keep-ink, .keep-ink *):is([fill="#4f46e5" i], [fill="#4338ca" i], [fill="#0071e3" i], [fill="#0066cc" i]):not([data-paper] *) {
+  fill: #d59466;
+}
+
+/* ---- Modern, "Night Blue": the blue of Photoshop — a near-black navy (its icon's #001E36, darker still around the page), Adobe's #1473E6
+   for the main actions and the switches, Photoshop's bright #31A8FF for what is chosen and the accent as text, ice-blue text. The desk
+   keeps the plain dot grid. */
+:root[data-skin="modern"][data-palette="night"] {
+  --color-canvas: #000a14;
+  --color-surface: #00111f;
+  --color-subtle: #001a2e;
+  --color-hover: rgb(49 168 255 / 0.08);
+  --color-line: #0a2f4d;
+  --color-ink: #e2f1ff;
+  --color-muted: #9fbdd8;
+  --color-faint: #86a6c4;
+  --color-accent: #1473e6;
+  --color-accent-strong: #31a8ff;
+  --color-accent-soft: rgb(49 168 255 / 0.16);
+  --color-pop: rgb(0 26 46 / 0.96);
+  --color-track: rgb(49 168 255 / 0.11);
+  --color-track-hover: rgb(49 168 255 / 0.18);
+  --color-knob: #0d3a62;
+  --color-field: #00243f;
+  --color-switch: #1473e6;
+
+  --ui-card: 0 0 0 0.5px rgb(49 168 255 / 0.14), 0 1px 3px rgb(0 0 0 / 0.5);
+  --ui-card-hover: 0 0 0 0.5px rgb(49 168 255 / 0.5), 0 12px 30px rgb(0 0 0 / 0.6), 0 0 22px -6px rgb(49 168 255 / 0.35);
+  --ui-knob-shadow: 0 1px 3px rgb(0 0 0 / 0.55), inset 0 0.5px 0 rgb(191 227 255 / 0.18);
+  --ui-field-edge: 0 0 0 0.5px rgb(49 168 255 / 0.14), 0 1px 1px rgb(0 0 0 / 0.35);
+  --ui-menu: 0 0 0 0.5px rgb(49 168 255 / 0.2), 0 16px 40px rgb(0 0 0 / 0.7), 0 0 30px -10px rgb(49 168 255 / 0.3);
+  --ui-glass: rgb(0 17 31 / 0.84);
+
+  --dark-raised: #001a2e;
+  --dark-raised-2: #00243f;
+  --dark-hairline: rgb(49 168 255 / 0.14);
+  --dark-focus: #31a8ff;
+  --dark-glyph-ink: #e2f1ff;
+
+  --color-slate-50: #00111f; --color-slate-100: #001a2e; --color-slate-200: #00243f; --color-slate-300: #0a2f4d; --color-slate-400: #1d4a70; --color-slate-500: #5b83a6; --color-slate-600: #86a6c4; --color-slate-700: #9fbdd8; --color-slate-800: #cfe6fa; --color-slate-900: #e2f1ff;
+  --color-gray-50: #00111f; --color-gray-100: #001a2e; --color-gray-200: #00243f; --color-gray-300: #0a2f4d; --color-gray-400: #1d4a70; --color-gray-500: #5b83a6; --color-gray-600: #86a6c4; --color-gray-700: #9fbdd8; --color-gray-800: #cfe6fa; --color-gray-900: #e2f1ff;
+  --color-zinc-50: #00111f; --color-zinc-100: #001a2e; --color-zinc-200: #00243f; --color-zinc-300: #0a2f4d; --color-zinc-400: #1d4a70; --color-zinc-500: #5b83a6; --color-zinc-600: #86a6c4; --color-zinc-700: #9fbdd8; --color-zinc-800: #cfe6fa; --color-zinc-900: #e2f1ff;
+  --color-neutral-50: #00111f; --color-neutral-100: #001a2e; --color-neutral-200: #00243f; --color-neutral-300: #0a2f4d; --color-neutral-400: #1d4a70; --color-neutral-500: #5b83a6; --color-neutral-600: #86a6c4; --color-neutral-700: #9fbdd8; --color-neutral-800: #cfe6fa; --color-neutral-900: #e2f1ff;
+  --color-stone-50: #00111f; --color-stone-100: #001a2e; --color-stone-200: #00243f; --color-stone-300: #0a2f4d; --color-stone-400: #1d4a70; --color-stone-500: #5b83a6; --color-stone-600: #86a6c4; --color-stone-700: #9fbdd8; --color-stone-800: #cfe6fa; --color-stone-900: #e2f1ff;
+  --color-red-50: color-mix(in oklab, var(--color-red-500) 10%, #00111f); --color-red-100: color-mix(in oklab, var(--color-red-500) 15%, #00111f); --color-red-200: color-mix(in oklab, var(--color-red-500) 23%, #00111f); --color-red-300: color-mix(in oklab, var(--color-red-500) 36%, #00111f);
+  --color-orange-50: color-mix(in oklab, var(--color-orange-500) 10%, #00111f); --color-orange-100: color-mix(in oklab, var(--color-orange-500) 15%, #00111f); --color-orange-200: color-mix(in oklab, var(--color-orange-500) 23%, #00111f); --color-orange-300: color-mix(in oklab, var(--color-orange-500) 36%, #00111f);
+  --color-amber-50: color-mix(in oklab, var(--color-amber-500) 10%, #00111f); --color-amber-100: color-mix(in oklab, var(--color-amber-500) 15%, #00111f); --color-amber-200: color-mix(in oklab, var(--color-amber-500) 23%, #00111f); --color-amber-300: color-mix(in oklab, var(--color-amber-500) 36%, #00111f);
+  --color-yellow-50: color-mix(in oklab, var(--color-yellow-500) 10%, #00111f); --color-yellow-100: color-mix(in oklab, var(--color-yellow-500) 15%, #00111f); --color-yellow-200: color-mix(in oklab, var(--color-yellow-500) 23%, #00111f); --color-yellow-300: color-mix(in oklab, var(--color-yellow-500) 36%, #00111f);
+  --color-lime-50: color-mix(in oklab, var(--color-lime-500) 10%, #00111f); --color-lime-100: color-mix(in oklab, var(--color-lime-500) 15%, #00111f); --color-lime-200: color-mix(in oklab, var(--color-lime-500) 23%, #00111f); --color-lime-300: color-mix(in oklab, var(--color-lime-500) 36%, #00111f);
+  --color-green-50: color-mix(in oklab, var(--color-green-500) 10%, #00111f); --color-green-100: color-mix(in oklab, var(--color-green-500) 15%, #00111f); --color-green-200: color-mix(in oklab, var(--color-green-500) 23%, #00111f); --color-green-300: color-mix(in oklab, var(--color-green-500) 36%, #00111f);
+  --color-emerald-50: color-mix(in oklab, var(--color-emerald-500) 10%, #00111f); --color-emerald-100: color-mix(in oklab, var(--color-emerald-500) 15%, #00111f); --color-emerald-200: color-mix(in oklab, var(--color-emerald-500) 23%, #00111f); --color-emerald-300: color-mix(in oklab, var(--color-emerald-500) 36%, #00111f);
+  --color-teal-50: color-mix(in oklab, var(--color-teal-500) 10%, #00111f); --color-teal-100: color-mix(in oklab, var(--color-teal-500) 15%, #00111f); --color-teal-200: color-mix(in oklab, var(--color-teal-500) 23%, #00111f); --color-teal-300: color-mix(in oklab, var(--color-teal-500) 36%, #00111f);
+  --color-cyan-50: color-mix(in oklab, var(--color-cyan-500) 10%, #00111f); --color-cyan-100: color-mix(in oklab, var(--color-cyan-500) 15%, #00111f); --color-cyan-200: color-mix(in oklab, var(--color-cyan-500) 23%, #00111f); --color-cyan-300: color-mix(in oklab, var(--color-cyan-500) 36%, #00111f);
+  --color-sky-50: color-mix(in oklab, var(--color-sky-500) 10%, #00111f); --color-sky-100: color-mix(in oklab, var(--color-sky-500) 15%, #00111f); --color-sky-200: color-mix(in oklab, var(--color-sky-500) 23%, #00111f); --color-sky-300: color-mix(in oklab, var(--color-sky-500) 36%, #00111f);
+  --color-blue-50: color-mix(in oklab, var(--color-blue-500) 10%, #00111f); --color-blue-100: color-mix(in oklab, var(--color-blue-500) 15%, #00111f); --color-blue-200: color-mix(in oklab, var(--color-blue-500) 23%, #00111f); --color-blue-300: color-mix(in oklab, var(--color-blue-500) 36%, #00111f);
+  --color-violet-50: color-mix(in oklab, var(--color-violet-500) 10%, #00111f); --color-violet-100: color-mix(in oklab, var(--color-violet-500) 15%, #00111f); --color-violet-200: color-mix(in oklab, var(--color-violet-500) 23%, #00111f); --color-violet-300: color-mix(in oklab, var(--color-violet-500) 36%, #00111f);
+  --color-purple-50: color-mix(in oklab, var(--color-purple-500) 10%, #00111f); --color-purple-100: color-mix(in oklab, var(--color-purple-500) 15%, #00111f); --color-purple-200: color-mix(in oklab, var(--color-purple-500) 23%, #00111f); --color-purple-300: color-mix(in oklab, var(--color-purple-500) 36%, #00111f);
+  --color-fuchsia-50: color-mix(in oklab, var(--color-fuchsia-500) 10%, #00111f); --color-fuchsia-100: color-mix(in oklab, var(--color-fuchsia-500) 15%, #00111f); --color-fuchsia-200: color-mix(in oklab, var(--color-fuchsia-500) 23%, #00111f); --color-fuchsia-300: color-mix(in oklab, var(--color-fuchsia-500) 36%, #00111f);
+  --color-pink-50: color-mix(in oklab, var(--color-pink-500) 10%, #00111f); --color-pink-100: color-mix(in oklab, var(--color-pink-500) 15%, #00111f); --color-pink-200: color-mix(in oklab, var(--color-pink-500) 23%, #00111f); --color-pink-300: color-mix(in oklab, var(--color-pink-500) 36%, #00111f);
+  --color-rose-50: color-mix(in oklab, var(--color-rose-500) 10%, #00111f); --color-rose-100: color-mix(in oklab, var(--color-rose-500) 15%, #00111f); --color-rose-200: color-mix(in oklab, var(--color-rose-500) 23%, #00111f); --color-rose-300: color-mix(in oklab, var(--color-rose-500) 36%, #00111f);
+  --color-indigo-50: color-mix(in oklab, #31a8ff 10%, #00111f); --color-indigo-100: color-mix(in oklab, #31a8ff 16%, #00111f); --color-indigo-200: color-mix(in oklab, #31a8ff 26%, #00111f); --color-indigo-300: color-mix(in oklab, #31a8ff 40%, #00111f); --color-indigo-400: #31a8ff; --color-indigo-500: #31a8ff; --color-indigo-600: #1473e6; --color-indigo-700: #31a8ff; --color-indigo-800: #bfe3ff; --color-indigo-900: #e2f1ff;
+}
+:root[data-skin="modern"][data-palette="night"] .workspace-dots {
+  background-image: radial-gradient(rgb(49 168 255 / 0.14) 1.2px, transparent 1.2px);
+}
+:root[data-skin="modern"][data-palette="night"] [data-bar="bar.top"] {
+  background: linear-gradient(90deg, rgb(49 168 255 / 0.1), transparent 30%, transparent 70%, rgb(49 168 255 / 0.08)), var(--color-surface);
+  box-shadow: inset 0 -1px 0 rgb(49 168 255 / 0.35);
+}
+:root[data-skin="modern"][data-palette="night"] aside[data-bar] > .bg-surface {
+  background-image: linear-gradient(to bottom, var(--color-surface) 50%, #00172a 100%);
+}
+:root[data-skin="modern"][data-palette="night"] .bg-accent:not(.lab *, .home *) {
+  background-image: linear-gradient(135deg, #2a8ef0 0%, #1473e6 100%);
+}
+:root[data-skin="modern"][data-palette="night"] button.bg-accent:not(:disabled, .lab *, .home *) {
+  box-shadow: 0 0 0 0.5px rgb(191 227 255 / 0.28), 0 4px 16px -4px rgb(49 168 255 / 0.55);
+}
+:root[data-skin="modern"][data-palette="night"] .bg-accent-strong,
+:root[data-skin="modern"][data-palette="night"] .hover\:bg-accent-strong:hover {
+  background-color: #1473e6;
+}
+:root[data-skin="modern"][data-palette="night"] .ui-knob:not([data-variant]) {
+  background: linear-gradient(180deg, #11497a, #0b3257);
+}
+:root[data-skin="modern"][data-palette="night"] .ui-knob[data-tone="green"] {
+  background: linear-gradient(135deg, #2a8ef0, #1473e6);
+}
+:root[data-skin="modern"][data-palette="night"] .ui-glass {
+  border-color: rgb(49 168 255 / 0.25);
+}
+:root[data-skin="modern"][data-palette="night"] .ui-group {
+  box-shadow: inset 0 0 0 0.5px rgb(49 168 255 / 0.07);
+}
+:root[data-skin="modern"][data-palette="night"] .ui-lift:hover {
+  background-color: #00243f;
+}
+:root[data-skin="modern"][data-palette="night"] :is(.bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/85, .bg-white\/90, .bg-white\/95) {
+  background-color: rgb(0 26 46 / 0.92);
+}
+:root[data-skin="modern"][data-palette="night"] .bg-surface\/95 {
+  background-color: rgb(0 17 31 / 0.95);
+}
+:root[data-skin="modern"][data-palette="night"] :is(.bg-black\/30, .bg-black\/40, .bg-black\/50) {
+  background-color: rgb(0 10 20 / 0.7);
+}
+:root[data-skin="modern"][data-palette="night"] ::selection {
+  background: rgb(49 168 255 / 0.38);
+}
+:root[data-skin="modern"][data-palette="night"] ::-webkit-scrollbar-thumb {
+  background-color: rgb(49 168 255 / 0.2);
+}
+:root[data-skin="modern"][data-palette="night"] ::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(49 168 255 / 0.35);
+}
+:root[data-skin="modern"][data-palette="night"] :is(svg, svg *):not(.keep-ink, .keep-ink *):is([stroke="#4f46e5" i], [stroke="#4338ca" i], [stroke="#0071e3" i], [stroke="#0066cc" i]):not([data-paper] *) {
+  stroke: #31a8ff;
+}
+:root[data-skin="modern"][data-palette="night"] :is(svg, svg *):not(.keep-ink, .keep-ink *):is([fill="#4f46e5" i], [fill="#4338ca" i], [fill="#0071e3" i], [fill="#0066cc" i]):not([data-paper] *) {
+  fill: #31a8ff;
 }

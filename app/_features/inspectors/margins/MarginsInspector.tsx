@@ -106,7 +106,7 @@ export default function MarginsInspector({ ctx }: { ctx: Ctx }) {
               type="button"
               aria-pressed={on}
               onClick={() => pick(p.margins)}
-              className={`flex min-w-0 flex-col items-center gap-2 rounded-[5px] border p-2 text-xs transition-colors ${
+              className={`flex min-w-0 flex-col items-center gap-2 rounded-[8px] border p-2 text-xs transition-colors ${
                 on ? "border-accent font-semibold text-accent" : "border-line bg-white text-ink hover:border-faint"
               }`}
             >

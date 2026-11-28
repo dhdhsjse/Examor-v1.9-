@@ -125,7 +125,7 @@ export function TrueFalseEditor({ b, onChange }: { b: TrueFalseBlock; onChange: 
                   onClick={() => set(i, { answer: !s.answer }, "answer")}
                   title={t("Correct answer")}
                   aria-pressed={s.answer}
-                  className={`h-7 w-7 shrink-0 rounded-[5px] text-xs font-bold outline-none focus-visible:ring-2 focus-visible:ring-accent ${s.answer ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}
+                  className={`h-7 w-7 shrink-0 rounded-[8px] text-xs font-bold outline-none focus-visible:ring-2 focus-visible:ring-accent ${s.answer ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}
                 >
                   {s.answer ? t("T") : t("F")}
                 </button>
@@ -301,7 +301,7 @@ export function OpenEditor({ b, onChange, number, lang }: { b: OpenBlock; onChan
             onDragEnd={reset}
             // One sub-question, top to bottom: its name, points and remove; its text; its answer lines; its model answer.
             // (the panel's own surface, not bg-white: in dark mode that is the grey of the fields, which would vanish in it)
-            className={`flex flex-col gap-1.5 rounded-[5px] border bg-surface p-1.5 transition-colors ${drag === i ? "opacity-40" : ""} ${
+            className={`flex flex-col gap-1.5 rounded-[8px] border bg-surface p-1.5 transition-colors ${drag === i ? "opacity-40" : ""} ${
               over === i && drag !== i ? "border-accent" : "border-line"
             }`}
           >
@@ -338,7 +338,7 @@ export function OpenEditor({ b, onChange, number, lang }: { b: OpenBlock; onChan
           <button
             type="button"
             onClick={() => onChange(addPart(b), "parts")}
-            className="flex h-7 w-full items-center justify-center gap-1.5 rounded-[5px] bg-subtle text-xs font-medium text-ink transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex h-7 w-full items-center justify-center gap-1.5 rounded-[8px] bg-subtle text-xs font-medium text-ink transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Plus size={12} strokeWidth={2} aria-hidden /> {t("Add sub-question")}
           </button>
@@ -358,7 +358,7 @@ export function OpenEditor({ b, onChange, number, lang }: { b: OpenBlock; onChan
               type="button"
               onClick={() => onChange({ lines: n }, "lines")}
               aria-pressed={b.lines === n}
-              className={`h-7 min-w-7 rounded-[5px] px-1.5 text-xs tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${b.lines === n ? "bg-hover font-semibold text-ink" : "text-muted hover:bg-subtle hover:text-ink"}`}
+              className={`h-7 min-w-7 rounded-[8px] px-1.5 text-xs tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${b.lines === n ? "bg-hover font-semibold text-ink" : "text-muted hover:bg-subtle hover:text-ink"}`}
             >
               {n}
             </button>

@@ -14,7 +14,7 @@ interface Props {
 
 // One header/footer option, drawn as a page with the bands that repeat on it.
 export default function BuildCard({ ctx, name, description, recommended, selected, header, footer, onSelect }: Props) {
-  const band = selected ? "#4f46e5" : "#94a3b8";
+  const band = selected ? "#0071e3" : "#94a3b8";
   return (
     <button type="button" aria-pressed={selected} onClick={onSelect} className={cardClass(selected)}>
       <div className={`flex justify-center p-4 ${selected ? "bg-indigo-50/60" : "bg-subtle"}`}>

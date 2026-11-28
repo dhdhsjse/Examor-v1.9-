@@ -4,6 +4,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ColorGrid } from "@/app/_components/rich/FormatBar";
+import SlideIndicator from "@/app/_features/core/SlideIndicator";
 
 // The parts the Home ribbon (and the text box ribbon) is made of: groups of small buttons, split buttons with a
 // menu, and the dropdowns under them. Pressing any of them must not take the focus from the text being typed in
@@ -17,28 +18,28 @@ const keepFocusExceptFields = (e: MouseEvent) => {
   if (!(e.target instanceof HTMLElement) || !e.target.closest("input, select, textarea, label")) e.preventDefault();
 };
 
-const toneCls = (on: boolean) => (on ? "border-accent bg-accent-soft text-accent" : "border-transparent text-ink hover:bg-subtle");
-const BASE = "grid h-7 flex-none place-items-center border transition-colors disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent";
+const toneCls = (on: boolean) => (on ? "border-transparent bg-accent-soft text-accent-strong" : "border-transparent text-ink hover:bg-hover");
+const BASE = "grid h-7 flex-none place-items-center border transition active:scale-90 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:active:scale-100";
 
-// A titled part of the panel, like a group of the Word ribbon: flat, with a thin line between it and the next one.
+// A titled part of the panel, like a group of the Word ribbon: a rounded grey group (the Labs' grouped rows), 8px under the one before.
 // `collapsible`: its title folds it (closed at first), for the tools used less often.
 export function RibbonGroup({ title, children, aside, collapsible }: { title: string; children: ReactNode; aside?: ReactNode; collapsible?: boolean }) {
   const [open, setOpen] = useState(!collapsible);
   const heading = <h3 className="text-xs font-semibold text-ink">{title}</h3>;
   return (
-    <section className="flex flex-col gap-2 border-b border-line py-3 first:pt-0 last:border-b-0 last:pb-0">
+    <section className="ui-group mt-2 flex flex-col gap-2 rounded-[12px] bg-subtle p-2.5 first:mt-0">
       <div className="flex min-h-5 items-center justify-between gap-2">
         {collapsible ? (
           <button type="button" aria-expanded={open} onMouseDown={keepFocus} onClick={() => setOpen((o) => !o)} className="flex flex-1 items-center gap-1 text-start text-muted hover:text-ink">
             {heading}
-            <ChevronDown size={13} className={`ms-auto transition-transform ${open ? "" : "-rotate-90 rtl:rotate-90"}`} />
+            <ChevronDown size={13} className={`ms-auto transition-transform duration-200 ${open ? "" : "-rotate-90 rtl:rotate-90"}`} />
           </button>
         ) : (
           heading
         )}
         {aside}
       </div>
-      {open && children}
+      {open && (collapsible ? <div className="ui-panel-in flex flex-col gap-2">{children}</div> : children)}
     </section>
   );
 }
@@ -101,7 +102,8 @@ export function Segmented<V extends string>({ label, value, options, disabled, o
   onChange: (v: V) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className={`flex flex-none rounded-[5px] bg-subtle p-0.5 ${disabled ? "opacity-40" : ""}`}>
+    <div role="group" aria-label={label} className={`relative flex flex-none rounded-[9px] bg-track p-0.5 ${disabled ? "opacity-40" : ""}`}>
+      <SlideIndicator />
       {options.map((o) => (
         <button
           key={o.value}
@@ -112,7 +114,7 @@ export function Segmented<V extends string>({ label, value, options, disabled, o
           disabled={disabled}
           onMouseDown={keepFocus}
           onClick={() => onChange(o.value)}
-          className={`grid h-6 w-7 place-items-center rounded-md transition-colors disabled:cursor-not-allowed ${value === o.value ? "bg-white text-ink ring-1 ring-line" : "text-muted hover:text-ink"}`}
+          className={`relative z-10 grid h-6 w-7 place-items-center rounded-[7px] transition-colors duration-200 disabled:cursor-not-allowed ${value === o.value ? "text-ink" : "text-muted hover:text-ink"}`}
         >
           {o.icon}
         </button>
@@ -204,7 +206,7 @@ export function Popover({ anchor, onClose, children, width, byKeyboard }: Popove
       ref={box}
       data-text-format
       onMouseDown={keepFocusExceptFields}
-      className="fixed z-[60] overflow-y-auto rounded-[5px] border border-line bg-white p-1 shadow-md"
+      className="ui-menu fixed z-[60] overflow-y-auto rounded-[12px] p-1"
       style={{ left: 0, top: 0, visibility: "hidden", width: width ?? "max-content", minWidth: 150, maxWidth: "calc(100vw - 16px)" }}
     >
       <div ref={content}>{children}</div>
@@ -300,7 +302,7 @@ export function MenuItem({ label, labelStyle, icon, shortcut, checked, disabled,
       disabled={disabled}
       onMouseDown={keepFocus}
       onClick={onSelect}
-      className="flex items-center gap-2 rounded-md px-2 py-1.5 text-start text-xs text-ink transition-colors hover:bg-subtle focus:bg-subtle focus:outline-none disabled:opacity-40 disabled:hover:bg-transparent"
+      className="flex items-center gap-2 rounded-[7px] px-2 py-1.5 text-start text-xs text-ink transition-colors hover:bg-hover focus:bg-hover focus:outline-none disabled:opacity-40 disabled:hover:bg-transparent"
     >
       <span className="grid size-4 flex-none place-items-center text-accent">{checked ? <Check size={14} strokeWidth={2.4} /> : icon}</span>
       <span className="min-w-0 flex-1 truncate" style={labelStyle}>

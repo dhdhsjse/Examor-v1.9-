@@ -49,11 +49,11 @@ export default function FeatureRow({ feature, ctx, onLibrary }: Props) {
         e.dataTransfer.effectAllowed = "copy";
       }}
       title={intoText ? `${label} — ${intoTextTip}` : label}
-      className={`group flex h-8 w-full items-center gap-2 rounded-[5px] px-1.5 text-start text-xs transition-colors duration-100 outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-        open ? "bg-accent-soft text-accent" : "text-ink hover:bg-hover"
+      className={`ui-row group flex h-8 w-full items-center gap-2 rounded-[8px] px-2 text-start text-xs transition outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+        open ? "bg-accent-soft font-medium text-accent-strong" : "text-ink hover:bg-hover"
       }`}
     >
-      <span className={`ui-icon grid size-4 shrink-0 place-items-center ${open ? "text-accent" : "text-muted"}`}>{feature.icon}</span>
+      <span className={`ui-icon grid size-4 shrink-0 place-items-center transition-colors ${open ? "text-accent-strong" : "text-muted group-hover:text-ink"}`}>{feature.icon}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {intoText && <CornerDownRight size={12} strokeWidth={2} aria-label={intoTextTip} className="shrink-0 text-accent rtl:-scale-x-100" />}
       {feature.hotkey && <span className="text-xs text-faint">{feature.hotkey}</span>}

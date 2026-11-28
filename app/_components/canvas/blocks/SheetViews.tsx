@@ -60,7 +60,7 @@ export function RuleView({ b, info, interactive }: { b: RuleBlock; info?: SheetI
   const line = b.line ?? "row";
   const base = info?.line.width ?? 1.2;
   const y = RULE_HEIGHT / 2;
-  if (line === "hidden") return interactive ? <Line points={[0, y, w, y]} stroke="#a5b4fc" strokeWidth={1} dash={[4, 4]} listening={false} /> : null;
+  if (line === "hidden") return interactive ? <Line points={[0, y, w, y]} stroke="#9cc7f4" strokeWidth={1} dash={[4, 4]} listening={false} /> : null;
   return <Line points={[0, y, w, y]} stroke={b.color ?? info?.line.color ?? INK} strokeWidth={line === "exercise" ? base * 2 : base} listening={false} />;
 }
 

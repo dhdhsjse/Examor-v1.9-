@@ -62,7 +62,7 @@ interface Check {
 }
 
 const actionBtn =
-  "h-5 shrink-0 rounded-[4px] px-1.5 text-[11px] font-medium text-accent transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent";
+  "h-5 shrink-0 rounded-[6px] px-1.5 text-[11px] font-medium text-accent transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent";
 
 // The right panel while the correction sheet is shown and nothing is selected. Most used first: what the marks add up to, what needs a look (and
 // the button that fixes it), the rows (fit the answers to the frame, close them up), the frame, the look. Make it again and delete are in the ⋯ menu.
@@ -206,10 +206,10 @@ export default function SheetSettings({ sheet, scores, full, onFullMark, onGoTo,
         <div className="flex flex-col gap-1.5 border-b border-line bg-red-50 px-3 py-2" role="alertdialog" aria-label={t("Delete the correction sheet…")}>
           <p className="text-xs leading-snug text-red-900">{t("Delete the correction sheet? Its pages and marks go (Ctrl+Z brings them back).")}</p>
           <div className="flex gap-1.5">
-            <button type="button" onClick={onDelete} className="h-6 rounded-[5px] bg-red-600 px-2 text-xs font-medium text-white outline-none hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-accent">
+            <button type="button" onClick={onDelete} className="h-6 rounded-[8px] bg-red-600 px-2 text-xs font-medium text-white outline-none hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-accent">
               {t("Delete")}
             </button>
-            <button type="button" onClick={() => setSure(false)} className="h-6 rounded-[5px] px-2 text-xs font-medium text-ink outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
+            <button type="button" onClick={() => setSure(false)} className="h-6 rounded-[8px] px-2 text-xs font-medium text-ink outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
               {t("Cancel")}
             </button>
           </div>
@@ -298,7 +298,7 @@ export default function SheetSettings({ sheet, scores, full, onFullMark, onGoTo,
               frameOpen = !open;
               setOpen(!open);
             }}
-            className="flex h-5 w-full items-center justify-between gap-2 rounded-[4px] text-xs font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex h-5 w-full items-center justify-between gap-2 rounded-[6px] text-xs font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {t("Frame")}
             <span className="flex min-w-0 items-center gap-1.5 font-normal text-faint">

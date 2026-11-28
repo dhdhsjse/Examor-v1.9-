@@ -86,7 +86,7 @@ export default function Inspector(props: Props) {
 
   return (
     <div className="flex flex-col">
-      <div className="flex h-8 items-center justify-between gap-2 border-b border-line ps-3 pe-1">
+      <div className="flex h-9 items-center justify-between gap-2 border-b border-line ps-3 pe-1">
         <h2 className="truncate text-xs font-semibold text-ink">{t(BLOCK_TYPE_NAMES[block.type])}</h2>
         <div className="flex">
           {props.inBox && (
@@ -162,7 +162,7 @@ function HeaderButton({ label, danger, disabled, onClick, children }: { label: s
 function ExamSettings({ meta, fullMark, onFullMark, hasSheet, onMeta, onChangeTemplate, onOpenCorrection }: Props) {
   const t = useT();
   return (
-    <div className="flex flex-col divide-y divide-line">
+    <div className="flex flex-col gap-0.5 pb-2">
       <Section title={t("Exam settings")}>
         <Row label={t("Exam language")} hint={t("Arabic flips the page right-to-left and translates the printed labels. The app's own language is in the File menu.")}>
           <MenuSelect label={t("Exam language")} value={meta.lang} options={EXAM_LANGS} onChange={(lang) => onMeta({ lang })} />
@@ -203,11 +203,11 @@ function ExamSettings({ meta, fullMark, onFullMark, hasSheet, onMeta, onChangeTe
         </div>
       </Disclosure>
 
-      <div className="px-3 py-1.5">
+      <div className="px-3 pt-1.5">
         <button
           type="button"
           onClick={onChangeTemplate}
-          className="h-6 rounded-[4px] text-xs text-muted outline-none hover:text-ink hover:underline focus-visible:ring-2 focus-visible:ring-accent"
+          className="h-7 rounded-[8px] px-1.5 text-xs font-medium text-accent-strong outline-none transition hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent"
         >
           {t("Start from a template…")}
         </button>
@@ -216,12 +216,12 @@ function ExamSettings({ meta, fullMark, onFullMark, hasSheet, onMeta, onChangeTe
   );
 }
 
-// A group of settings, divided from the next by a line (no card).
+// A group of settings: its title, then its rows in a rounded grey group (the Labs' grouped rows, fields white inside).
 function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-1.5 px-3 py-2">
-      {title && <h3 className="flex h-5 items-center text-xs font-semibold text-ink">{title}</h3>}
-      {children}
+    <section aria-label={title} className="flex flex-col gap-1 px-3 pt-2">
+      {title && <h3 className="flex h-5 items-center px-1 text-xs font-semibold text-ink">{title}</h3>}
+      <div className="ui-group flex flex-col gap-1.5 rounded-[12px] bg-subtle p-2">{children}</div>
     </section>
   );
 }
@@ -229,12 +229,12 @@ function Section({ title, children }: { title?: string; children: ReactNode }) {
 // A section folded by default, for settings used rarely.
 function Disclosure({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details className="group/more px-3 py-2">
-      <summary className="flex h-5 cursor-pointer list-none items-center justify-between rounded-[4px] text-xs font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+    <details className="group/more mx-3 mt-2 rounded-[12px] bg-subtle px-2.5 py-1.5">
+      <summary className="flex h-6 cursor-pointer list-none items-center justify-between rounded-[6px] text-xs font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
         {title}
-        <ChevronDown size={12} strokeWidth={2} aria-hidden className="text-muted transition-transform group-open/more:rotate-180" />
+        <ChevronDown size={12} strokeWidth={2} aria-hidden className="text-muted transition-transform duration-200 group-open/more:rotate-180" />
       </summary>
-      <div className="flex flex-col gap-1.5 pt-1.5">{children}</div>
+      <div className="ui-panel-in flex flex-col gap-1.5 pt-1 pb-1">{children}</div>
     </details>
   );
 }

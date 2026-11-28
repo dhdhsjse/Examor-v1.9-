@@ -2,6 +2,7 @@
 
 import { Check, ChevronDown, Minus, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from "react";
+import SlideIndicator from "@/app/_features/core/SlideIndicator";
 import { useT } from "@/app/_lib/uiLang";
 import InfoTip from "../InfoTip";
 import RichEditable, { type RichHandle } from "../rich/RichEditable";
@@ -51,11 +52,12 @@ export function Row({ label, hint, children }: { label: ReactNode; hint?: string
   );
 }
 
-// A group of settings inside an editor, set off from what is above it by a hairline (no card). `title`: a small heading, with its (i) and an action.
+// A group of settings inside an editor: a rounded grey group, as in the Labs, its fields white inside it (.ui-group, globals.css). `title`: a small
+// heading above it, with its (i) and an action.
 export function Group({ title, hint, action, label, children }: { title?: ReactNode; hint?: string; action?: ReactNode; label?: string; children: ReactNode }) {
   const t = useT();
   return (
-    <section aria-label={label ?? (typeof title === "string" ? title : undefined)} className="mt-1 flex flex-col gap-2 border-t border-line pt-3">
+    <section aria-label={label ?? (typeof title === "string" ? title : undefined)} className="ui-group mt-1 flex flex-col gap-2 rounded-[12px] bg-subtle p-2.5">
       {(title || action) && (
         <div className="flex min-h-5 items-center gap-1">
           {title && <h3 className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-ink">{title}</h3>}
@@ -77,7 +79,7 @@ export function TextAction({ children, onClick, title, onMouseDown, disabled }: 
       disabled={disabled}
       onClick={onClick}
       onMouseDown={onMouseDown}
-      className="flex h-5 items-center gap-1 rounded-[4px] px-1 text-xs text-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-40"
+      className="flex h-5 items-center gap-1 rounded-[6px] px-1.5 text-xs text-accent-strong outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-40"
     >
       {children}
     </button>
@@ -93,7 +95,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       checked={checked}
       aria-label={label}
       onChange={(e) => onChange(e.target.checked)}
-      className="relative h-4 w-7 shrink-0 cursor-pointer appearance-none rounded-full bg-muted/40 transition-colors outline-none before:absolute before:top-0.5 before:left-0.5 before:size-3 before:rounded-full before:bg-[#fff] before:shadow-sm before:transition-transform before:content-[''] checked:bg-accent checked:before:translate-x-3 focus-visible:ring-2 focus-visible:ring-accent rtl:before:right-0.5 rtl:before:left-auto rtl:checked:before:-translate-x-3"
+      className="relative h-[18px] w-[30px] shrink-0 cursor-pointer appearance-none rounded-full bg-track transition-colors duration-200 outline-none before:absolute before:top-[2px] before:left-[2px] before:size-[14px] before:rounded-full before:bg-[#fff] before:shadow-[0_1px_3px_rgb(0_0_0/0.25)] before:transition-transform before:duration-200 before:ease-[cubic-bezier(0.32,0.72,0,1)] before:content-[''] checked:bg-switch checked:before:translate-x-3 hover:bg-track-hover checked:hover:bg-switch focus-visible:ring-2 focus-visible:ring-accent active:before:w-4 rtl:before:right-[2px] rtl:before:left-auto rtl:checked:before:-translate-x-3"
     />
   );
 }
@@ -168,13 +170,13 @@ export function MenuSelect<T extends string>({ value, options, onChange, label, 
             setOpen(true);
           }
         }}
-        className={`flex h-7 max-w-full items-center justify-between gap-1 rounded-[5px] border bg-subtle ps-2 pe-1 text-xs text-ink transition-colors hover:border-line focus-visible:border-accent focus-visible:outline-none ${full ? "w-full" : ""} ${open ? "border-accent" : "border-transparent"}`}
+        className={`flex h-7 max-w-full items-center justify-between gap-1 rounded-[8px] border bg-subtle ps-2 pe-1 text-xs font-medium text-ink transition-colors hover:border-line focus-visible:border-accent focus-visible:outline-none ${full ? "w-full" : ""} ${open ? "border-accent" : "border-transparent"}`}
       >
         <span dir="auto" className="min-w-0 truncate">{current?.label}</span>
-        <ChevronDown size={12} strokeWidth={2} className="shrink-0 text-muted" aria-hidden />
+        <ChevronDown size={12} strokeWidth={2} className={`shrink-0 text-muted transition-transform duration-200 ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open && (
-        <div role="listbox" aria-label={label} onKeyDown={onListKey} className="absolute end-0 top-full z-30 mt-1 max-h-72 min-w-36 overflow-y-auto rounded-[5px] border border-line bg-surface p-1 text-ink shadow-md">
+        <div role="listbox" aria-label={label} onKeyDown={onListKey} className="ui-menu absolute end-0 top-full z-30 mt-1 max-h-72 min-w-36 origin-top-right overflow-y-auto rounded-[10px] p-1 text-ink">
           {options.map((o) => (
             <button
               key={o.value}
@@ -182,7 +184,7 @@ export function MenuSelect<T extends string>({ value, options, onChange, label, 
               role="option"
               aria-selected={o.value === value}
               onClick={() => pick(o.value)}
-              className={`flex h-7 w-full items-center justify-between gap-3 rounded-[4px] px-2 text-start text-xs outline-none hover:bg-hover focus-visible:bg-hover ${o.value === value ? "font-semibold" : ""}`}
+              className={`flex h-7 w-full items-center justify-between gap-3 rounded-[6px] px-2 text-start text-xs outline-none hover:bg-hover focus-visible:bg-hover ${o.value === value ? "font-semibold text-accent-strong" : ""}`}
             >
               <span dir="auto">{o.label}</span>
               {o.value === value && <Check size={12} strokeWidth={2.5} aria-hidden />}
@@ -197,7 +199,7 @@ export function MenuSelect<T extends string>({ value, options, onChange, label, 
 // The look of every text box of the panel. 28px high on one line (20px line + 3px padding + 1px border, top and bottom). `min-w-0`: it
 // shrinks in a row instead of pushing out of it; a long word breaks rather than running out of a rich box.
 export const inputCls =
-  "w-full min-w-0 rounded-[5px] border border-transparent bg-subtle px-2 py-[3px] text-xs leading-5 text-ink outline-none transition-colors [overflow-wrap:anywhere] placeholder:text-faint hover:border-line focus:border-accent focus:bg-white";
+  "w-full min-w-0 rounded-[8px] border border-transparent bg-subtle px-2 py-[3px] text-xs leading-5 text-ink outline-none transition-[border-color,background-color,box-shadow] duration-150 [overflow-wrap:anywhere] placeholder:text-faint hover:border-line focus:border-accent focus:bg-white focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_18%,transparent)]";
 
 // (an input of a fixed width: the class without its w-full)
 const boxCls = inputCls.replace("w-full ", "");
@@ -259,7 +261,8 @@ export function NumberInput(props: { value: number; onChange: (v: number) => voi
 // `fit`: each button is as wide as its label asks (and they share what is left), for many labels of unequal lengths in a narrow panel.
 export function Segmented<T extends string>(props: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; fit?: boolean }) {
   return (
-    <div className="flex min-w-0 rounded-[5px] bg-subtle p-0.5">
+    <div className="ui-track relative flex min-w-0 rounded-[9px] bg-track p-0.5">
+      <SlideIndicator />
       {props.options.map((o) => (
         <button
           key={o.value}
@@ -267,8 +270,8 @@ export function Segmented<T extends string>(props: { value: T; options: { value:
           title={o.label}
           onClick={() => props.onChange(o.value)}
           aria-pressed={o.value === props.value}
-          className={`h-6 min-w-0 truncate rounded-[4px] text-xs transition-colors ${props.fit ? "flex-auto px-1" : "flex-1 px-1.5"} outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-            o.value === props.value ? "bg-white font-semibold text-ink ring-1 ring-line" : "text-muted hover:text-ink"
+          className={`relative z-10 h-6 min-w-0 truncate rounded-[7px] text-xs font-medium transition-colors duration-200 ${props.fit ? "flex-auto px-1" : "flex-1 px-1.5"} outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            o.value === props.value ? "text-ink" : "text-muted hover:text-ink"
           }`}
         >
           {o.label}
@@ -284,8 +287,8 @@ export function SmallButton({ children, onClick, danger, title, className }: { c
       type="button"
       title={title}
       onClick={onClick}
-      className={`flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-[5px] px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-        danger ? "text-red-700 hover:bg-red-50" : "bg-subtle text-ink hover:bg-hover"
+      className={`flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-xs font-medium transition outline-none active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-accent ${
+        danger ? "text-red-700 hover:bg-red-50" : "bg-track text-ink hover:bg-track-hover"
       } ${className ?? ""}`}
     >
       {children}
@@ -295,17 +298,29 @@ export function SmallButton({ children, onClick, danger, title, className }: { c
 
 // A square icon button of the panel (28px, no fill until hovered): a layer order, an alignment, a curve's options…
 export const iconButtonCls =
-  "grid size-7 shrink-0 place-items-center rounded-[5px] text-muted outline-none transition-colors hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-35";
+  "grid size-7 shrink-0 place-items-center rounded-[8px] text-muted outline-none transition hover:bg-hover hover:text-ink active:scale-90 focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-35";
 
-// Small "x" button to remove a row.
+// Small "x" button to remove a row. The row (the button's parent) fades and shrinks away first, then it is removed (at once when motion is reduced).
 export function RemoveButton({ onClick, title = "Remove" }: { onClick: () => void; title?: string }) {
+  const leaving = useRef(false);
   return (
     <button
       type="button"
       title={title}
-      onClick={onClick}
+      onClick={(e) => {
+        const row = e.currentTarget.parentElement;
+        if (!row || matchMedia("(prefers-reduced-motion: reduce)").matches) return onClick();
+        if (leaving.current) return;
+        leaving.current = true;
+        row.classList.add("ui-item-out");
+        setTimeout(() => {
+          row.classList.remove("ui-item-out");
+          leaving.current = false;
+          onClick();
+        }, 140);
+      }}
       aria-label={title}
-      className="grid size-7 shrink-0 place-items-center rounded-[5px] text-faint outline-none hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-accent"
+      className="grid size-7 shrink-0 place-items-center rounded-[8px] text-faint outline-none transition hover:bg-red-50 hover:text-red-700 active:scale-90 focus-visible:ring-2 focus-visible:ring-accent"
     >
       <X size={12} strokeWidth={2} aria-hidden />
     </button>
@@ -317,7 +332,7 @@ export function AddRowButton({ children, onClick }: { children: ReactNode; onCli
     <button
       type="button"
       onClick={onClick}
-      className="flex h-7 w-full items-center gap-1.5 rounded-[5px] px-2 text-xs text-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
+      className="flex h-7 w-full items-center gap-1.5 rounded-[8px] px-2 text-xs font-medium text-accent-strong outline-none transition hover:bg-accent-soft active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-accent"
     >
       <Plus size={12} strokeWidth={2} aria-hidden /> {children}
     </button>
@@ -358,12 +373,12 @@ export function ChoiceGrid<T extends string>(props: { value: T; options: { value
           title={o.label}
           onClick={() => props.onChange(o.value)}
           aria-pressed={o.value === props.value}
-          className={`flex min-w-0 flex-col items-stretch gap-0.5 rounded-[5px] border px-0.5 pt-0.5 pb-px text-[11px] leading-4 tracking-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+          className={`flex min-w-0 flex-col items-stretch gap-0.5 rounded-[8px] border px-0.5 pt-0.5 pb-px text-[11px] leading-4 tracking-tight transition outline-none active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-accent ${
             // (the chosen one is marked by its border and color, not bold: a bold label would no longer fit its tile)
-            o.value === props.value ? "border-accent text-ink" : "border-line text-muted hover:border-faint hover:text-ink"
+            o.value === props.value ? "border-accent bg-accent-soft text-accent-strong shadow-[0_0_0_1px_var(--color-accent)]" : "border-line bg-surface text-muted hover:border-faint hover:text-ink"
           }`}
         >
-          <span data-paper="" className="pointer-events-none flex h-8 items-center justify-center overflow-hidden rounded-[3px] bg-white">{o.preview}</span>
+          <span data-paper="" className="pointer-events-none flex h-8 items-center justify-center overflow-hidden rounded-[6px] bg-white">{o.preview}</span>
           <span className="truncate">{o.label}</span>
         </button>
       ))}
@@ -374,9 +389,9 @@ export function ChoiceGrid<T extends string>(props: { value: T; options: { value
 // − 14 + : a small number stepper.
 export function Stepper({ value, onChange, min, max, title }: { value: number; onChange: (v: number) => void; min: number; max: number; title?: string }) {
   const t = useT();
-  const b = "grid size-7 place-items-center rounded-[5px] text-muted outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-35 disabled:hover:bg-transparent";
+  const b = "grid size-7 place-items-center rounded-[8px] text-muted outline-none transition hover:bg-hover hover:text-ink active:scale-90 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-35 disabled:hover:bg-transparent";
   return (
-    <div className="flex shrink-0 items-center rounded-[5px] bg-subtle" title={title}>
+    <div className="flex shrink-0 items-center rounded-[8px] bg-subtle" title={title}>
       <button type="button" className={b} aria-label={t("Decrease")} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
         <Minus size={12} strokeWidth={2} aria-hidden />
       </button>

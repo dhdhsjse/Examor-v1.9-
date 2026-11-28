@@ -12,6 +12,7 @@ import { fileSaveAction } from "@/app/_features/actions/file-save";
 import { fileSaveAsAction } from "@/app/_features/actions/file-save-as";
 import { themeDarkAction } from "@/app/_features/actions/theme-dark";
 import { themeLightAction } from "@/app/_features/actions/theme-light";
+import { themeModernAction } from "@/app/_features/actions/theme-modern";
 import { themeSystemAction } from "@/app/_features/actions/theme-system";
 import { langArAction } from "@/app/_features/actions/lang-ar";
 import { langEnAction } from "@/app/_features/actions/lang-en";
@@ -49,5 +50,6 @@ export const fileGroup: Group = {
     themeLightAction,
     themeDarkAction,
     themeSystemAction,
+    themeModernAction,
   ],
 };

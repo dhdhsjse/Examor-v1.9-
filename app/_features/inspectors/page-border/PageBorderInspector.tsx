@@ -15,7 +15,7 @@ const PREVIEW = { w: 300, h: 400, width: 4, inset: 22 };
 
 const card = (on: boolean) =>
   `flex min-w-0 flex-col items-stretch gap-1.5 rounded-xl p-2 text-xs tracking-[-0.005em] transition-[transform,background-color,box-shadow] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.97] ${
-    on ? "bg-white font-semibold text-ink shadow-[0_0_0_2px_var(--color-accent,#4f46e5),0_4px_14px_rgba(0,0,0,0.08)]" : "bg-subtle text-muted hover:bg-hover hover:text-ink"
+    on ? "bg-white font-semibold text-ink shadow-[0_0_0_2px_var(--color-accent,#0071e3),0_4px_14px_rgba(0,0,0,0.08)]" : "bg-subtle text-muted hover:bg-hover hover:text-ink"
   }`;
 
 // A small page with a design drawn on it, from the same paths as the page (`style` null: no border)

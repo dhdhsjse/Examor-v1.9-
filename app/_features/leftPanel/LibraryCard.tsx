@@ -18,7 +18,7 @@ export default function LibraryCard({ ctx, template, onChoose }: Props) {
     <button
       type="button"
       onClick={onChoose}
-      className="relative flex flex-col overflow-hidden rounded-[5px] border border-line bg-surface text-start transition-colors hover:border-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="ui-lift ui-card relative flex flex-col overflow-hidden rounded-[12px] bg-surface text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <span className="grid aspect-[4/3] place-items-center bg-subtle text-faint">
         <FileText size={24} strokeWidth={1.5} aria-hidden />
@@ -28,7 +28,7 @@ export default function LibraryCard({ ctx, template, onChoose }: Props) {
         {description && <span className="text-xs leading-snug text-muted">{description}</span>}
       </span>
       {template.recommended && (
-        <span className="absolute end-2 top-2 rounded bg-accent px-1.5 py-0.5 text-[11px] font-semibold text-white">{ctx.t("Recommended")}</span>
+        <span className="absolute end-2 top-2 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">{ctx.t("Recommended")}</span>
       )}
     </button>
   );

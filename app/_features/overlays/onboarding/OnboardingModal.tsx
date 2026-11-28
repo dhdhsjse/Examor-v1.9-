@@ -191,17 +191,17 @@ export function OnboardingModal({ ctx }: { ctx: Ctx }) {
           {t("Two quick choices will set up your paper: the margins, then the page structure. You can change everything later.")}
         </p>
         <svg width="120" height="160" viewBox="0 0 120 160" aria-hidden="true" className="mt-2">
-          <rect x="1.5" y="1.5" width="117" height="157" rx="6" fill="#fff" stroke="#4f46e5" strokeWidth="2.5" />
-          <rect x="18" y="20" width="84" height="3" rx="1.5" fill="#4f46e5" />
-          <rect x="18" y="30" width="84" height="2" rx="1" fill="#c7d2fe" />
+          <rect x="1.5" y="1.5" width="117" height="157" rx="6" fill="#fff" stroke="#0071e3" strokeWidth="2.5" />
+          <rect x="18" y="20" width="84" height="3" rx="1.5" fill="#0071e3" />
+          <rect x="18" y="30" width="84" height="2" rx="1" fill="#c6dff9" />
           {[52, 60, 68].map((y) => (
-            <rect key={y} x="18" y={y} width="84" height="2" rx="1" fill="#c7d2fe" />
+            <rect key={y} x="18" y={y} width="84" height="2" rx="1" fill="#c6dff9" />
           ))}
-          <rect x="18" y="68" width="50" height="2" rx="1" fill="#c7d2fe" />
+          <rect x="18" y="68" width="50" height="2" rx="1" fill="#c6dff9" />
           {[90, 98, 106].map((y) => (
-            <rect key={y} x="18" y={y} width="84" height="2" rx="1" fill="#c7d2fe" />
+            <rect key={y} x="18" y={y} width="84" height="2" rx="1" fill="#c6dff9" />
           ))}
-          <rect x="18" y="138" width="40" height="3" rx="1.5" fill="#4f46e5" />
+          <rect x="18" y="138" width="40" height="3" rx="1.5" fill="#0071e3" />
         </svg>
       </div>
     );
@@ -297,7 +297,7 @@ export function OnboardingModal({ ctx }: { ctx: Ctx }) {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-              <rect width="32" height="32" rx="8" fill="#4f46e5" />
+              <rect width="32" height="32" rx="8" fill="#0071e3" />
               <rect x="9" y="9" width="14" height="2.5" rx="1.25" fill="#fff" />
               <rect x="9" y="15" width="14" height="2.5" rx="1.25" fill="#fff" />
               <rect x="9" y="21" width="9" height="2.5" rx="1.25" fill="#fff" />

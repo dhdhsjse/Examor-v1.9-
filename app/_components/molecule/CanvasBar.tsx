@@ -58,7 +58,7 @@ export default function CanvasBar({ graph, selection, setSelection, editable, zo
           </>
         )}
         <ActionButton icon={<Minus size={15} />} label={t("Zoom out")} onClick={() => setZoom(Math.max(0.5, zoom - 0.25))} disabled={zoom <= 0.5} iconOnly />
-        <button type="button" onClick={() => setZoom(1)} title={t("Back to 100%")} className="h-8 min-w-12 rounded-[5px] px-1.5 text-center text-xs font-medium text-ink tabular-nums transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
+        <button type="button" onClick={() => setZoom(1)} title={t("Back to 100%")} className="h-8 min-w-12 rounded-[8px] px-1.5 text-center text-xs font-medium text-ink tabular-nums transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
           {Math.round(zoom * 100)}%
         </button>
         <ActionButton icon={<Plus size={15} />} label={t("Zoom in")} onClick={() => setZoom(Math.min(3, zoom + 0.25))} disabled={zoom >= 3} iconOnly />

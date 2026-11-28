@@ -11,9 +11,9 @@ import {
 import { useT } from "@/app/_lib/uiLang";
 import type { TableActions } from "./tableActions";
 
-const seg = "flex h-7 min-w-0 flex-1 items-center rounded-[5px] bg-subtle p-0.5";
+const seg = "flex h-7 min-w-0 flex-1 items-center rounded-[8px] bg-subtle p-0.5";
 const segBtn = (on: boolean) =>
-  `grid h-6 flex-1 place-items-center rounded-[4px] text-ink transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${on ? "bg-surface shadow-sm text-accent" : "hover:bg-hover"}`;
+  `grid h-6 flex-1 place-items-center rounded-[6px] text-ink transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${on ? "bg-surface shadow-sm text-accent" : "hover:bg-hover"}`;
 
 // "Ab" across, or turned to read from the top down (90) or from the bottom up (270), with an arrow the way it reads
 function TurnIcon({ rot }: { rot: 0 | 90 | 270 }) {
@@ -52,7 +52,7 @@ export default function TableStyleSection({
             type="button"
             onClick={onWhole}
             data-testid="table-style-whole"
-            className="h-5 rounded-[4px] px-1 text-xs font-medium text-accent outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
+            className="h-5 rounded-[6px] px-1 text-xs font-medium text-accent outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
           >
             {t("Whole table")}
           </button>

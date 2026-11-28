@@ -10,7 +10,7 @@ import type { ExamMeta, TableBlock } from "@/app/_lib/types";
 import type { BlockPatch } from "@/app/_lib/useExam";
 
 const GRIP = 8; // grab area around a line (page px)
-const ACCENT = "#4f46e5";
+const ACCENT = "#0071e3";
 
 type DragEvt = Konva.KonvaEventObject<DragEvent>;
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max));
@@ -137,7 +137,7 @@ function Grip({ vertical, x, y, width, height, limit, onDrop }: {
       y={y}
       width={width}
       height={height}
-      fill={active ? "rgba(79,70,229,0.18)" : "transparent"}
+      fill={active ? "rgba(0,113,227,0.18)" : "transparent"}
       stroke={active ? ACCENT : undefined}
       strokeWidth={0}
       draggable

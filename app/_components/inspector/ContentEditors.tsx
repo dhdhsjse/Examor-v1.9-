@@ -82,14 +82,14 @@ export function ImageEditor({ b, lang, meta, onChange, onReplace, onOpenChartStu
     <>
       <div className="relative">
         {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
-        <img src={b.src} alt="" data-paper="" className="max-h-36 w-full rounded-[5px] border border-line bg-subtle object-contain" />
+        <img src={b.src} alt="" data-paper="" className="max-h-36 w-full rounded-[8px] border border-line bg-subtle object-contain" />
         <button
           type="button"
           onClick={onOpenImageStudio}
           title={t("Edit the image: draw on it, crop it")}
           aria-label={t("Edit the image: draw on it, crop it")}
           data-testid="edit-image"
-          className="ui-icon absolute top-1.5 grid size-7 place-items-center rounded-[5px] border border-line bg-surface/90 text-ink shadow-sm backdrop-blur-sm transition-colors hover:border-accent hover:text-accent ltr:right-1.5 rtl:left-1.5"
+          className="ui-icon absolute top-1.5 grid size-7 place-items-center rounded-[8px] border border-line bg-surface/90 text-ink shadow-sm backdrop-blur-sm transition-colors hover:border-accent hover:text-accent ltr:right-1.5 rtl:left-1.5"
         >
           <PencilLine size={14} aria-hidden />
         </button>
@@ -171,7 +171,7 @@ export function HeaderEditor({ b, meta, totalPoints, onChange }: { b: HeaderBloc
         </Row>
         <Toggle checked={auto} onChange={(v) => set("autoOutOf", v)} label={t("Use the total of the questions ({n} pts)", { n: totalPoints })} />
         {mismatch && (
-          <p role="status" className="rounded-[5px] bg-amber-50 px-2 py-1 text-xs leading-snug text-amber-800 ring-1 ring-amber-200">
+          <p role="status" className="rounded-[8px] bg-amber-50 px-2 py-1 text-xs leading-snug text-amber-800 ring-1 ring-amber-200">
             {t("The questions add up to {total} pts, not {outOf}.", { total: totalPoints, outOf: b.fields.outOf })}
           </p>
         )}

@@ -11,7 +11,7 @@ import type { TableTool } from "./TableDrawingLayer";
 
 // (the buttons of the page's floating tool bar, ToolRail)
 const toolBtn = (on: boolean) =>
-  `ui-icon grid size-8 place-items-center rounded-[5px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${on ? "bg-accent text-white" : "text-ink hover:bg-hover"}`;
+  `ui-icon grid size-8 place-items-center rounded-[8px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${on ? "bg-accent text-white" : "text-ink hover:bg-hover"}`;
 
 // The floating tool bar of the Table Studio, at the bottom of the table, like the page's: Select, the Draw tool of the page (its
 // brush, pencil and highlighter, with the same bubble of settings), Text box, Eraser; after a line, the math keyboard. What they

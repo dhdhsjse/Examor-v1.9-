@@ -42,7 +42,7 @@ export function SelectIcon() {
 
 // 32px buttons with a 16px icon (ui-icon); the tool in use is filled with the accent, as in Figma's toolbar.
 const toolBtn = (on: boolean) =>
-  `ui-icon grid size-8 place-items-center rounded-[7px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${on ? "bg-accent text-white" : "text-ink hover:bg-hover"}`;
+  `ui-icon grid size-8 place-items-center rounded-[9px] transition outline-none active:scale-90 focus-visible:ring-2 focus-visible:ring-accent ${on ? "bg-accent text-white shadow-[0_1px_3px_rgb(0_113_227/0.35)]" : "text-ink hover:bg-hover"}`;
 
 // The floating toolbar in the middle at the bottom of the worksheet, the size and shape of the table tools' bar: Select, Shapes (its arrow
 // opens the menu of shapes), Text box. After a line, the math keyboard: it is not a tool (the tool stays as it is), it shows / hides the keyboard that
@@ -83,7 +83,7 @@ export default function ToolRail({ tool, onChange, shape, onPickShape, ink, eras
 
   const tip = (label: string, key: string) => (key ? `${t(label)} (${key})` : t(label));
   return (
-    <div className="floating-bar-shadow pointer-events-auto relative flex w-max max-w-full flex-wrap items-center gap-0.5 rounded-[11px] border border-line bg-surface p-1.5">
+    <div className="floating-bar-shadow ui-glass pointer-events-auto relative flex w-max max-w-full flex-wrap items-center gap-0.5 rounded-[14px] border border-line p-1">
       <button onClick={() => onChange("select")} aria-pressed={tool === "select"} title={tip("Select and move", "V")} className={toolBtn(tool === "select")}>
         <SelectIcon />
       </button>
@@ -107,12 +107,12 @@ export default function ToolRail({ tool, onChange, shape, onPickShape, ink, eras
           title={t("Shapes")}
           aria-label={t("Shapes")}
           data-testid="shape-menu"
-          className={`grid h-8 w-4 place-items-center rounded-e-[7px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${shapeOn ? "bg-accent-strong text-white" : "text-muted hover:bg-hover hover:text-ink"}`}
+          className={`grid h-8 w-4 place-items-center rounded-e-[9px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${shapeOn ? "bg-accent-strong text-white" : "text-muted hover:bg-hover hover:text-ink"}`}
         >
           <ChevronDown size={12} strokeWidth={2} aria-hidden />
         </button>
         {menu && (
-          <div role="menu" className="absolute bottom-full start-0 mb-2 w-44 rounded-md bg-pop p-1 text-xs text-white shadow-lg">
+          <div role="menu" className="ui-menu absolute bottom-full start-0 mb-2 w-44 origin-bottom-left rounded-[12px] p-1 text-xs text-ink">
             {QUICK_SHAPES.map((s) => (
               <button
                 key={s.id}
@@ -122,12 +122,12 @@ export default function ToolRail({ tool, onChange, shape, onPickShape, ink, eras
                   onPickShape(s.id);
                   setMenu(false);
                 }}
-                className="flex h-7 w-full items-center gap-2 rounded-[5px] px-2 text-start outline-none hover:bg-accent focus-visible:bg-accent"
+                className="group/item flex h-7 w-full items-center gap-2 rounded-[7px] px-2 text-start outline-none hover:bg-accent hover:text-white focus-visible:bg-accent focus-visible:text-white"
               >
                 <Check size={12} className={shapeOn && s.id === quick.id ? "" : "invisible"} aria-hidden />
                 <s.Icon size={16} strokeWidth={1.5} aria-hidden />
                 <span className="flex-1">{t(s.label)}</span>
-                <span className="text-xs text-white/60">{s.key}</span>
+                <span className="text-xs text-faint group-hover/item:text-white/75">{s.key}</span>
               </button>
             ))}
           </div>

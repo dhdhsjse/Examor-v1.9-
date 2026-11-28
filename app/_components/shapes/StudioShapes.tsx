@@ -6,7 +6,7 @@ import { Circle, Group, Rect, Transformer } from "react-konva";
 import { MIN_SHAPE_SIZE, dragHandle, handlePoints, isLine, isPicture, lineEnds, localToWorld, moveLineEnd, worldToLocal, type ShapeItem } from "@/app/_lib/shapes";
 import { ShapeGraphic } from "./ShapeGraphic";
 
-const ACCENT = "#4f46e5";
+const ACCENT = "#0071e3";
 const ANGLE_STEP = Math.PI / 4;
 
 export type ShapePatch = Partial<Omit<ShapeItem, "id">>;
