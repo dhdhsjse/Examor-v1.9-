@@ -33,9 +33,9 @@ export const inspectorPanel: Feature = {
         onOrder={shell.orderBlock}
         onSaveToLibrary={shell.saveToLibrary}
         onReplaceImage={shell.replaceImage}
-        onOpenTableStudio={(start) => block && shell.openTableStudio(block.id, start)}
-        onOpenChartStudio={() => block && shell.openChartStudio(block.id)}
-        onOpenImageStudio={() => block && shell.openImageStudio(block.id)}
+        onOpenTableStudio={(start) => block && shell.openStudio("table", block.id, start)}
+        onOpenChartStudio={() => block && shell.openStudio("chart", block.id)}
+        onOpenImageStudio={() => block && shell.openStudio("image", block.id)}
         onMeta={shell.setMeta}
         onChangeTemplate={shell.openPicker}
         sheet={shell.sheet}

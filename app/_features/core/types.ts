@@ -25,6 +25,11 @@ import type { OpenedTarget } from '@/app/_components/math-keyboard/FloatingKeybo
 
 export type RightTab = 'properties' | 'library';
 
+// The full-screen Studios: molecule (the generator), molecule-lab (drawing by hand), and the graph paper, table, chart, circuit,
+// probability and image Studios.
+export type StudioKind = 'molecule' | 'molecule-lab' | 'graph' | 'table' | 'chart' | 'circuit' | 'proba' | 'image';
+export type OpenStudio = { kind: StudioKind; blockId: string | null; shape?: string };
+
 // Everything the shell (app/_components/Editor.tsx) offers to features. Rebuilt on every render.
 // Features call these; they never read state directly.
 export type Shell = {
@@ -167,41 +172,11 @@ export type Shell = {
   previewCopy: (which: ViewMode | 'both', plan: VersionPlan) => Promise<{ images: string[]; pages: Page[] }>;
   history: boolean;
   closeHistory: () => void;
-  // Molecule Studio: `blockId` = the molecule block being edited, null = a new molecule.
-  molecule: { open: boolean; blockId: string | null };
-  openMolecule: (blockId?: string) => void;
-  closeMolecule: () => void;
-  // The drawing Studio (molecule-studio/): `blockId` = the drawing block being edited, null = a new drawing.
-  moleculeLab: { open: boolean; blockId: string | null };
-  openMoleculeLab: (blockId?: string) => void;
-  closeMoleculeLab: () => void;
-  // The Graph Studio (graph-studio/): `blockId` = the graph block being edited, null = a new graph.
-  graphStudio: { open: boolean; blockId: string | null };
-  openGraphStudio: (blockId?: string) => void;
-  closeGraphStudio: () => void;
-  // The Table Studio (table-studio/): a spreadsheet that puts a table block on the page. `blockId` = the table block being edited, null = a
-  // new table; `start` = the Studio opens on the shapes and pictures (a table that has some always does), with a shape ready to draw or a
-  // picture to put.
-  tableStudio: { open: boolean; blockId: string | null; shape?: string };
-  openTableStudio: (blockId?: string, shape?: string) => void;
-  closeTableStudio: () => void;
-  // The Chart Studio (chart-studio/): bars, a line or a pie made from a short list of values. `blockId` = the image block of the chart being
-  // edited, null = a new chart.
-  chartStudio: { open: boolean; blockId: string | null };
-  openChartStudio: (blockId?: string) => void;
-  closeChartStudio: () => void;
-  // The Circuit Studio (circuit-studio/): `blockId` = the circuit block being edited, null = a new circuit.
-  circuitStudio: { open: boolean; blockId: string | null };
-  openCircuitStudio: (blockId?: string) => void;
-  closeCircuitStudio: () => void;
-  // The Probability Studio (proba-studio/): `blockId` = the probability drawing being edited, null = a new one.
-  probaStudio: { open: boolean; blockId: string | null };
-  openProbaStudio: (blockId?: string) => void;
-  closeProbaStudio: () => void;
-  // The Image Studio (image-studio/): draw on a picture of the page and crop it. `blockId` = the image block edited.
-  imageStudio: { open: boolean; blockId: string | null };
-  openImageStudio: (blockId: string) => void;
-  closeImageStudio: () => void;
+  // The Studio open over the editor (only one at a time), or null. `blockId` = the block it edits, null = a new one. `shape` (Table
+  // Studio only) = it opens on the shapes and pictures with that shape ready to draw.
+  studio: OpenStudio | null;
+  openStudio: (kind: StudioKind, blockId?: string | null, shape?: string) => void;
+  closeStudio: () => void;
   restore: (version: Version) => void;
   exportJob: { id: number; doc: ExamDoc; mode: ViewMode; resolve: (stage: Konva.Stage) => void } | null; // (id: each copy drawn anew)
   toast: string | null;

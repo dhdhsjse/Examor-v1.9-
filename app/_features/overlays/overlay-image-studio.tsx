@@ -9,19 +9,19 @@ export const imageStudioOverlay: Feature = {
   kind: "overlay",
   label: "Image Studio",
   render: ({ ctx }) => {
-    const { imageStudio, closeImageStudio, updateBlock } = ctx.shell;
-    if (!imageStudio.open) return null;
-    const block = ctx.doc.blocks.find((b) => b.id === imageStudio.blockId);
+    const { studio, closeStudio, updateBlock } = ctx.shell;
+    if (studio?.kind !== "image") return null;
+    const block = ctx.doc.blocks.find((b) => b.id === studio.blockId);
     if (block?.type !== "image") return null;
     return (
       <ImageStudio
         key={block.id}
         editing={imageEditOf(block)}
         madeElsewhere={madeElsewhere(block)}
-        onClose={closeImageStudio}
+        onClose={closeStudio}
         onUpdate={(edit, image) => {
           updateBlock(block.id, imageEditPatch(block, edit, image), "image-studio");
-          closeImageStudio();
+          closeStudio();
         }}
       />
     );

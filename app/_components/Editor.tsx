@@ -180,14 +180,7 @@ export default function Editor({ start }: { start: Start }) {
   const [preview, setPreview] = useState(false);
   const [history, setHistory] = useState(false);
   const [myExams, setMyExams] = useState(false);
-  const [molecule, setMolecule] = useState<Shell["molecule"]>({ open: false, blockId: null }); // Molecule Studio
-  const [moleculeLab, setMoleculeLab] = useState<Shell["moleculeLab"]>({ open: false, blockId: null }); // the drawing Studio
-  const [graphStudio, setGraphStudio] = useState<Shell["graphStudio"]>({ open: false, blockId: null }); // the Graph Studio
-  const [circuitStudio, setCircuitStudio] = useState<Shell["circuitStudio"]>({ open: false, blockId: null }); // the Circuit Studio
-  const [probaStudio, setProbaStudio] = useState<Shell["probaStudio"]>({ open: false, blockId: null }); // the Probability Studio
-  const [tableStudio, setTableStudio] = useState<Shell["tableStudio"]>({ open: false, blockId: null }); // the Table Studio
-  const [chartStudio, setChartStudio] = useState<Shell["chartStudio"]>({ open: false, blockId: null }); // the Chart Studio
-  const [imageStudio, setImageStudio] = useState<Shell["imageStudio"]>({ open: false, blockId: null }); // the Image Studio
+  const [studio, setStudio] = useState<Shell["studio"]>(null); // the one Studio open over the editor
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -502,25 +495,25 @@ export default function Editor({ start }: { start: Start }) {
         void importImage(true);
         break;
       case "molecule":
-        setMolecule({ open: true, blockId: null });
+        setStudio({ kind: "molecule", blockId: null });
         break;
       case "molecule-lab":
-        setMoleculeLab({ open: true, blockId: null });
+        setStudio({ kind: "molecule-lab", blockId: null });
         break;
       case "graph-studio":
-        setGraphStudio({ open: true, blockId: null });
+        setStudio({ kind: "graph", blockId: null });
         break;
       case "circuit-studio":
-        setCircuitStudio({ open: true, blockId: null });
+        setStudio({ kind: "circuit", blockId: null });
         break;
       case "proba-studio":
-        setProbaStudio({ open: true, blockId: null });
+        setStudio({ kind: "proba", blockId: null });
         break;
       case "table-studio":
-        setTableStudio({ open: true, blockId: null });
+        setStudio({ kind: "table", blockId: null });
         break;
       case "chart-studio":
-        setChartStudio({ open: true, blockId: null });
+        setStudio({ kind: "chart", blockId: null });
         break;
       case "library":
         setTab("library");
@@ -543,17 +536,17 @@ export default function Editor({ start }: { start: Start }) {
     select(id);
     const block = doc.blocks.find((b) => b.id === id);
     // A molecule reopens in the Molecule Studio, with everything it was made of.
-    if (block?.type === "image" && block.molecule) return setMolecule({ open: true, blockId: id });
+    if (block?.type === "image" && block.molecule) return setStudio({ kind: "molecule", blockId: id });
     // A drawing made by hand reopens in the drawing Studio, with all its atoms, bonds, texts and arrows.
-    if (block?.type === "image" && block.drawing) return setMoleculeLab({ open: true, blockId: id });
+    if (block?.type === "image" && block.drawing) return setStudio({ kind: "molecule-lab", blockId: id });
     // A graph paper reopens in the Graph Studio, with its limits, labels and grid.
-    if (block?.type === "image" && block.graphStudio) return setGraphStudio({ open: true, blockId: id });
+    if (block?.type === "image" && block.graphStudio) return setStudio({ kind: "graph", blockId: id });
     // A chart reopens in the Chart Studio, with its table and everything it shows.
-    if (block?.type === "image" && readChart(block.chartStudio)) return setChartStudio({ open: true, blockId: id });
+    if (block?.type === "image" && readChart(block.chartStudio)) return setStudio({ kind: "chart", blockId: id });
     // A circuit reopens in the Circuit Studio, with its components and wires.
-    if (block?.type === "image" && block.circuitStudio) return setCircuitStudio({ open: true, blockId: id });
+    if (block?.type === "image" && block.circuitStudio) return setStudio({ kind: "circuit", blockId: id });
     // A probability drawing reopens in the Probability Studio, with its trees and figures.
-    if (block?.type === "image" && block.probaStudio) return setProbaStudio({ open: true, blockId: id });
+    if (block?.type === "image" && block.probaStudio) return setStudio({ kind: "proba", blockId: id });
     if (field) {
       if (block?.type === "table" && field.kind === "cell") setTableSel(id, cellSel(field.r, field.c));
       setEditing({ id, field });
@@ -1029,7 +1022,7 @@ export default function Editor({ start }: { start: Start }) {
       const typing = t.isContentEditable || inGrid || ["INPUT", "TEXTAREA", "SELECT", "MATH-FIELD"].includes(t.tagName);
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
-      if (inGrid && mod && (key === "z" || key === "y") && !picker.open && !preview && !history && !myExams && !tableStudio.open) {
+      if (inGrid && mod && (key === "z" || key === "y") && !picker.open && !preview && !history && !myExams && studio?.kind !== "table") {
         e.preventDefault();
         if (key === "y" || e.shiftKey) exam.redo();
         else exam.undo();
@@ -1060,7 +1053,7 @@ export default function Editor({ start }: { start: Start }) {
         setBarOpen(bar.id);
         return;
       }
-      if (typing || picker.open || sheetWizard.open || preview || history || myExams || molecule.open || moleculeLab.open || graphStudio.open || circuitStudio.open || probaStudio.open || tableStudio.open || chartStudio.open || imageStudio.open) return;
+      if (typing || picker.open || sheetWizard.open || preview || history || myExams || !!studio) return;
 
       if (mod && key === "z") {
         e.preventDefault();
@@ -1143,7 +1136,7 @@ export default function Editor({ start }: { start: Start }) {
   // Copy, cut and paste of whole blocks (when no text is being typed in).
   const clipboard = useBlockClipboard({
     selected,
-    active: !(picker.open || sheetWizard.open || preview || history || myExams || molecule.open || moleculeLab.open || graphStudio.open || circuitStudio.open || probaStudio.open || tableStudio.open || chartStudio.open || imageStudio.open),
+    active: !(picker.open || sheetWizard.open || preview || history || myExams || !!studio),
     deleteBlock: exam.deleteBlock,
     pasteBlock: exam.pasteBlock,
     addText: (text) => exam.addBlock("text", { text, style: "body" }),
@@ -1306,30 +1299,9 @@ export default function Editor({ start }: { start: Start }) {
     previewCopy,
     history,
     closeHistory: () => setHistory(false),
-    molecule,
-    openMolecule: (blockId) => setMolecule({ open: true, blockId: blockId ?? null }),
-    closeMolecule: () => setMolecule({ open: false, blockId: null }),
-    moleculeLab,
-    openMoleculeLab: (blockId) => setMoleculeLab({ open: true, blockId: blockId ?? null }),
-    closeMoleculeLab: () => setMoleculeLab({ open: false, blockId: null }),
-    graphStudio,
-    openGraphStudio: (blockId) => setGraphStudio({ open: true, blockId: blockId ?? null }),
-    closeGraphStudio: () => setGraphStudio({ open: false, blockId: null }),
-    tableStudio,
-    chartStudio,
-    openChartStudio: (blockId) => setChartStudio({ open: true, blockId: blockId ?? null }),
-    closeChartStudio: () => setChartStudio({ open: false, blockId: null }),
-    openTableStudio: (blockId, shape) => setTableStudio({ open: true, blockId: blockId ?? null, shape }),
-    closeTableStudio: () => setTableStudio({ open: false, blockId: null }),
-    circuitStudio,
-    openCircuitStudio: (blockId) => setCircuitStudio({ open: true, blockId: blockId ?? null }),
-    closeCircuitStudio: () => setCircuitStudio({ open: false, blockId: null }),
-    probaStudio,
-    openProbaStudio: (blockId) => setProbaStudio({ open: true, blockId: blockId ?? null }),
-    closeProbaStudio: () => setProbaStudio({ open: false, blockId: null }),
-    imageStudio,
-    openImageStudio: (blockId) => setImageStudio({ open: true, blockId }),
-    closeImageStudio: () => setImageStudio({ open: false, blockId: null }),
+    studio,
+    openStudio: (kind, blockId, shape) => setStudio({ kind, blockId: blockId ?? null, shape }),
+    closeStudio: () => setStudio(null),
     restore,
     exportJob,
     toast,

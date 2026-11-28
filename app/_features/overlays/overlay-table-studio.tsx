@@ -9,24 +9,24 @@ export const tableStudioOverlay: Feature = {
   kind: "overlay",
   label: "Table Studio",
   render: ({ ctx }) => {
-    const { tableStudio, closeTableStudio, runTool, updateBlock } = ctx.shell;
-    if (!tableStudio.open) return null;
-    const block = tableStudio.blockId ? ctx.doc.blocks.find((b) => b.id === tableStudio.blockId) : undefined;
+    const { studio, closeStudio, runTool, updateBlock } = ctx.shell;
+    if (studio?.kind !== "table") return null;
+    const block = studio.blockId ? ctx.doc.blocks.find((b) => b.id === studio.blockId) : undefined;
     const editing = block?.type === "table" ? block : null;
     return (
       <TableStudio
-        key={tableStudio.blockId ?? "new"}
+        key={studio.blockId ?? "new"}
         meta={ctx.doc.meta}
         editing={editing}
-        startShape={tableStudio.shape}
-        onClose={closeTableStudio}
+        startShape={studio.shape}
+        onClose={closeStudio}
         onInsert={(table) => {
           runTool({ kind: "block", type: "table", preset: table });
-          closeTableStudio();
+          closeStudio();
         }}
         onUpdate={(table) => {
           if (editing) updateBlock(editing.id, tablePatch(table), "table-studio");
-          closeTableStudio();
+          closeStudio();
         }}
       />
     );
