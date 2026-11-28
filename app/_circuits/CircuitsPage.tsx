@@ -3,7 +3,8 @@
 import { useState } from "react";
 import CircuitStudio from "@/app/_components/circuit-studio/CircuitStudio";
 import { handCircuitOn, keepCircuit, keptCircuit } from "@/app/_lib/circuit/handoff";
-import { loadUiLang, translate, UiProvider } from "@/app/_lib/uiLang";
+import { useAppLang } from "@/app/_lang/appLang";
+import { translate, UiProvider } from "@/app/_lib/uiLang";
 
 const go = (path: string) => window.location.assign(new URL(path, window.location.href).toString());
 const nothing = () => {};
@@ -11,7 +12,7 @@ const nothing = () => {};
 // 2D circuits: the Circuit Studio of the exam app, full screen. The drawing is kept as it changes (it is there again next time);
 // "Convert to 3D" hands it to the 3D bench, which builds it with real modules and cables. Closing goes back to the Labs hub.
 export default function CircuitsPage() {
-  const [lang] = useState(loadUiLang);
+  const lang = useAppLang();
   const [kept] = useState(keptCircuit);
   const [standalone] = useState(() => ({
     title: translate(lang, "2D circuits"),
