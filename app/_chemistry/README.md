@@ -200,12 +200,11 @@ app/_chemistry/
     time.ts                 fixed ticks of 0.1 s, the speeds ×1 … ×100, Slow, Step, the clock's display
     clock.ts                animation frames → real time for the store
     levels.ts               the years and streams
-    units.ts                unit conversions (SI inside)
-    files.ts                the lab's own files (desktop: AppData/chemistry/…; browser: IndexedDB "examorChemistry")
+    files.ts                the lab's own files (desktop: AppData/chemistry/…; browser: IndexedDB "examorChemistry"), via app/_labkit
     bench.ts                the items and how they rest (relations → poses), gravity and snapping, edit operations (pure)
     autosave.ts             keeps the bench (and its clock) in chemistry/autosave/bench.json and opens it again
     library.ts              the lab file format, My labs (labs/), versions (versions/<labId>/)
-    labFiles.ts             the lab's own file: Save / Save as / Open (desktop dialogs, or download and pick)
+    labFiles.ts             the lab's own file: Save / Save as / Open (desktop dialogs, or download and pick), via app/_labkit
     species.ts              the substances (formula, names, M, colour, pure liquids' density)
     reagents.ts             what each bottle is made of (solution at C, commercial P and d, pure liquid, mixture)
     contents.ts             what a container holds: liquids by volume, solutes by amount; mix, take, colour
@@ -233,8 +232,9 @@ app/_chemistry/
     particles.ts            the particle view's counting (a 1-2-5 scale, ≤ 60) and molecules (formula → atoms, CPK)
     circuit.ts              wires, terminals, electrode potentials (Nernst), the circuit solved, Faraday at the electrodes
     graphPicture.ts         the graph as a standalone SVG picture
-    examLibrary.ts          "Save to library": a picture into the exam editor's My images (its file / IndexedDB, copied)
     useLab.ts               the store in React
+  ../_labkit/               shared by the labs (no import of exam making): files.ts, labFiles.ts, and examLibrary.ts ("Save to
+                            library": a picture into the exam editor's My images, its file / IndexedDB)
   catalog/shelf.ts          the shelf: every component, its tab and group, its years, its names in three languages
   catalog/ready.ts          the ready benches: each program experiment assembled; its equipment worked out from it
   catalog/glass.ts          what the bench knows of each placeable component: size in mm, grip, opening, insert, stands or not

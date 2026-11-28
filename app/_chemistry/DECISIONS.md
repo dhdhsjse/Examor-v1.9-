@@ -9,7 +9,8 @@ its clock, units and fixed tick were kept.
 - A separate route, `/chemistry`, with its own code folder. Nothing imported from exam making or the physics Lab; a test checks
   it. Later, with the user's permission, both labs may become one "Examor Lab" with a Physics / Chemistry switch.
 - Its own storage: files under `chemistry/` in the app's data (desktop), IndexedDB `examorChemistry` (browser), localStorage keys
-  `examor.chemistry.*`. The file helper is a copy of the exam app's, not an import.
+  `examor.chemistry.*`. The file helpers are the labs' shared kit (`app/_labkit`, agreed with the user 2026-11-28), which imports
+  nothing of exam making; a test checks that too.
 
 ## The program it follows
 

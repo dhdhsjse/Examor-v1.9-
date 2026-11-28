@@ -155,7 +155,7 @@ Sources: middle school — the ministry's 2016 program (منهاج العلوم 
    Inspector: U, I, q, ½CU², ½LI². 5 ready benches (RC with a switch, RC with GBF and scope, RL, free RLC,
    maintained RLC). Checked: τ, 63 %, e^(−t/τ), L/(R+r), 2π√(LC), −R = r keeps the amplitude.
 9. **Exam exports and polish** across all levels.
-   **Done 2026-11-26.** core/examLibrary.ts (copy of the chemistry lab's: writes the exam editor's "My images" —
+   **Done 2026-11-26.** app/_labkit/examLibrary.ts (shared with the chemistry lab: writes the exam editor's "My images" —
    library/my-items.json on desktop, IndexedDB "examBuilder" in a browser; subject Physics, level college/lycee from
    the bench's level). File menu → Export: schematic, bench photo, bench photo with readings hidden (displays blank,
    needles at rest, scope empty) to the exam images; schematic / photo to a PNG file. Data drawer: graph → exam,

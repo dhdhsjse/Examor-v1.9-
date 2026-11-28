@@ -1,7 +1,7 @@
 "use client";
 
 import { BookmarkPlus, ChartLine, ChevronDown, Clock, ClipboardCopy, Download, Eraser, FileImage, MousePointerClick, Plus } from "lucide-react";
-import { saveToExamLibrary } from "../core/examLibrary";
+import { saveToExamLibrary } from "@/app/_labkit/examLibrary";
 import { graphPicture, type GraphPicture } from "../core/graphPicture";
 import { savePicture } from "../core/labFiles";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";

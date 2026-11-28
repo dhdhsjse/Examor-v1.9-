@@ -4,7 +4,7 @@
 
 import { renderToStaticMarkup } from "react-dom/server";
 import type { BenchDoc } from "../core/doc";
-import { type ExamImage, saveToExamLibrary } from "../core/examLibrary";
+import { type ExamImage, saveToExamLibrary } from "@/app/_labkit/examLibrary";
 import { savePicture } from "../core/labFiles";
 import { placeSymbols, routeNets } from "../schematic/layout";
 import { PlacedSymbol } from "../schematic/symbols";

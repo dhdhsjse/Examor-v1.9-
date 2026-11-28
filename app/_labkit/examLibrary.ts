@@ -1,10 +1,10 @@
-// Electricity Lab: the one link to exam making — "to the exam" puts a picture (schematic, bench photo, graph, table) in
-// the exam editor's library ("My images"). A copy of the chemistry lab's helper (not an import: the labs stay apart).
-// The list is written where the exam app keeps it — the same file in the desktop app's data (library/my-items.json), the
-// same IndexedDB in a browser — with the same shape of item. The exam editor takes in what was added when its window
-// comes back to the front.
+import { isDesktop, readFileJson, writeFileJson } from "./files";
 
-const isDesktop = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+// The one link from the labs to exam making (agreed with the user): "Save to library" / "to the exam" puts a picture in the exam
+// editor's library ("My images"). Its list is written where the exam app keeps it — the same file in the desktop app's data
+// (library/my-items.json), the same IndexedDB in a browser — with the same shape of item. Nothing of exam making is imported: what
+// is needed is copied here. The exam editor, for its part, takes in what was added when its window comes back to the front.
+
 const FILE = "library/my-items.json";
 const DB = "examBuilder";
 const STORE = "files";
@@ -63,40 +63,14 @@ async function idbPut(value: unknown): Promise<void> {
   }
 }
 
-// ---- Desktop: the exam app's file (written beside itself then put in place, the one before kept as .bak) ----
-
-async function fileGet(): Promise<unknown> {
-  const { readFile, exists, BaseDirectory } = await import("@tauri-apps/plugin-fs");
-  const baseDir = BaseDirectory.AppData;
-  for (const p of [FILE, `${FILE}.bak`]) {
-    try {
-      if (!(await exists(p, { baseDir }))) continue;
-      return JSON.parse(new TextDecoder().decode(await readFile(p, { baseDir })));
-    } catch {
-      // (the copy before it)
-    }
-  }
-  return null;
-}
-
-async function filePut(value: unknown): Promise<void> {
-  const { writeFile, rename, exists, mkdir, BaseDirectory } = await import("@tauri-apps/plugin-fs");
-  const baseDir = BaseDirectory.AppData;
-  const both = { oldPathBaseDir: baseDir, newPathBaseDir: baseDir };
-  await mkdir("library", { baseDir, recursive: true });
-  await writeFile(`${FILE}.tmp`, new TextEncoder().encode(JSON.stringify(value)), { baseDir });
-  if (await exists(FILE, { baseDir })) await rename(FILE, `${FILE}.bak`, both);
-  await rename(`${FILE}.tmp`, FILE, both);
-}
-
-/** Puts the picture in the exam editor's library; one with the same id is replaced. */
+/** Puts the picture in the exam editor's library; one with the same id (the same lab and channel) is replaced. */
 export async function saveToExamLibrary(item: ExamImage): Promise<"added" | "updated" | "failed"> {
   try {
-    const raw = isDesktop() ? await fileGet() : await idbGet();
+    const raw = isDesktop() ? await readFileJson<unknown>(FILE) : await idbGet();
     const list = Array.isArray(raw) ? (raw as { id?: unknown }[]) : [];
     const had = list.some((a) => a?.id === item.id);
     const next = had ? list.map((a) => (a?.id === item.id ? item : a)) : [item, ...list];
-    if (isDesktop()) await filePut(next);
+    if (isDesktop()) await writeFileJson(FILE, next, true);
     else await idbPut(next);
     return had ? "updated" : "added";
   } catch {

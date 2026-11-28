@@ -199,24 +199,29 @@ describe("the lab's own files", () => {
 });
 
 describe("kept apart", () => {
-  it("nothing in app/_chemistry imports exam making, the physics Lab or the app's shared code", () => {
-    const root = join(__dirname, "..");
-    const files: string[] = [];
+  const importsOf = (dir: string) => {
+    const out: { file: string; spec: string }[] = [];
     const walk = (d: string) => {
       for (const f of readdirSync(d)) {
         const p = join(d, f);
         if (statSync(p).isDirectory()) walk(p);
-        else if (/\.(ts|tsx)$/.test(f)) files.push(p);
+        else if (/\.(ts|tsx)$/.test(f)) for (const m of readFileSync(p, "utf8").matchAll(/from\s+["']([^"']+)["']/g)) out.push({ file: p, spec: m[1] });
       }
     };
-    walk(root);
-    for (const f of files) {
-      const src = readFileSync(f, "utf8");
-      for (const m of src.matchAll(/from\s+["']([^"']+)["']/g)) {
-        const spec = m[1];
-        expect(spec.startsWith("@/"), `${f} imports ${spec}`).toBe(false);
-        expect(/^(\.\.\/)+(_lab|_lib|_components|_features|_molecule|labv2|lab)\b/.test(spec), `${f} imports ${spec}`).toBe(false);
-      }
+    walk(dir);
+    return out;
+  };
+
+  it("nothing in app/_chemistry imports exam making, the physics Lab or the app's shared code (only the labs' own kit)", () => {
+    for (const { file, spec } of importsOf(join(__dirname, ".."))) {
+      expect(spec.startsWith("@/") && !spec.startsWith("@/app/_labkit/"), `${file} imports ${spec}`).toBe(false);
+      expect(/^(\.\.\/)+(_lab|_lib|_components|_features|_molecule|labv2|lab)\b/.test(spec), `${file} imports ${spec}`).toBe(false);
+    }
+  });
+
+  it("the labs' kit (app/_labkit) imports nothing of the app", () => {
+    for (const { file, spec } of importsOf(join(__dirname, "../../_labkit"))) {
+      expect(spec.startsWith("@/") || spec.startsWith(".."), `${file} imports ${spec}`).toBe(false);
     }
   });
 });
