@@ -10,7 +10,8 @@ import { followSurfaces, isSurface, linkSurfaces, regroupTracks, withGroupsNotTr
 import { connectClick, copyOf, dragHandle, duplicate, fitView, followView, makePiece, moveMany, paste, pinLaunch, placePiece, placeTool, removeElements, setGroup, setOrigin, studyOf, withGroups, type ConnectState } from "./edit";
 import { Sim, checkSetup } from "./engine";
 import { cellsAsText, downloadCsv, downloadPng, downloadSvg, graphAsset, graphConfig, motionCols, motionDefaults, motionPicture, pictureAsset, saveToLibrary, scenePicture, tableAsset, tableCells } from "./exporter";
-import { LabCtx, loadLabLang, makeT, saveLabLang, type LabLang } from "./i18n";
+import { APP_LANGS, saveAppLang, useAppLang } from "@/app/_lang/appLang";
+import { LabCtx, makeT } from "./i18n";
 import { addVersion, exportExperiment, forgetLast, importExperiment, keepExperiment, lastOpened, listExperiments, listVersions, loadExperiment, loadPieces, rememberLast, removeExperiment, savePieces, type ExpInfo, type ExpVersion, type Piece } from "./labStore";
 import Properties, { ConditionsPane, ObstaclesPane, type PanelApi } from "./Properties";
 import { blankExperiment, openReadyMade, uid, type ReadyMade } from "./presets";
@@ -194,7 +195,7 @@ type Dialog = { kind: "piece"; ids: string[] } | { kind: "versions"; list: ExpVe
 const savedKeyOf = (e: Experiment) => JSON.stringify({ ...e, view: null });
 
 export default function LabApp() {
-  const [lang, setLang] = useState<LabLang>(loadLabLang);
+  const lang = useAppLang();
   const t = useMemo(() => makeT(lang), [lang]);
   const ctx = useMemo(() => ({ lang, t }), [lang, t]);
   const [ready, setReady] = useState(false);
@@ -762,15 +763,8 @@ export default function LabApp() {
     <div className="w-[104px]">
       <Select
         value={lang}
-        options={[
-          { value: "en", label: "English" },
-          { value: "fr", label: "Français" },
-          { value: "ar", label: "العربية" },
-        ]}
-        onChange={(v) => {
-          setLang(v);
-          saveLabLang(v);
-        }}
+        options={[...APP_LANGS]}
+        onChange={saveAppLang}
       />
     </div>
   );

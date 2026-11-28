@@ -52,7 +52,8 @@ import { buildDoc, templateById, type Template } from "@/app/_lib/templates";
 import { assetToBlock, type ToolAction } from "@/app/_lib/tools";
 import type { Block, BlockType, ExamDoc, Page, PageMargins, ViewMode } from "@/app/_lib/types";
 import { useThemeMode } from "@/app/_lib/theme";
-import { UiProvider, loadUiLang, saveUiLang, translate, type UiLang } from "@/app/_lib/uiLang";
+import { saveAppLang, useAppLang } from "@/app/_lang/appLang";
+import { UiProvider, translate } from "@/app/_lib/uiLang";
 import { useBlockClipboard } from "@/app/_lib/useBlockClipboard";
 import { useExam, type DropPoint } from "@/app/_lib/useExam";
 import { addVersion, type Version } from "@/app/_lib/versions";
@@ -132,7 +133,7 @@ export interface Start {
 export default function Editor({ start }: { start: Start }) {
   // Reopen the last exam (autosave), or start with the template picker.
   const [initial] = useState(() => ({ doc: start.doc ?? { ...buildDoc(templateById("classic-fr")), examId: newId() }, fresh: !start.doc }));
-  const [uiLang, setUiLang] = useState<UiLang>(loadUiLang);
+  const uiLang = useAppLang(); // the app-wide choice, also changed from the labs
   const [themeMode, setThemeMode] = useThemeMode();
   const tr = (text: string, vars?: Record<string, string | number>) => translate(uiLang, text, vars);
   const exam = useExam(initial.doc, tr);
@@ -292,10 +293,6 @@ export default function Editor({ start }: { start: Start }) {
     setMarginEdit(null);
   };
 
-  const changeUiLang = (lang: UiLang) => {
-    setUiLang(lang);
-    saveUiLang(lang);
-  };
   useEffect(() => {
     document.documentElement.lang = uiLang;
   }, [uiLang]);
@@ -1267,7 +1264,7 @@ export default function Editor({ start }: { start: Start }) {
     subject,
     setSubject,
     uiLang,
-    setUiLang: changeUiLang,
+    setUiLang: saveAppLang,
     query,
     setQuery,
     rightTab: tab,

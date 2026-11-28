@@ -212,15 +212,15 @@ describe("kept apart", () => {
     return out;
   };
 
-  it("nothing in app/_chemistry imports exam making, the physics Lab or the app's shared code (only the labs' own kit)", () => {
+  it("nothing in app/_chemistry imports exam making, the physics Lab or the app's shared code (only the labs' kit and the app's language)", () => {
     for (const { file, spec } of importsOf(join(__dirname, ".."))) {
-      expect(spec.startsWith("@/") && !spec.startsWith("@/app/_labkit/"), `${file} imports ${spec}`).toBe(false);
+      expect(spec.startsWith("@/") && !/^@\/app\/(_labkit|_lang)\//.test(spec), `${file} imports ${spec}`).toBe(false);
       expect(/^(\.\.\/)+(_lab|_lib|_components|_features|_molecule|labv2|lab)\b/.test(spec), `${file} imports ${spec}`).toBe(false);
     }
   });
 
-  it("the labs' kit (app/_labkit) imports nothing of the app", () => {
-    for (const { file, spec } of importsOf(join(__dirname, "../../_labkit"))) {
+  it("the labs' kit (app/_labkit) and the app's language (app/_lang) import nothing of the app", () => {
+    for (const { file, spec } of [...importsOf(join(__dirname, "../../_labkit")), ...importsOf(join(__dirname, "../../_lang"))]) {
       expect(spec.startsWith("@/") || spec.startsWith(".."), `${file} imports ${spec}`).toBe(false);
     }
   });
