@@ -1,0 +1,668 @@
+/* The lesson player: dark paper, parchment land on a dark sea, one gold accent; serif titles (Cormorant, Amiri for Arabic). */
+
+.ls-player {
+  --ls-bg: #14181a;
+  --ls-ink: #efe6d2;
+  --ls-dim: #a89f8c;
+  --ls-gold: #d9a441;
+  --ls-line: rgba(239, 230, 210, 0.14);
+  --ls-serif: var(--font-ls-serif), var(--font-ls-arabic), "Times New Roman", serif;
+  --ls-ui: var(--font-ls-ui), system-ui, "Segoe UI", sans-serif;
+  background: var(--ls-bg);
+  color: var(--ls-ink);
+  font-family: var(--ls-ui);
+}
+.ls-player button:focus-visible {
+  outline: 2px solid var(--ls-gold);
+  outline-offset: 2px;
+}
+
+/* ---------- the player ---------- */
+.ls-player {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #0b0d0e;
+}
+.ls-stage-wrap {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.ls-stage {
+  position: relative;
+  width: min(100cqw, 100cqh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--ls-bg);
+  font-family: var(--ls-serif);
+}
+/* Arabic text (a lesson, a card, the interface): Amiri first (else the Latin serif's stand-in font, which has Arabic letters, would
+   draw them) */
+.ls-player [lang="ar"] {
+  --ls-serif: var(--font-ls-arabic), var(--font-ls-serif), serif;
+}
+.ls-scene {
+  position: absolute;
+  inset: 0;
+}
+.ls-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* the edges darkened, and a shade under the caption so it reads over a light map */
+  background:
+    linear-gradient(transparent 72%, rgba(0, 0, 0, 0.5)),
+    radial-gradient(120% 95% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55));
+}
+
+/* the caption under the picture */
+.ls-caption {
+  position: absolute;
+  inset-inline: 12cqw;
+  bottom: 3.6cqw;
+  text-align: center;
+  font-size: 2.1cqw;
+  line-height: 1.45;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 0.15cqw 0.8cqw rgba(0, 0, 0, 0.85);
+  z-index: 3;
+  animation: ls-cap-in 0.8s 0.3s ease both;
+}
+@keyframes ls-cap-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.6cqw);
+  }
+}
+
+/* title */
+.ls-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4cqw;
+  background:
+    radial-gradient(60% 70% at 50% 45%, rgba(217, 164, 65, 0.14), transparent 70%),
+    linear-gradient(#1a1f21, #101415);
+}
+.ls-kicker {
+  color: var(--ls-gold);
+  font-family: var(--ls-ui);
+  font-weight: 800;
+  font-size: 1.25cqw;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+[dir="rtl"] .ls-kicker {
+  letter-spacing: 0;
+  font-family: var(--ls-serif);
+  font-size: 1.8cqw;
+}
+.ls-title h2 {
+  margin: 0;
+  font-size: 7cqw;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.ls-word {
+  display: inline-block;
+  white-space: pre;
+}
+.ls-title-rule {
+  width: 22cqw;
+  height: 0.12cqw;
+  background: linear-gradient(90deg, transparent, var(--ls-gold), transparent);
+}
+
+/* timeline */
+.ls-tl {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6cqw;
+  padding: 0 8cqw 6cqw;
+  background:
+    radial-gradient(70% 60% at 50% 55%, rgba(217, 164, 65, 0.09), transparent 70%),
+    linear-gradient(#192022, #0f1314);
+}
+.ls-tl-title {
+  margin: 0;
+  text-align: center;
+  font-size: 4.2cqw;
+  font-weight: 600;
+}
+.ls-tl-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+}
+.ls-tl-line {
+  position: absolute;
+  inset-inline: calc(50% / var(--n));
+  top: calc(3.4cqw + 0.55cqw);
+  height: 0.16cqw;
+  background: var(--ls-gold);
+  opacity: 0.8;
+}
+.ls-tl-ev {
+  --hl: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+.ls-tl-year {
+  height: 3.4cqw;
+  font-size: 2.3cqw;
+  font-weight: 600;
+  color: var(--ls-ink);
+}
+.ls-tl-dot {
+  width: 1.1cqw;
+  height: 1.1cqw;
+  border-radius: 50%;
+  background: var(--ls-bg);
+  border: 0.22cqw solid var(--ls-gold);
+  scale: calc(1 + var(--hl) * 0.6);
+  box-shadow: 0 0 calc(var(--hl) * 2cqw) calc(var(--hl) * 0.4cqw) rgba(217, 164, 65, 0.7);
+  background-color: color-mix(in srgb, var(--ls-gold) calc(var(--hl) * 100%), var(--ls-bg));
+  position: relative;
+  z-index: 1;
+}
+.ls-tl-label {
+  margin-top: 1.4cqw;
+  font-size: 2.2cqw;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--ls-gold) calc(var(--hl) * 100%), var(--ls-dim));
+}
+
+/* map */
+.ls-map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #10262b;
+}
+.ls-land {
+  fill: #cbb68c;
+}
+.ls-region {
+  fill: var(--c);
+  fill-opacity: 0.55;
+}
+.ls-region-edge {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2.2;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px var(--c));
+}
+.ls-water {
+  fill: #12303a;
+  stroke: #6d5a3a;
+  stroke-width: 1.3;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.ls-island {
+  fill: #cbb68c;
+  stroke: #6d5a3a;
+  stroke-width: 1.3;
+  vector-effect: non-scaling-stroke;
+}
+.ls-river {
+  fill: none;
+  stroke: #2f5f6a;
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+.ls-rlabel {
+  font-family: var(--ls-serif);
+  font-weight: 700;
+  font-size: calc(var(--inv) * 46px);
+  fill: #5a3f12;
+  fill-opacity: 0.6;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.ls-dot {
+  r: calc(var(--inv) * 7px);
+  fill: #1b1408;
+  stroke: #fff4dc;
+  stroke-width: calc(var(--inv) * 2.5px);
+}
+.ls-ring {
+  r: calc(var(--inv) * 16px);
+  fill: none;
+  stroke: #1b1408;
+  stroke-width: calc(var(--inv) * 1.5px);
+  opacity: 0.35;
+}
+.ls-place {
+  font-family: var(--ls-serif);
+  font-weight: 700;
+  font-size: calc(var(--inv) * 27px);
+  fill: #1b1408;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: rgba(240, 226, 190, 0.85);
+  stroke-width: calc(var(--inv) * 5px);
+  stroke-linejoin: round;
+  transform: translateY(calc(var(--inv) * -22px));
+}
+
+/* the cards beside the map */
+.ls-cards {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ls-card {
+  position: absolute;
+  top: 5cqw;
+  width: 26cqw;
+  padding: 1.8cqw 2cqw;
+  border-radius: 0.8cqw;
+  background: rgba(16, 18, 19, 0.92);
+  border: 1px solid rgba(239, 230, 210, 0.12);
+  box-shadow: 0 1.2cqw 3cqw rgba(0, 0, 0, 0.45);
+}
+.ls-card--start {
+  inset-inline-start: 4cqw;
+}
+.ls-card--end {
+  inset-inline-end: 4cqw;
+}
+.ls-card-kicker {
+  color: var(--ls-gold);
+  font-family: var(--ls-ui);
+  font-weight: 800;
+  font-size: 1.05cqw;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 0.6cqw;
+}
+[dir="rtl"] .ls-card-kicker {
+  font-family: var(--ls-serif);
+  letter-spacing: 0;
+  font-size: 1.5cqw;
+}
+.ls-card-title {
+  font-size: 2.9cqw;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.ls-card-text {
+  margin-top: 0.8cqw;
+  font-size: 1.6cqw;
+  line-height: 1.45;
+  color: #cfc5b0;
+}
+
+/* checkpoint */
+.ls-check {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.6cqw;
+  padding: 0 10cqw;
+  background:
+    radial-gradient(60% 60% at 50% 40%, rgba(122, 104, 216, 0.16), transparent 70%),
+    linear-gradient(#1b1f26, #101317);
+  z-index: 2;
+}
+.ls-check-tag {
+  font-family: var(--ls-ui);
+  font-weight: 800;
+  font-size: 1.2cqw;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #b3a6ff;
+}
+.ls-check-q {
+  margin: 0;
+  font-size: 4cqw;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.25;
+}
+.ls-opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.3cqw;
+  width: 100%;
+  max-width: 64cqw;
+}
+.ls-opt {
+  font: inherit;
+  font-size: 2.2cqw;
+  font-weight: 600;
+  color: var(--ls-ink);
+  padding: 1.3cqw 1.8cqw;
+  border-radius: 0.9cqw;
+  border: 1px solid rgba(239, 230, 210, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  text-align: start;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.ls-opt:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(239, 230, 210, 0.4);
+}
+.ls-opt:disabled {
+  cursor: default;
+}
+.ls-opt--right {
+  background: rgba(47, 170, 110, 0.22) !important;
+  border-color: #3cc47f !important;
+}
+.ls-opt--wrong {
+  background: rgba(220, 70, 70, 0.18);
+  border-color: #e05a5a;
+}
+.ls-check-foot {
+  min-height: 4cqw;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2cqw;
+  font-family: var(--ls-ui);
+}
+.ls-verdict {
+  font-weight: 800;
+  font-size: 1.6cqw;
+}
+.ls-verdict span {
+  font-family: var(--ls-serif);
+  font-weight: 600;
+  color: var(--ls-ink);
+  margin-inline-start: 0.5em;
+  font-size: 1.15em;
+}
+.ls-verdict--right {
+  color: #5fd69a;
+}
+.ls-verdict--wrong {
+  color: #f07b7b;
+}
+
+/* buttons */
+.ls-btn {
+  font-family: var(--ls-ui);
+  font-weight: 800;
+  font-size: 14px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 230, 210, 0.25);
+  background: transparent;
+  color: var(--ls-ink);
+  cursor: pointer;
+}
+.ls-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.ls-btn--quiet {
+  border-color: transparent;
+  color: var(--ls-dim);
+}
+.ls-btn--primary {
+  background: var(--ls-gold);
+  border-color: var(--ls-gold);
+  color: #1a1408;
+}
+.ls-btn--primary:hover {
+  background: #e7b65a;
+}
+
+/* big play (start, paused) */
+.ls-big-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 28px 16px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ls-gold);
+  color: #1a1408;
+  font-family: var(--ls-ui);
+  font-weight: 800;
+  font-size: 18px;
+  cursor: pointer;
+  z-index: 5;
+  box-shadow: 0 0 0 10px rgba(217, 164, 65, 0.2), 0 20px 50px rgba(0, 0, 0, 0.5);
+  transition: transform 0.2s ease;
+}
+.ls-big-play:hover {
+  transform: scale(1.05);
+}
+.ls-big-play svg {
+  width: 22px;
+  height: 22px;
+}
+.ls-big-play--paused {
+  padding: 18px;
+  background: rgba(16, 18, 19, 0.75);
+  color: var(--ls-ink);
+  box-shadow: none;
+}
+
+/* the end */
+.ls-end {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  background: rgba(10, 12, 13, 0.86);
+  backdrop-filter: blur(6px);
+  font-family: var(--ls-ui);
+  text-align: center;
+  animation: ls-cap-in 0.6s ease both;
+}
+.ls-end-mark {
+  width: 5cqw;
+  height: 5cqw;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 2.6cqw;
+  color: #1a1408;
+  background: var(--ls-gold);
+}
+.ls-end h2 {
+  margin: 0.6cqw 0 0;
+  font-family: var(--ls-serif);
+  font-size: 4cqw;
+  font-weight: 600;
+}
+.ls-end p {
+  margin: 0;
+  color: var(--ls-dim);
+  font-size: 1.6cqw;
+}
+.ls-end-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 1.6cqw;
+}
+
+/* the controls under the picture */
+.ls-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px 14px;
+}
+.ls-icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ls-ink);
+  cursor: pointer;
+}
+.ls-icon:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+.ls-icon:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.ls-strip {
+  flex: 1;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 10px;
+}
+.ls-seg {
+  --p: 0;
+  flex: 1;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+.ls-seg-fill {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(239, 230, 210, 0.18);
+  overflow: hidden;
+  transition: height 0.15s ease;
+}
+.ls-strip:hover .ls-seg--now .ls-seg-fill,
+.ls-seg:hover:not([aria-disabled="true"]) .ls-seg-fill {
+  height: 8px;
+}
+.ls-seg-fill::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(var(--p) * 100%);
+  background: var(--ls-gold);
+}
+.ls-seg--seen .ls-seg-fill::after {
+  width: 100%;
+}
+.ls-seg--locked {
+  cursor: not-allowed;
+}
+.ls-seg--locked .ls-seg-fill {
+  background: rgba(239, 230, 210, 0.07);
+}
+/* a checkpoint: a diamond between the scenes */
+.ls-seg--check {
+  flex: none;
+  width: 20px;
+  justify-content: center;
+}
+.ls-seg--check .ls-seg-fill {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  rotate: 45deg;
+  background: rgba(179, 166, 255, 0.25);
+  border: 2px solid #b3a6ff;
+}
+.ls-strip:hover .ls-seg--check .ls-seg-fill,
+.ls-seg--check:hover .ls-seg-fill {
+  height: 11px;
+}
+.ls-seg--check .ls-seg-fill::after {
+  display: none;
+}
+.ls-seg--check.ls-seg--now .ls-seg-fill {
+  background: #b3a6ff;
+  box-shadow: 0 0 10px #b3a6ff;
+}
+.ls-seg--passed .ls-seg-fill {
+  background: #b3a6ff;
+}
+.ls-seg--check.ls-seg--locked .ls-seg-fill {
+  border-color: rgba(179, 166, 255, 0.35);
+  background: transparent;
+}
+.ls-locked-note {
+  position: absolute;
+  bottom: 64px;
+  inset-inline: 0;
+  margin: auto;
+  width: fit-content;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #d6cfff;
+  background: rgba(122, 104, 216, 0.25);
+  pointer-events: none;
+}
+
+/* ---------- full screen: the picture takes the whole screen, the controls float over its foot and fade while it plays ---------- */
+.ls-player--full .ls-controls {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 10;
+  padding: 28px 20px 14px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0));
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+}
+.ls-player--idle {
+  cursor: none;
+}
+.ls-player--idle .ls-controls {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+.ls-player--idle .ls-locked-note {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-caption,
+  .ls-end {
+    animation: none;
+  }
+  .ls-player--full .ls-controls {
+    transition: none;
+  }
+}

@@ -11,7 +11,7 @@ import { useHomeLang } from "./useHomeLang";
 import { WindowButtons } from "./WindowButtons";
 
 // The Labs hub (/labs): every lab, grouped by subject. Each lab is a page of its own (its code: app/_lab, app/_electricity,
-// app/_chemistry). To add a lab, add a tile to its subject here.
+// app/_chemistry, and the video lessons in app/_lessons). To add a lab, add a tile to its subject here.
 export default function LabsHub() {
   const { ready, s, dir, lang } = useHomeLang();
   const [choosing, setChoosing] = useState(false);
@@ -53,7 +53,7 @@ export default function LabsHub() {
         <section className="hub-section home-rise" style={rise(5)}>
           <h2>{s.videos}</h2>
           <div className="hub-grid">
-            <Soon title={s.videosTitle} soon={s.soon} art={<VideoArt />} />
+            <Tile href="/lessons" color="#7a68d8" title={s.videosTitle} open={s.open} art={<VideoArt />} />
           </div>
         </section>
       </main>
@@ -108,19 +108,6 @@ function ElecChooser({ s, onClose }: { s: Strings; onClose: () => void }) {
             </span>
           </a>
         </div>
-      </div>
-    </div>
-  );
-}
-
-// A lab that is not made yet: no link, a dashed edge. With a colour it keeps its family's band.
-function Soon(p: { title: string; soon: string; art: React.ReactNode; color?: string }) {
-  return (
-    <div className={`hub-card hub-card--soon${p.color ? " hub-card--tinted" : ""}`} aria-disabled="true" onPointerMove={follow} onPointerLeave={unfollow} style={p.color ? ({ "--c": p.color } as React.CSSProperties) : undefined}>
-      <div className="hub-band">{p.art}</div>
-      <div className="hub-text">
-        <h3>{p.title}</h3>
-        <span className="hub-soon">{p.soon}</span>
       </div>
     </div>
   );
