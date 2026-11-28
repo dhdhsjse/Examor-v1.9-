@@ -86,7 +86,7 @@ export default function PageStrip({ pages, blocks, heights, activeIndex, onJump,
                 data-paper=""
                 style={{ width: width * scale, height: height * scale }}
                 className={`relative overflow-hidden rounded-[4px] bg-white shadow-sm ring-1 transition-[box-shadow,translate] duration-200 ${
-                  active ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : "ring-black/10 group-hover:-translate-y-px group-hover:shadow-md group-hover:ring-indigo-300"
+                  active ? "ring-2 ring-indigo-500 ring-offset-2 ring-offset-surface" : "ring-black/10 group-hover:-translate-y-px group-hover:shadow-md group-hover:ring-indigo-300"
                 }`}
               >
                 <PageBars pageId={page.id} blocks={blocks} heights={heights} scale={scale} />

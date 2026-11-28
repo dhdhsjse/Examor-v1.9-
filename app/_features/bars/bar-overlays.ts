@@ -16,6 +16,7 @@ import { previewOverlay } from "@/app/_features/overlays/overlay-preview";
 import { saveErrorOverlay } from "@/app/_features/overlays/overlay-save-error";
 import { sheetWizardOverlay } from "@/app/_features/overlays/overlay-sheet-wizard";
 import { toastOverlay } from "@/app/_features/overlays/overlay-toast";
+import { modernPickerOverlay } from "@/app/_features/overlays/overlay-modern-picker";
 
 export const overlayBar: Bar = {
   id: "bar.overlays",
@@ -23,5 +24,5 @@ export const overlayBar: Bar = {
   order: 40,
   className: "contents",
   groups: [],
-  features: [onboardingOverlay, pickerOverlay, sheetWizardOverlay, previewOverlay, historyOverlay, myExamsOverlay, moleculeOverlay, moleculeLabOverlay, graphStudioOverlay, circuitStudioOverlay, probaStudioOverlay, tableStudioOverlay, chartStudioOverlay, imageStudioOverlay, exportRendererOverlay, saveErrorOverlay, toastOverlay],
+  features: [onboardingOverlay, pickerOverlay, sheetWizardOverlay, previewOverlay, historyOverlay, myExamsOverlay, moleculeOverlay, moleculeLabOverlay, graphStudioOverlay, circuitStudioOverlay, probaStudioOverlay, tableStudioOverlay, chartStudioOverlay, imageStudioOverlay, exportRendererOverlay, saveErrorOverlay, toastOverlay, modernPickerOverlay],
 };
