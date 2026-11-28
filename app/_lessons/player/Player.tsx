@@ -11,10 +11,12 @@ import { MapView, TimelineView, TitleView } from "./scenes";
 // The lesson player: plays the scenes one after the other and pauses on each checkpoint's question. The strip under the picture is
 // both the progress and a scrubber: click or drag anywhere on it, inside a scene too (←/→ move 5 s). How free the student is comes
 // from the lesson's settings (core/progress.ts): by default anything can be opened and any question skipped. Progress is kept in the
-// browser, so a lesson can be left and taken up again.
+// browser, so a lesson can be left and taken up again. In full screen (F) the controls float over the picture and fade away while
+// it plays; moving the mouse brings them back.
 
 const HOLD = 1.5;
 const STEP = 5;
+const IDLE_MS = 2500; // in full screen, how long the controls stay after the mouse stops
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
 export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; uiDir: "ltr" | "rtl"; onClose: () => void }) {
@@ -36,6 +38,12 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
   const watched = useRef({ scene: -1, frac: 0 }); // how far the furthest scene has played (for lessons that keep students from skipping)
   const drag = useRef<{ resume: boolean } | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [canFull] = useState(() => typeof document !== "undefined" && document.fullscreenEnabled);
+  const [full, setFull] = useState(false);
+  const [idle, setIdle] = useState(false);
+  const idleTimer = useRef<number | undefined>(undefined);
+  const overControls = useRef(false);
 
   const scene = lesson.scenes[p.at];
   const isCheck = scene.type === "checkpoint";
@@ -182,6 +190,37 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
   }, [isCheck, ended]);
   const back = useCallback(() => open(Math.max(0, pRef.current.at - 1)), [open]);
 
+  // ---- full screen ----
+
+  useEffect(() => {
+    const sync = () => setFull(document.fullscreenElement === rootRef.current);
+    document.addEventListener("fullscreenchange", sync);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+  }, []);
+  const toggleFull = useCallback(() => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else rootRef.current?.requestFullscreen().catch(() => {});
+  }, []);
+
+  // the controls hide only in full screen, while the lesson plays, once the mouse has rested a moment
+  const hideable = full && playing && !scrubbing;
+  const arm = useCallback(() => {
+    window.clearTimeout(idleTimer.current);
+    if (hideable) idleTimer.current = window.setTimeout(() => !overControls.current && setIdle(true), IDLE_MS);
+  }, [hideable]);
+  /** show the controls again (the mouse moved, a key was pressed) */
+  const wake = useCallback(() => {
+    setIdle(false);
+    arm();
+  }, [arm]);
+  useEffect(() => {
+    arm();
+    return () => window.clearTimeout(idleTimer.current);
+  }, [arm]);
+
   /** ←/→: 5 s back or on, inside the scene; back from its first moments goes to the scene before */
   const step = useCallback(
     (sec: number) => {
@@ -199,6 +238,7 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && e.target.closest("button") && (e.key === " " || e.key === "Enter")) return;
+      wake();
       const forward = dir === "rtl" ? "ArrowLeft" : "ArrowRight";
       const backward = dir === "rtl" ? "ArrowRight" : "ArrowLeft";
       if (e.key === " ") {
@@ -206,11 +246,12 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
         toggle();
       } else if (e.key === forward) step(STEP);
       else if (e.key === backward) step(-STEP);
-      else if (e.key === "Escape") onClose();
+      else if (e.key === "f" || e.key === "F") toggleFull();
+      else if (e.key === "Escape" && !document.fullscreenElement) onClose(); // in full screen, Escape only leaves it
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [toggle, step, onClose, dir]);
+  }, [toggle, step, onClose, dir, wake, toggleFull]);
 
   // ---- the strip as a scrubber ----
 
@@ -261,7 +302,13 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
 
   const sceneKey = `${scene.id}-${nonce}`;
   return (
-    <div className="ls-player" dir={uiDir}>
+    <div
+      ref={rootRef}
+      className={`ls-player${full ? " ls-player--full" : ""}${idle && hideable ? " ls-player--idle" : ""}`}
+      dir={uiDir}
+      onPointerMove={full ? wake : undefined}
+      onPointerDown={full ? wake : undefined}
+    >
       <div className="ls-stage-wrap">
         <div className="ls-stage" dir={dir} lang={lesson.lang}>
           {scene.type === "title" && <TitleView key={sceneKey} scene={scene} onTimeline={onTimeline} />}
@@ -323,7 +370,14 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
         </div>
       </div>
 
-      <div className="ls-controls">
+      <div
+        className="ls-controls"
+        onPointerEnter={() => (overControls.current = true)}
+        onPointerLeave={() => {
+          overControls.current = false;
+          wake();
+        }}
+      >
         <button type="button" className="ls-icon" onClick={toggle} disabled={isCheck || ended} aria-label={playing ? t("pause") : t("play")} title={playing ? t("pause") : t("play")}>
           {playing && !isCheck ? <PauseIcon /> : <PlayIcon />}
         </button>
@@ -367,6 +421,11 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
             );
           })}
         </div>
+        {canFull && (
+          <button type="button" className="ls-icon" onClick={toggleFull} aria-label={full ? t("exitFullscreen") : t("fullscreen")} title={full ? t("exitFullscreen") : t("fullscreen")}>
+            <FullIcon exit={full} />
+          </button>
+        )}
         <button type="button" className="ls-icon" onClick={onClose} aria-label={t("close")} title={t("close")}>
           <CloseIcon />
         </button>
@@ -476,6 +535,17 @@ const RestartIcon = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
     <path d="M3.5 9a5.5 5.5 0 1 0 1.7-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     <path d="M4.6 1.8l.6 3.4-3.4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+const FullIcon = ({ exit }: { exit: boolean }) => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <path
+      d={exit ? "M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4" : "M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"}
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 const CloseIcon = () => (
