@@ -24,6 +24,7 @@ import { useAppLang } from "./i18n/lang";
 import { S } from "./strings";
 import { Library, MyBenches, ReadyBenches, TopBar, Versions } from "./ui/Chrome";
 import { openBench, saveBench } from "./ui/fileActions";
+import { BenchLoader } from "./ui/BenchLoader";
 import { ClockDock } from "./ui/ClockDock";
 import { DataDrawer, makeRow } from "./ui/DataDrawer";
 import { schematicSvg, svgToPng, toExam, toFile } from "./ui/exports";
@@ -69,6 +70,9 @@ export default function ElectricityClient() {
   const lang = useAppLang();
   const { doc } = useBench();
   const [ready, setReady] = useState(false);
+  // the 3D bench has drawn its first picture: the loading screen fades away
+  const [shown, setShown] = useState(false);
+  const onShown = useCallback(() => setShown(true), []);
   const [selectedRaw, setSelected] = useState<Selection>(null);
   const [pendingRaw, setPending] = useState<TerminalId | null>(null);
   // a selection or a pending cable end that no longer exists (undo, another bench) counts as none
@@ -429,8 +433,10 @@ export default function ElectricityClient() {
                   onBackground={onBackground}
                   onFocusPart={focusOn}
                   onBackgroundDouble={unfocus}
+                  onShown={onShown}
                 />
               )}
+              <BenchLoader done={shown} />
               {focus && focusedPart && !housePart && (
                 <FocusBar
                   label={focusedPart.label}

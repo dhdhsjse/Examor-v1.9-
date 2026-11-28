@@ -409,3 +409,22 @@ a.hub-option:hover .hub-open { gap: 10px; }
    them does not move, above the electricity sheet like a real title bar. The strip along the top edge moves the window. */
 .win-drag { position: fixed; inset: 0 0 auto 0; height: 18px; z-index: 59; }
 .home .win-buttons { position: fixed; top: 4px; right: 6px; z-index: 60; }
+
+/* From the click on a lab until its page arrives (LabLoading.tsx): current flowing round a little circuit, the lamp
+   glowing. Only a dash offset, an opacity and a scale move; the reduced-motion rule above stills it. */
+.lab-loading { --ll: #d98a0b; position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: var(--home-bg); color: var(--home-muted); font-size: 15px; font-weight: 600; cursor: progress; animation: hub-fade 0.18s ease-out both; }
+[data-theme="dark"] .lab-loading { --ll: #f5b544; }
+.lab-loading p { margin: 0; }
+.lab-loading svg { overflow: visible; }
+.ll-wire, .ll-sym, .ll-flow { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ll-wire { stroke: var(--home-line); stroke-width: 2; }
+.ll-sym { stroke: var(--home-ink); stroke-width: 2; }
+.ll-plate { stroke-width: 3.5; }
+.ll-cover { fill: var(--home-bg); }
+.ll-flow { stroke: var(--ll); stroke-width: 3.5; stroke-dasharray: 0 6.25; animation: ll-flow 0.9s linear infinite; }
+.ll-filament { stroke: var(--ll); animation: ll-filament 1.8s ease-in-out infinite alternate; }
+.ll-glow { fill: var(--ll); transform-origin: 80px 22px; animation: ll-glow 1.8s ease-in-out infinite alternate; }
+@keyframes ll-flow { from { stroke-dashoffset: 6.25; } to { stroke-dashoffset: 0; } }
+@keyframes ll-glow { from { opacity: 0.12; transform: scale(0.8); } to { opacity: 0.4; transform: scale(1.1); } }
+@keyframes ll-filament { from { opacity: 0.55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .home .ll-glow { opacity: 0.3; } }

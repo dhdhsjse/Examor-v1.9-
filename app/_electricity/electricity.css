@@ -207,3 +207,68 @@
     stroke-dashoffset: -12;
   }
 }
+
+/* The loading screen over the bench (ui/BenchLoader.tsx): a bright wave scrolling as on a scope until the 3D bench has
+   drawn its first picture, then it fades away. Only a transform and an opacity move. */
+.e-loader {
+  --e-wave: #0a84ff;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--e-paper);
+  color: var(--e-soft);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+  transition: opacity 0.28s ease-out;
+}
+:root[data-theme="dark"] .e-loader {
+  --e-wave: #4aa8ff;
+}
+.e-loader[data-done] {
+  opacity: 0;
+}
+.e-loader[data-done] svg {
+  animation-play-state: paused;
+}
+/* a window on the wave, its ends fading out */
+.e-loader-scope {
+  width: 96px;
+  height: 40px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+}
+.e-loader-scope svg {
+  display: block;
+  will-change: transform;
+  animation: e-loader-scroll 0.8s linear infinite;
+}
+.e-loader-wave,
+.e-loader-halo {
+  fill: none;
+  stroke: var(--e-wave);
+  stroke-linecap: round;
+}
+.e-loader-wave {
+  stroke-width: 2.5;
+}
+.e-loader-halo {
+  stroke-width: 7;
+  opacity: 0.18;
+}
+@keyframes e-loader-scroll {
+  to {
+    transform: translateX(-32px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .e-loader-scope svg {
+    animation: none;
+  }
+}

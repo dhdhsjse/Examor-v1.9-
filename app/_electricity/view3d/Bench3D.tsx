@@ -17,7 +17,7 @@ import type { HouseReadings } from "../catalog/house";
 import type { V3 } from "../core/field";
 import { Cable, PLUG_H, PreviewCable } from "./cables3d";
 import { type Focus, type Pose, type Zoom, focusPose, partBox } from "./camera";
-import HouseCanvas from "./House3D";
+import HouseCanvas, { afterFirstFrame } from "./House3D";
 import { RHEOSTAT_TRACK } from "./instruments3d";
 import { type Handlers, Part3D } from "./parts3d";
 import { photoView, useBenchBackground } from "./photo";
@@ -56,13 +56,15 @@ export interface BenchProps {
   onFocusPart: (id: string) => void;
   /** the table double-clicked */
   onBackgroundDouble: () => void;
+  /** the first picture is on screen (the loading screen can go) */
+  onShown?: () => void;
 }
 
 const CAMERA_HOME: [number, number, number] = [-4, 43, 54];
 const TARGET_HOME: [number, number, number] = [-4, 0, 0];
 
 export default function Bench3D(props: BenchProps) {
-  if (props.house) return <HouseCanvas {...props.house} quality={props.quality} viewKey={props.viewKey} />;
+  if (props.house) return <HouseCanvas {...props.house} quality={props.quality} viewKey={props.viewKey} onShown={props.onShown} />;
   return <TableBench {...props} />;
 }
 
@@ -83,6 +85,7 @@ function TableBench(props: BenchProps) {
       frameloop={animate ? "always" : "demand"}
       camera={{ position: CAMERA_HOME, fov: 34, near: 1, far: 800 }}
       gl={{ antialias: true, preserveDrawingBuffer: true }}
+      onCreated={() => afterFirstFrame(props.onShown)}
     >
       <Scene {...props} high={high} />
     </Canvas>

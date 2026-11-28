@@ -32,7 +32,12 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const parts = useRef({ anim: false, audio: false });
-  const fillRef = useRef<HTMLSpanElement>(null);
+  const fillRef = useRef<HTMLSpanElement | null>(null);
+  // the fill of the scene on screen; the one it leaves loses its progress, or a scene scrubbed out of would stay part filled
+  const fillAt = useCallback((el: HTMLSpanElement | null) => {
+    if (fillRef.current && fillRef.current !== el) fillRef.current.style.removeProperty("--p");
+    fillRef.current = el;
+  }, []);
   const stripRef = useRef<HTMLDivElement>(null);
   const pendingSeek = useRef(0); // where the scene being opened starts (0 to 1)
   const watched = useRef({ scene: -1, frac: 0 }); // how far the furthest scene has played (for lessons that keep students from skipping)
@@ -416,7 +421,7 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
                 aria-label={label}
                 title={lock === "answer" ? t("locked") : lock === "notYet" ? t("notYet") : label}
               >
-                <span ref={i === p.at && !ended ? fillRef : undefined} className="ls-seg-fill" />
+                <span ref={i === p.at && !ended ? fillAt : undefined} className="ls-seg-fill" />
               </button>
             );
           })}

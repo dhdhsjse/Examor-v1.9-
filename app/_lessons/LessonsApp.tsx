@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAppLang } from "@/app/_lang/appLang";
 import { importLesson, loadLibrary, removeImported, type Entry } from "./core/library";
-import { loadProgress, reached } from "./core/progress";
+import { loadProgress, reached, resetProgress } from "./core/progress";
 import { SUBJECTS, type Lesson, type Subject } from "./core/types";
 import { CourseArt } from "./CourseArt";
 import { dirOf, makeT } from "./i18n";
@@ -204,16 +204,27 @@ const COLOR: Record<Course, string> = { math: "#5b4ff0", history: "#b7791f", geo
 const rise = (n: number) => ({ "--d": `${n * 70}ms` }) as React.CSSProperties;
 
 // One session of a course: its number, its title, and where the student is in it (a bar while under way, a tick once done). The
-// title keeps its own direction (an Arabic lesson in the English interface) but lines up with the interface's side.
+// title keeps its own direction (an Arabic lesson in the English interface) but lines up with the interface's side. A finished
+// session offers Reset: its arrow turns, the pill fades, then the progress is cleared and the row comes back as a fresh "Start".
+const RESET_MS = 520;
 function Session(p: { lesson: Lesson; n: number; imported: boolean; t: ReturnType<typeof makeT>; onOpen: () => void; onRemove: () => void }) {
   const { lesson: l, t } = p;
+  const [phase, setPhase] = useState<"idle" | "leaving" | "fresh">("idle");
+  useEffect(() => {
+    if (phase !== "leaving") return;
+    const id = window.setTimeout(() => {
+      resetProgress(l);
+      setPhase("fresh");
+    }, RESET_MS);
+    return () => window.clearTimeout(id);
+  }, [phase, l]);
   const prog = loadProgress(l);
   const r = reached(l, prog);
   const textDir = l.lang === "ar" ? "rtl" : "ltr";
   const state = prog.done ? "done" : r > 0 ? "resume" : "start";
   return (
-    <li className="cr-session-wrap">
-      <button type="button" className={`cr-session cr-session--${state}`} onClick={p.onOpen}>
+    <li className={`cr-session-wrap${state === "done" ? " cr-session-wrap--reset" : ""}`}>
+      <button type="button" className={`cr-session cr-session--${state}${phase === "fresh" ? " cr-session--fresh" : ""}`} onClick={p.onOpen}>
         <span className="cr-num" aria-hidden="true">
           {prog.done ? (
             <svg width="14" height="14" viewBox="0 0 14 14">
@@ -237,13 +248,30 @@ function Session(p: { lesson: Lesson; n: number; imported: boolean; t: ReturnTyp
             </span>
           )}
         </span>
-        <span className="cr-go">
-          {t(state === "done" ? "rewatch" : state)}
-          <svg width="12" height="12" viewBox="0 0 18 18" aria-hidden="true">
-            <path d="M5 3.2v11.6a.6.6 0 0 0 .9.5l9.2-5.8a.6.6 0 0 0 0-1L5.9 2.7a.6.6 0 0 0-.9.5z" fill="currentColor" />
-          </svg>
-        </span>
+        {state !== "done" && (
+          <span className="cr-go">
+            {t(state)}
+            <svg width="12" height="12" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M5 3.2v11.6a.6.6 0 0 0 .9.5l9.2-5.8a.6.6 0 0 0 0-1L5.9 2.7a.6.6 0 0 0-.9.5z" fill="currentColor" />
+            </svg>
+          </span>
+        )}
       </button>
+      {state === "done" && (
+        <button
+          type="button"
+          className={`cr-reset${phase === "leaving" ? " cr-reset--leaving" : ""}`}
+          title={t("resetHint")}
+          disabled={phase === "leaving"}
+          onClick={() => setPhase("leaving")}
+        >
+          <svg width="13" height="13" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M3.5 9a5.5 5.5 0 1 0 1.7-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            <path d="M4.6 1.8l.6 3.4-3.4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {t("reset")}
+        </button>
+      )}
       {p.imported && (
         <button type="button" className="cr-remove" aria-label={t("remove")} title={t("remove")} onClick={p.onRemove}>
           <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true">

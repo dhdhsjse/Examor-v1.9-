@@ -142,3 +142,10 @@ export function saveProgress(lesson: Lesson, p: Progress) {
     localStorage.setItem(KEY(lesson.id), JSON.stringify(p));
   } catch {}
 }
+
+/** forget everything the student did in the lesson: it starts again, questions unanswered */
+export function resetProgress(lesson: Lesson) {
+  try {
+    localStorage.removeItem(KEY(lesson.id));
+  } catch {}
+}
