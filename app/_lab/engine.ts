@@ -1225,14 +1225,14 @@ export function quantity(sim: Sim, exp: Experiment, frame: Frame, i: number, b: 
     case "a":
       return len(acc);
     default: {
-      const en = energy(sim, exp, frame, i, b);
+      const en = energy(sim, frame, i, b);
       return q === "Ec" ? en.ec : q === "Ep" ? en.ep : en.em;
     }
   }
 }
 
 /** Kinetic, potential (weight, planets, springs with a fixed end) and mechanical energy. Ep = 0 at the origin of the axes. */
-export function energy(sim: Sim, exp: Experiment, frame: Frame, i: number, b: number) {
+export function energy(sim: Sim, frame: Frame, i: number, b: number) {
   const ep = sim.epochAt(i);
   const body = ep.bodies[b];
   const m = body.mass;

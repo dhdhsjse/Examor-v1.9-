@@ -4,19 +4,7 @@ import { ClipboardPaste, ClipboardType, Copy, Paintbrush, Scissors, Type } from 
 import type { Ctx } from "@/app/_features/core/types";
 import type { ClipboardTarget } from "./clipboardTargets";
 import { painterStore, usePainter, type CopiedFormat } from "./painter";
-import { Menu, MenuButton, MenuItem, RibbonButton, RibbonGroup, RibbonRow } from "./ribbonUi";
-
-// Paste, Cut and Copy: the "Clipboard" group of the Word ribbon. They work on the selected words of the text being typed in, with
-// their formatting; with a block selected, on the block.
-export default function ClipboardGroup({ ctx, clip, capture }: { ctx: Ctx; clip: ClipboardTarget; capture?: () => CopiedFormat }) {
-  return (
-    <RibbonGroup title={ctx.t("Clipboard")}>
-      <RibbonRow className="gap-1">
-        <ClipboardButtons ctx={ctx} clip={clip} capture={capture} withLabel />
-      </RibbonRow>
-    </RibbonGroup>
-  );
-}
+import { Menu, MenuButton, MenuItem, RibbonButton } from "./ribbonUi";
 
 // The buttons alone (`withLabel`: "Paste" is written next to its icon).
 export function ClipboardButtons({ ctx, clip, capture, withLabel }: { ctx: Ctx; clip: ClipboardTarget; capture?: () => CopiedFormat; withLabel?: boolean }) {

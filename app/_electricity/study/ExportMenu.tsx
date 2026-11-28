@@ -5,7 +5,7 @@
 
 import { ImageDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { saveToExamLibrary } from "../core/examLibrary";
+import { saveToExamLibrary } from "@/app/_labkit/examLibrary";
 import { currentLang } from "../i18n/lang";
 import { S } from "../strings";
 import { elementSvg, svgToPng, toFile } from "../ui/exports";

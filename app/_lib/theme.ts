@@ -5,7 +5,6 @@ import { PALETTE_KEY, THEME_KEY } from "./themeBoot";
 // `data-theme` on <html> carries the result; app/layout.tsx sets it before the first paint so the page never flashes the other look.
 // The pages themselves (the paper) are white in both.
 export type ThemeMode = "light" | "dark" | "system" | "modern";
-export const THEME_MODES: ThemeMode[] = ["light", "dark", "system", "modern"];
 
 const isMode = (v: unknown): v is ThemeMode => v === "light" || v === "dark" || v === "system" || v === "modern";
 

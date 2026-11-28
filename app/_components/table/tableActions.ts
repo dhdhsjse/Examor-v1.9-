@@ -1,5 +1,5 @@
 import { sideLook, type TableLine } from "@/app/_lib/table";
-import { blankCells, cellLook, clearRange, colsOf, deleteLines, insertLines, isBorderOn, mergeCells, rowsOf, setBorders, setStyle, sortRows, unmergeCells, type BorderMode, type BorderSide, type CellLook, type CellRange, type NumberFormat, type TableCellStyle, type TableData, type TablePatch } from "@/app/_lib/table";
+import { cellLook, clearRange, colsOf, deleteLines, insertLines, isBorderOn, mergeCells, rowsOf, setBorders, setStyle, sortRows, unmergeCells, type BorderMode, type BorderSide, type CellLook, type CellRange, type NumberFormat, type TableCellStyle, type TableData, type TablePatch } from "@/app/_lib/table";
 import { cellSel, rangeSel, type Sel } from "./tableSel";
 
 export type ApplyPatch = (patch: TablePatch, key: string) => void;
@@ -192,5 +192,3 @@ export function makeActions(table: TableData, selected: CellRange | null, rtl: b
   };
 }
 
-/** A fresh table of the given size */
-export const newTable = (rows: number, cols: number): TableData => ({ cells: blankCells(rows, cols), header: false });

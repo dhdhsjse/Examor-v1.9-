@@ -10,7 +10,7 @@ import { Formula, Meta } from "../ui/format";
 
 const page = (lang?: "en" | "fr" | "ar") => {
   vi.stubGlobal("localStorage", {
-    getItem: (k: string) => (k === "examor.chemistry.lang" ? (lang ?? null) : null),
+    getItem: (k: string) => (k === "examBuilder.uiLang" ? (lang ?? null) : null),
     setItem: () => {},
     removeItem: () => {},
   });

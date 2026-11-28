@@ -15,15 +15,6 @@ export type FontDefinition = {
   script: "both" | "latin" | "arabic"; // the letters it has (an Arabic sample is used to find Arabic-only fonts)
 };
 
-// The order of the groups in Home → Font. `label` is an English key (translated).
-export const FONT_CATEGORIES: { id: FontCategory; label: string }[] = [
-  { id: "sans-serif", label: "Sans serif" },
-  { id: "serif", label: "Serif" },
-  { id: "arabic", label: "Arabic" },
-  { id: "monospace", label: "Monospace" },
-  { id: "fun", label: "Fun" },
-];
-
 const font = (label: string, category: FontCategory, script: FontDefinition["script"] = "latin"): FontDefinition => ({
   id: label.toLowerCase().replace(/\s+/g, "-"),
   label,

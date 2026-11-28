@@ -1,25 +1,13 @@
 "use client";
-// Electricity Lab: the language is the exam app's (its menu writes "examBuilder.uiLang"). As in the exam app, Arabic does
-// not mirror the layout: `html lang="ar"` makes the words read right to left (globals.css, "Arabic interface").
+// Electricity Lab: the language is the one of the whole app (app/_lang/appLang.ts). As in the exam app, Arabic does not mirror
+// the layout: `html lang="ar"` makes the words read right to left (globals.css, "Arabic interface").
 
 import { useEffect, useSyncExternalStore } from "react";
+import { loadAppLang, subscribeAppLang, type AppLang } from "@/app/_lang/appLang";
 import { applyStrings } from "../strings";
 import { CATALOG } from "./catalog";
 
-export type Lang = "en" | "fr" | "ar";
-const APP_KEY = "examBuilder.uiLang";
-const isLang = (v: unknown): v is Lang => v === "en" || v === "fr" || v === "ar";
-
-export function readAppLang(): Lang {
-  try {
-    const v = localStorage.getItem(APP_KEY);
-    if (isLang(v)) return v;
-    const nav = navigator.language.slice(0, 2);
-    return isLang(nav) ? nav : "en";
-  } catch {
-    return "en";
-  }
-}
+export type Lang = AppLang;
 
 let lang: Lang = "en";
 const listeners = new Set<() => void>();
@@ -60,18 +48,12 @@ export const L = (s: string): string => {
   return lang === "ar" ? arabicText(t) : t;
 };
 
-/** follows the exam app's language: read on mount, and again when it may have changed (another window, coming back) */
+/** follows the app's language: read on mount, and again whenever it may have changed (another window, coming back) */
 export function useAppLang(): Lang {
   useEffect(() => {
-    const read = () => setLang(readAppLang());
+    const read = () => setLang(loadAppLang());
     read();
-    const onStorage = (e: StorageEvent) => (e.key === null || e.key === APP_KEY) && read();
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("focus", read);
-    return () => {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("focus", read);
-    };
+    return subscribeAppLang(read);
   }, []);
   return useLang();
 }

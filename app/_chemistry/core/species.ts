@@ -483,4 +483,3 @@ export const SPECIES: Readonly<Record<string, Species>> = Object.fromEntries(
   ).map((s) => [s.id, s]),
 );
 
-export const speciesOf = (id: string): Species | undefined => SPECIES[id];

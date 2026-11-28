@@ -413,4 +413,3 @@ export interface Experiment {
   readyMade?: string;
 }
 
-export const isBody = (e: Element | undefined): e is Body => e?.kind === "body";

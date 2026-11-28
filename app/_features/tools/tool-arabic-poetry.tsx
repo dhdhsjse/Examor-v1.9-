@@ -1,5 +1,5 @@
 import { VerseIcon } from "@/app/_components/icons";
-import type { Feature } from "@/app/_features/core/types";
+import { toolFeature } from "@/app/_features/core/toolFeature";
 import type { ToolAction } from "@/app/_lib/tools";
 
 // A verse: two hemistichs side by side, صدر (first, on the right) and عجز (second, on the left). A table without borders, one row and
@@ -18,12 +18,10 @@ const action: ToolAction = {
   },
 };
 
-export const toolArabicPoetry: Feature = {
+export const toolArabicPoetry = toolFeature({
   id: "tool.arabic.poetry",
-  kind: "tool",
+  action,
   label: "Poetry verse",
   icon: <VerseIcon />,
   tone: "emerald",
-  dragPayload: action,
-  run: (ctx) => ctx.shell.runTool(action),
-};
+});

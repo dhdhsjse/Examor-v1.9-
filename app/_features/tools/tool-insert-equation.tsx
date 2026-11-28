@@ -1,15 +1,13 @@
 import { EquationIcon } from "@/app/_components/icons";
-import type { Feature } from "@/app/_features/core/types";
+import { toolFeature } from "@/app/_features/core/toolFeature";
 import type { ToolAction } from "@/app/_lib/tools";
 
 const action: ToolAction = { kind: "block", type: "equation" };
 
-export const toolInsertEquation: Feature = {
+export const toolInsertEquation = toolFeature({
   id: "tool.insert.equation",
-  kind: "tool",
+  action,
   label: "Equation",
   icon: <EquationIcon />,
   tone: "amber",
-  dragPayload: action,
-  run: (ctx) => ctx.shell.runTool(action),
-};
+});

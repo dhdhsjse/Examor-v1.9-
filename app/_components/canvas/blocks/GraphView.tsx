@@ -3,12 +3,11 @@
 import { useMemo } from "react";
 import { Arrow, Circle, Group, Line, Rect, Text } from "react-konva";
 import { niceStep, type Fn } from "@/app/_lib/graphMath";
-import { CURVE_PALETTE, FUNCTION_NAMES, colorOf, drawingsOf, lineLabel } from "@/app/_lib/mathGraph";
+import { FUNCTION_NAMES, colorOf, drawingsOf, lineLabel } from "@/app/_lib/mathGraph";
 import { FONT_FAMILY } from "@/app/_lib/measure";
 import type { GraphBlock, GraphLine } from "@/app/_lib/types";
 import { INK } from "./shared";
 
-export const CURVE_COLORS = CURVE_PALETTE;
 const NAMES = FUNCTION_NAMES;
 const SAMPLES = 600;
 

@@ -10,9 +10,6 @@ export function fixed(value: number, decimals: number): string {
   return r.toFixed(decimals).replace("-", "−");
 }
 
-/** The decimals that show one step of `step` (1 → 0, 0.5 → 1, 0.01 → 2) */
-export const decimalsOf = (step: number) => Math.max(0, Math.ceil(-Math.log10(step) - 1e-9));
-
 /** One species: "H3O+" → H₃O⁺, "Cu2+" → Cu²⁺, "SO4 2-" → SO₄²⁻, "R-Cl" as it is, "CuSO4·5H2O" (the 5 is a coefficient). */
 export function Formula({ f }: { f: string }): ReactNode {
   // the charge: a sign at the very end, with its number ("Cu2+", or "SO4 2-" written with a space); a "-" inside is a bond (R-Cl)

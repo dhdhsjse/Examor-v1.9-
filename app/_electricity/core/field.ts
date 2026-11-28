@@ -78,12 +78,3 @@ export function fieldAt(sources: FieldSource[], p: V3, earth = true): V3 {
   }
   return b;
 }
-
-/** Every field source on the bench, from the parts that make one (and the currents through them now). */
-export function benchField(
-  parts: { kind: string; id: string }[],
-  sourcesOf: (p: { kind: string; id: string }) => FieldSource[],
-): { sources: FieldSource[]; at: (p: V3) => V3 } {
-  const sources = parts.flatMap(sourcesOf);
-  return { sources, at: (p: V3) => fieldAt(sources, p) };
-}

@@ -723,14 +723,14 @@ export function EnergyView({ exp, sim, frame, win, onChange }: { exp: Experiment
     if (bi < 0) return m;
     const f = axesFrame(exp);
     for (let i = 0; i < n; i += Math.max(1, Math.floor(n / 400))) {
-      const e = energy(sim, exp, f, i, bi);
+      const e = energy(sim, f, i, bi);
       m = Math.max(m, Math.abs(e.ec), Math.abs(e.ep), Math.abs(e.em));
     }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sim, n, bi, axesKey]);
   if (bi < 0) return null;
-  const e = energy(sim, exp, fr, frame, bi);
+  const e = energy(sim, fr, frame, bi);
   const bars: [string, number, string][] = [
     [t("Kinetic Ec"), e.ec, "#2563eb"],
     [t("Potential Ep"), e.ep, "#16a34a"],

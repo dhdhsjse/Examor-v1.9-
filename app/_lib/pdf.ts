@@ -67,4 +67,3 @@ export async function imagesToPdf(images: string[], pages: Page[], layout: Print
   return new Uint8Array(pdf.output("arraybuffer"));
 }
 
-export const stageToPdf = (stage: Konva.Stage, pages: Page[]) => imagesToPdf(stagePageImages(stage, pages), pages);

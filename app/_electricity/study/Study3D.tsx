@@ -113,7 +113,7 @@ function Scene({
                   : part === "fuse"
                     ? fuseFrame(fuse, view)
                     : part === "breaker"
-                      ? breakerFrame(breaker, view)
+                      ? breakerFrame(view)
                       : part === "switches"
                         ? switchFrame(sw, view)
                         : capFrame(cap, view);

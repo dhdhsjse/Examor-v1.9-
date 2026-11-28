@@ -47,7 +47,7 @@ describe("3AS: RC", () => {
   it("discharging through the resistor: uc = U0·e^(−t/τ)", () => {
     const dis = [part("R", "resistorModule", { ohms: 1000 }), part("C", "capacitor", { farads: 1e-3 })];
     let at1 = 0;
-    run(dis, [w("R:a", "C:a"), w("R:b", "C:b")], 1, 0.002, (t, _s, st) => (at1 = st.C.v), { C: { v: 6, i: 0 } });
+    run(dis, [w("R:a", "C:a"), w("R:b", "C:b")], 1, 0.002, (_t, _s, st) => (at1 = st.C.v), { C: { v: 6, i: 0 } });
     expect(at1).toBeCloseTo(6 * Math.exp(-1), 2);
   });
   it("the circuit as it is: a charged capacitor drives current back through the resistor", () => {

@@ -10,24 +10,24 @@ export const circuitStudioOverlay: Feature = {
   kind: "overlay",
   label: "Circuit Studio",
   render: ({ ctx }) => {
-    const { circuitStudio, closeCircuitStudio, runTool, updateBlock } = ctx.shell;
-    if (!circuitStudio.open) return null;
-    const block = circuitStudio.blockId ? ctx.doc.blocks.find((b) => b.id === circuitStudio.blockId) : undefined;
+    const { studio, closeStudio, runTool, updateBlock } = ctx.shell;
+    if (studio?.kind !== "circuit") return null;
+    const block = studio.blockId ? ctx.doc.blocks.find((b) => b.id === studio.blockId) : undefined;
     const editing = block?.type === "image" ? (block.circuitStudio ?? null) : null;
     return (
       <CircuitStudio
-        key={circuitStudio.blockId ?? "new"}
+        key={studio.blockId ?? "new"}
         editing={editing}
-        onClose={closeCircuitStudio}
+        onClose={closeStudio}
         onInsert={(config) => {
           const preset = circuitPreset(config);
           if (preset) runTool({ kind: "block", type: "image", preset });
-          closeCircuitStudio();
+          closeStudio();
         }}
         onUpdate={(config) => {
           const image = circuitImage(config);
           if (block && image) updateBlock(block.id, { src: image.src, ratio: image.ratio, circuitStudio: config, layout: { width: image.width, height: image.height } }, "circuit");
-          closeCircuitStudio();
+          closeStudio();
         }}
       />
     );

@@ -167,7 +167,7 @@ export function SceneSvg({ exp, sim: simIn, W, H, frame, dark, scales: given, se
   if (bodies.some((b) => b.show.energy)) {
     for (let b = 0; b < sim.bodyIds.length; b++)
       for (let i = 0; i < sim.n; i += Math.max(1, Math.floor(sim.n / 200))) {
-        const e = energy(sim, exp, axes, i, b);
+        const e = energy(sim, axes, i, b);
         emax = Math.max(emax, Math.abs(e.ec), Math.abs(e.ep), Math.abs(e.em));
       }
   }
@@ -404,7 +404,7 @@ export function SceneSvg({ exp, sim: simIn, W, H, frame, dark, scales: given, se
     };
     walk(0, 0);
     const sides = labs.map((l, i) => steps[pick[i]] * l.prefer);
-    const chosen = labs.map((l, i) => at[i][pick[i]]);
+    const chosen = labs.map((_l, i) => at[i][pick[i]]);
     labs.forEach((l, i) => {
       const others = chosen.filter((_, j) => j !== i).flat();
       const costAt = (bx: Box[]) => cover(l, bx) + between(bx, others);
@@ -1039,7 +1039,7 @@ export function SceneSvg({ exp, sim: simIn, W, H, frame, dark, scales: given, se
       );
     }
     if (show.energy) {
-      const en = energy(sim, exp, axes, frameIdx, bi);
+      const en = energy(sim, axes, frameIdx, bi);
       const bars: [string, number, string][] = [
         ["Ec", en.ec, "#2563eb"],
         ["Ep", en.ep, "#16a34a"],

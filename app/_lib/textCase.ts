@@ -5,8 +5,6 @@
 
 export type CaseMode = "sentence" | "lower" | "upper" | "title" | "toggle";
 
-export const CASE_MODES: CaseMode[] = ["sentence", "lower", "upper", "title", "toggle"];
-
 const isLetter = (c: string) => /\p{L}/u.test(c);
 const isDigit = (c: string) => /\p{N}/u.test(c);
 const isSpace = (c: string) => /\s/u.test(c);

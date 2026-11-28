@@ -10,24 +10,24 @@ export const graphStudioOverlay: Feature = {
   kind: "overlay",
   label: "Graph Studio",
   render: ({ ctx }) => {
-    const { graphStudio, closeGraphStudio, runTool, updateBlock } = ctx.shell;
-    if (!graphStudio.open) return null;
-    const block = graphStudio.blockId ? ctx.doc.blocks.find((b) => b.id === graphStudio.blockId) : undefined;
+    const { studio, closeStudio, runTool, updateBlock } = ctx.shell;
+    if (studio?.kind !== "graph") return null;
+    const block = studio.blockId ? ctx.doc.blocks.find((b) => b.id === studio.blockId) : undefined;
     const editing = block?.type === "image" ? (block.graphStudio ?? null) : null;
     return (
       <GraphStudio
-        key={graphStudio.blockId ?? "new"}
+        key={studio.blockId ?? "new"}
         editing={editing}
-        onClose={closeGraphStudio}
+        onClose={closeStudio}
         onInsert={(config, view) => {
           const preset = graphPreset(config, view);
           if (preset) runTool({ kind: "block", type: "image", preset });
-          closeGraphStudio();
+          closeStudio();
         }}
         onUpdate={(config, view) => {
           const image = graphImage(config, view);
           if (block && image) updateBlock(block.id, { src: image.src, ratio: image.ratio, graphStudio: config, layout: { width: image.width, height: image.height } }, "graph");
-          closeGraphStudio();
+          closeStudio();
         }}
       />
     );

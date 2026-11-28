@@ -237,7 +237,7 @@ export function progressOf(c: Content, id: string): Progress | null {
   if (!real.length || real.every((col) => col.n0 <= 0)) return null;
   const ratios = real.map((col) => col.n0 / col.k);
   const xmax = Math.min(...ratios);
-  const lim = real.filter((col, k) => Math.abs(ratios[k] - xmax) <= 1e-6 * Math.max(xmax, 1e-12));
+  const lim = real.filter((_col, k) => Math.abs(ratios[k] - xmax) <= 1e-6 * Math.max(xmax, 1e-12));
   const limiting = lim.length === 1 ? lim[0].id : "";
   const out: Progress = { id, equation, columns, xf, xmax, limiting, tau: xmax > 0 ? Math.min(1, xf / xmax) : null };
   if (st.K !== undefined && V > 0) {

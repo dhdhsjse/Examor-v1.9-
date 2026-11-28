@@ -25,9 +25,6 @@ export interface Spot {
 
 /** the strip as it comes: wet with potassium nitrate solution (0.1 mol/L, 0.1 mL; it conducts) */
 export const soakedStrip = (): Content => ({ liquids: { H2O: 0.1 }, solutes: { "K+": 1e-5, "NO3-": 1e-5 }, T: 25 });
-/** the wet paper between the clips: its length and its cross-section, m, m² */
-export const STRIP_L = 0.19;
-export const STRIP_A = 4e-6;
 
 /** the colour of a coloured species' spot (as strong as a drop on paper shows it) */
 export function spotColor(id: string): string {

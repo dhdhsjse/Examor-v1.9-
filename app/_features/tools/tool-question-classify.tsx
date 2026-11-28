@@ -1,16 +1,14 @@
 import { ClassifyIcon } from "@/app/_components/icons";
-import type { Feature } from "@/app/_features/core/types";
+import { toolFeature } from "@/app/_features/core/toolFeature";
 import type { ToolAction } from "@/app/_lib/tools";
 
 const action: ToolAction = { kind: "block", type: "classify" };
 
-export const toolQuestionClassify: Feature = {
+export const toolQuestionClassify = toolFeature({
   id: "tool.question.classify",
-  kind: "tool",
+  action,
   label: "Sort into groups",
   icon: <ClassifyIcon />,
   tone: "indigo",
   tags: ["classify", "sort", "classer", "صنف"],
-  dragPayload: action,
-  run: (ctx) => ctx.shell.runTool(action),
-};
+});

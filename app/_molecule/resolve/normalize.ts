@@ -26,8 +26,6 @@ function normalizeArabic(s: string): string {
 
 export const normalizeName = (s: string) => normalizeArabic(normalizeLatin(s));
 
-export const hasArabic = (s: string) => /[؀-ۿ]/.test(s);
-
 // "C₂H₄O₂" -> "C2H4O2"
 export const normalizeSubscripts = (s: string) =>
   s.replace(new RegExp(`[${SUBSCRIPTS}]`, "g"), (c) => String(SUBSCRIPTS.indexOf(c)));

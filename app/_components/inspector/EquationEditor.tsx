@@ -4,6 +4,7 @@ import type { MathfieldElement } from "mathlive";
 import { useEffect, useRef } from "react";
 import { mathCommand, setActiveMathfield } from "@/app/_lib/activeMathfield";
 import type { BlockPreset } from "@/app/_lib/blocks";
+import { newMathfield } from "@/app/_lib/mathfield";
 import type { BlockType, EquationBlock, Lang } from "@/app/_lib/types";
 import { useT } from "@/app/_lib/uiLang";
 import { Field } from "./fields";
@@ -38,15 +39,10 @@ export default function EquationEditor({ b, onLatex, keyboardOpen, onToggleKeybo
   useEffect(() => {
     let mf: MathfieldElement | null = null;
     let cancelled = false;
-    import("mathlive").then(({ MathfieldElement }) => {
+    newMathfield().then((field) => {
       if (cancelled || !hostRef.current) return;
-      MathfieldElement.fontsDirectory = "/mathlive/fonts";
-      MathfieldElement.soundsDirectory = null;
-      const field = new MathfieldElement();
       mf = field;
       field.value = startLatex.current;
-      field.mathVirtualKeyboardPolicy = "manual"; // never show MathLive's own keyboard
-      field.mathModeSpace = "\\:"; // the space bar puts a space in the equation (MathLive ignores it otherwise)
       field.addEventListener("input", () => onLatexRef.current(field.value));
       hostRef.current.appendChild(field);
       mfRef.current = field;

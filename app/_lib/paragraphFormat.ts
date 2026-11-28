@@ -26,7 +26,6 @@ export const MIN_LINE = 0.8;
 export const MAX_LINE = 5;
 
 export const SIDES = ["t", "b", "l", "r"] as const;
-export type Side = (typeof SIDES)[number];
 
 /** A spacing as a whole number of px between 0 and MAX_SPACE (anything else: 0). */
 export const clampSpace = (v: unknown) => (Number.isFinite(Number(v)) ? Math.max(0, Math.min(MAX_SPACE, Math.round(Number(v)))) : 0);

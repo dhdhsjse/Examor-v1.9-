@@ -10,24 +10,24 @@ export const probaStudioOverlay: Feature = {
   kind: "overlay",
   label: "Probability Studio",
   render: ({ ctx }) => {
-    const { probaStudio, closeProbaStudio, runTool, updateBlock } = ctx.shell;
-    if (!probaStudio.open) return null;
-    const block = probaStudio.blockId ? ctx.doc.blocks.find((b) => b.id === probaStudio.blockId) : undefined;
+    const { studio, closeStudio, runTool, updateBlock } = ctx.shell;
+    if (studio?.kind !== "proba") return null;
+    const block = studio.blockId ? ctx.doc.blocks.find((b) => b.id === studio.blockId) : undefined;
     const editing = block?.type === "image" ? (block.probaStudio ?? null) : null;
     return (
       <ProbaStudio
-        key={probaStudio.blockId ?? "new"}
+        key={studio.blockId ?? "new"}
         editing={editing}
-        onClose={closeProbaStudio}
+        onClose={closeStudio}
         onInsert={(config) => {
           const preset = probaPreset(config);
           if (preset) runTool({ kind: "block", type: "image", preset });
-          closeProbaStudio();
+          closeStudio();
         }}
         onUpdate={(config) => {
           const image = probaImage(config);
           if (block && image) updateBlock(block.id, { src: image.src, ratio: image.ratio, probaStudio: config, layout: { width: image.width, height: image.height } }, "probability");
-          closeProbaStudio();
+          closeStudio();
         }}
       />
     );

@@ -11,28 +11,28 @@ export const moleculeLabOverlay: Feature = {
   kind: "overlay",
   label: "Molecule Studio",
   render: ({ ctx }) => {
-    const { moleculeLab, closeMoleculeLab, runTool, updateBlock } = ctx.shell;
-    if (!moleculeLab.open) return null;
-    const block = moleculeLab.blockId ? ctx.doc.blocks.find((b) => b.id === moleculeLab.blockId) : undefined;
+    const { studio, closeStudio, runTool, updateBlock } = ctx.shell;
+    if (studio?.kind !== "molecule-lab") return null;
+    const block = studio.blockId ? ctx.doc.blocks.find((b) => b.id === studio.blockId) : undefined;
     const editing = block?.type === "image" ? (block.drawing ?? null) : null;
     return (
       <MoleculeStudio
-        key={moleculeLab.blockId ?? "new"}
+        key={studio.blockId ?? "new"}
         editing={editing}
-        onClose={closeMoleculeLab}
+        onClose={closeStudio}
         onInsert={(graph, view) => {
           const preset = drawingPreset(graph, view);
           if (preset) runTool({ kind: "block", type: "image", preset });
-          closeMoleculeLab();
+          closeStudio();
         }}
         onInsertMolecule={(molecule) => {
           runTool({ kind: "block", type: "image", preset: moleculePreset(molecule) });
-          closeMoleculeLab();
+          closeStudio();
         }}
         onUpdate={(graph, view) => {
           const image = drawingImage(graph, view);
           if (block && image) updateBlock(block.id, { src: image.src, ratio: image.ratio, drawing: graph, layout: { width: image.width, height: image.height } }, "drawing");
-          closeMoleculeLab();
+          closeStudio();
         }}
       />
     );

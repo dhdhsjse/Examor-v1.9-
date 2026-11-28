@@ -9,25 +9,25 @@ export const moleculeOverlay: Feature = {
   kind: "overlay",
   label: "Molecule Studio",
   render: ({ ctx }) => {
-    const { molecule, closeMolecule, runTool, updateBlock } = ctx.shell;
-    if (!molecule.open) return null;
-    const block = molecule.blockId ? ctx.doc.blocks.find((b) => b.id === molecule.blockId) : undefined;
+    const { studio, closeStudio, runTool, updateBlock } = ctx.shell;
+    if (studio?.kind !== "molecule") return null;
+    const block = studio.blockId ? ctx.doc.blocks.find((b) => b.id === studio.blockId) : undefined;
     const editing = block?.type === "image" ? (block.molecule ?? null) : null;
     return (
       <MoleculeStudio
-        key={molecule.blockId ?? "new"}
+        key={studio.blockId ?? "new"}
         editing={editing}
-        onClose={closeMolecule}
+        onClose={closeStudio}
         onInsert={(m) => {
           runTool({ kind: "block", type: "image", preset: moleculePreset(m) });
-          closeMolecule();
+          closeStudio();
         }}
         onUpdate={(m) => {
           if (block) {
             const img = moleculeImage(m);
             updateBlock(block.id, { src: img.src, ratio: img.ratio, molecule: m, layout: { width: img.width, height: img.height } }, "molecule");
           }
-          closeMolecule();
+          closeStudio();
         }}
         // The justification of a geometry, as a paragraph of the exam (the Studio stays open).
         onInsertText={(text) => runTool({ kind: "block", type: "text", preset: { text, style: "body" } })}

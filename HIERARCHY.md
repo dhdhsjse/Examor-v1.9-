@@ -83,13 +83,14 @@ Groups can also be hidden or filtered:
 Example:
 
 ```ts
-// app/_features/groups/group-questions.ts
-export const questionsGroup: Group = {
-  id: "group.questions",
-  order: 30,
-  label: (t) => t("Questions"),
-  className: "grid grid-cols-2 gap-2",
-  features: [toolQuestionMcq, toolQuestionTrueFalse, toolQuestionBlank, toolQuestionOpen],
+// app/_features/groups/group-math.ts
+export const mathGroup: Group = {
+  id: "group.math",
+  order: 20,
+  when: (ctx) => ctx.shell.subject === "Math",
+  label: (t) => t("{subject} tools", { subject: t("Math") }),
+  className: "grid grid-cols-2 gap-1.5",
+  features: [toolMathGraph, toolChartStudio, toolProbaStudio],
 };
 ```
 
@@ -181,7 +182,7 @@ The renderers do not know any specific feature. They only read the generic field
 **A new tool** touches two files:
 
 1. Create `app/_features/tools/tool-<name>.tsx` with the feature object.
-2. Add it to the right group, e.g. `app/_features/groups/group-questions.ts`.
+2. Add it to the right group, e.g. `app/_features/groups/group-math.ts`.
 
 **A new group** touches two files:
 

@@ -1,43 +1,19 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import { APP_LANGS, fill, saveAppLang, useAppLang, type AppLang } from "@/app/_lang/appLang";
 import { AR, EN, FR, type StringKey } from "./strings";
 
-// The lab's language. Arabic mirrors the whole layout right to left (a decision of the lab; the exam app only turns the text).
-// The choice is the lab's own; the first time, it starts from the exam app's language.
+// The lab's language: the one choice of the whole app (app/_lang/appLang.ts); changed here, it changes everywhere. Arabic mirrors the
+// whole layout right to left (a decision of the lab; the exam app only turns the text).
 
-export type Lang = "en" | "fr" | "ar";
-export const LANGS: readonly Lang[] = ["en", "fr", "ar"];
+export type Lang = AppLang;
+export const LANGS: readonly Lang[] = APP_LANGS.map((l) => l.value);
 /** each language's name, written in itself */
-export const LANG_NAME: Record<Lang, string> = {
-  en: "English",
-  fr: "Français",
-  ar: "العربية",
-};
+export const LANG_NAME = Object.fromEntries(APP_LANGS.map((l) => [l.value, l.label])) as Record<Lang, string>;
 
-const KEY = "examor.chemistry.lang";
-const APP_KEY = "examBuilder.uiLang"; // read only, as the first guess
-
-const isLang = (v: unknown): v is Lang => v === "en" || v === "fr" || v === "ar";
-
-export function loadLang(): Lang {
-  try {
-    for (const k of [KEY, APP_KEY]) {
-      const v = localStorage.getItem(k);
-      if (isLang(v)) return v;
-    }
-    const nav = navigator.language.slice(0, 2);
-    return isLang(nav) ? nav : "en";
-  } catch {
-    return "en";
-  }
-}
-
-export function saveLang(l: Lang) {
-  try {
-    localStorage.setItem(KEY, l);
-  } catch {}
-}
+export const useLang = useAppLang;
+export const saveLang = saveAppLang;
 
 export const dirOf = (l: Lang): "rtl" | "ltr" => (l === "ar" ? "rtl" : "ltr");
 
@@ -46,8 +22,7 @@ export type T = (key: StringKey, vars?: Record<string, string | number>) => stri
 export function makeT(lang: Lang): T {
   const dict = lang === "fr" ? FR : lang === "ar" ? AR : EN;
   return (key, vars) => {
-    const s: string = dict[key] ?? EN[key];
-    return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s;
+    return fill(dict[key] ?? EN[key], vars);
   };
 }
 

@@ -1,15 +1,13 @@
 import { TableIcon } from "@/app/_components/icons";
-import type { Feature } from "@/app/_features/core/types";
+import { toolFeature } from "@/app/_features/core/toolFeature";
 import type { ToolAction } from "@/app/_lib/tools";
 
 const action: ToolAction = { kind: "asset", assetId: "table-irab" };
 
-export const toolArabicIrabTable: Feature = {
+export const toolArabicIrabTable = toolFeature({
   id: "tool.arabic.irab-table",
-  kind: "tool",
+  action,
   label: "I'rab table",
   icon: <TableIcon />,
   tone: "emerald",
-  dragPayload: action,
-  run: (ctx) => ctx.shell.runTool(action),
-};
+});

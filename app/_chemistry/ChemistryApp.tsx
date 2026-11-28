@@ -1,14 +1,14 @@
 "use client";
 
 import "./chemistry.css";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadAutosave, startAutosave } from "./core/autosave";
 import { fileState } from "./core/labFiles";
 import { startKeeping } from "./core/library";
 import { startClock } from "./core/clock";
 import { labStore } from "./core/store";
 import { useLab } from "./core/useLab";
-import { I18nCtx, dirOf, loadLang, makeT, saveLang, type I18n, type Lang } from "./i18n";
+import { I18nCtx, dirOf, makeT, saveLang, useLang, type I18n } from "./i18n";
 import { Bench } from "./ui/Bench";
 import { Properties } from "./ui/Properties";
 import { Shelf } from "./ui/Shelf";
@@ -22,7 +22,7 @@ import { loadTheme, saveTheme, type Theme } from "./ui/theme";
  *  open; it only moves time while playing. */
 export default function ChemistryApp() {
   const snap = useLab();
-  const [lang, setLangState] = useState<Lang>(loadLang);
+  const lang = useLang();
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const [fitTick, setFitTick] = useState(0);
   const shown = usePanels();
@@ -52,11 +52,7 @@ export default function ChemistryApp() {
     };
   }, []);
 
-  const setLang = useCallback((l: Lang) => {
-    saveLang(l);
-    setLangState(l);
-  }, []);
-  const i18n = useMemo<I18n>(() => ({ lang, t: makeT(lang), setLang }), [lang, setLang]);
+  const i18n = useMemo<I18n>(() => ({ lang, t: makeT(lang), setLang: saveLang }), [lang]);
 
   const toggleTheme = () => {
     const next: Theme = theme === "light" ? "dark" : "light";
