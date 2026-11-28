@@ -106,7 +106,8 @@ export interface View {
   zoom: number;
 }
 
-export type Tool = "select" | "hand" | "connect" | "pour" | "measure";
+/** ("draw" and "eraser": the Draw tool, whose layer over the bench takes the pointer; the bench does nothing with it) */
+export type Tool = "select" | "hand" | "connect" | "pour" | "measure" | "draw" | "eraser";
 
 /** a component's name as its label shows it: "Beaker · 250 mL", "Stand" */
 export function labelOf(kind: string, lang: Lang, t: T): string {

@@ -12,6 +12,7 @@ import {
   type Drop,
   type Item,
 } from "./bench";
+import { readInk, type InkMark } from "@/app/_lib/ink/marks";
 import { specOf } from "../catalog/glass";
 import { DEFAULT_LEVEL, isLevel, type LevelId } from "./levels";
 import { amountOf, combine, consume, inventory, ROOM_T, volumeOf, type Content } from "./contents";
@@ -74,6 +75,8 @@ export interface BenchDoc {
   wires: Wire[];
   /** how what is poured mixes: at once, or realistically (a plume that blends in; swirl or stir) */
   mixing: "instant" | "realistic";
+  /** what was drawn over the bench with the Draw tool (brush, pencil, highlighter), in mm */
+  ink: InkMark[];
 }
 
 export interface ClockState {
@@ -132,6 +135,10 @@ export interface LabStore {
     setClampHeight(id: string, h: number): void;
     undo(): void;
     redo(): void;
+    /** a stroke drawn over the bench (the Draw tool); one Undo step */
+    addInk(mark: InkMark): void;
+    /** the drawings after the eraser went over them (the `first` change of a rub starts its one Undo step) */
+    eraseInk(marks: InkMark[], first: boolean): void;
 
     /** the start of a pour or of holding a stopcock open: one Undo step for the whole of it */
     beginGesture(): void;
@@ -216,6 +223,7 @@ export const newBench = (): BenchDoc => ({
   cables: [],
   wires: [],
   mixing: "instant",
+  ink: [],
 });
 /** how many events the log keeps */
 export const MAX_EVENTS = 300;
@@ -260,6 +268,7 @@ export function readBench(v: unknown): BenchDoc {
     cables: readCables(o.cables, new Set(items.map((i) => i.id))),
     wires: readWires(o.wires, items),
     mixing: o.mixing === "realistic" ? "realistic" : "instant",
+    ink: readInk(o.ink),
   };
 }
 
@@ -333,7 +342,7 @@ export function createLabStore(bench: BenchDoc = newBench()): LabStore {
   // simulated seconds owed to the clock, not yet a whole tick
   let owed = 0;
   // what Undo takes back: the items and the liquid on the table
-  type Undoable = Wet & { cables: Cable[]; wires: Wire[]; meta?: Pick<BenchDoc, "title" | "level" | "look" | "labels" | "inside"> };
+  type Undoable = Wet & { cables: Cable[]; wires: Wire[]; ink?: InkMark[]; meta?: Pick<BenchDoc, "title" | "level" | "look" | "labels" | "inside"> };
   let past: Undoable[] = [];
   let future: Undoable[] = [];
   // (typing a title is one Undo step, not one per letter)
@@ -361,6 +370,7 @@ export function createLabStore(bench: BenchDoc = newBench()): LabStore {
     cables: snap.bench.cables,
     wires: snap.bench.wires,
     mixing: snap.bench.mixing,
+    ink: snap.bench.ink,
     meta: { title: snap.bench.title, level: snap.bench.level, look: snap.bench.look, labels: snap.bench.labels, inside: snap.bench.inside },
   });
   const checkpoint = () => {
@@ -413,6 +423,7 @@ export function createLabStore(bench: BenchDoc = newBench()): LabStore {
         spills: w.spills,
         cables: w.cables,
         wires: w.wires,
+        ink: w.ink ?? snap.bench.ink,
       },
       selection: snap.selection.filter((s) => ids.has(s)),
       ...flags(),
@@ -960,6 +971,16 @@ export function createLabStore(bench: BenchDoc = newBench()): LabStore {
       if (!next) return;
       past = [...past, wet()];
       restore(next);
+    },
+    addInk(mark) {
+      checkpoint();
+      setBench({ ink: [...snap.bench.ink, mark] });
+      set(flags());
+    },
+    eraseInk(marks, first) {
+      if (first) checkpoint();
+      setBench({ ink: marks });
+      set(flags());
     },
 
     beginGesture() {

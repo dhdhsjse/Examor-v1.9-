@@ -29,7 +29,7 @@ const SPRING = "cubic-bezier(0.22, 1.2, 0.36, 1)"; // (a little past the end, th
 // The Draw button of the floating tool bar: a pencil standing in it. Clicked, the tool bar stretches and the brush and the
 // highlighter come out on each side of it; the one in hand stands up higher. Over the bar, a bubble says how it draws: its color,
 // its size and how much the hand is steadied (with a picture of the stroke). Clicking the tool in hand hides / shows the bubble.
-export default function DrawTools({ open, ink, onOpen, onDark }: { open: boolean; ink: InkTools; onOpen: () => void; /** In a dark bar (the table tools' bar): the tool in hand and the one under the mouse are lit, not shaded */ onDark?: boolean }) {
+export default function DrawTools({ open, ink, onOpen, onDark, below, plain, alignEnd }: { open: boolean; ink: InkTools; onOpen: () => void; /** In a dark bar (the table tools' bar): the tool in hand and the one under the mouse are lit, not shaded */ onDark?: boolean; /** The bubble opens under the bar (a bar at the top of the screen) */ below?: boolean; /** No sentence explaining the smoothing (the Labs show controls only) */ plain?: boolean; /** The bubble hangs from the bar's right end (a bar near the right of the screen: a lab in Arabic) */ alignEnd?: boolean }) {
   const t = useT();
   const [bubble, setBubble] = useState(true);
   const slots = useRef<Partial<Record<InkTool, HTMLButtonElement | null>>>({});
@@ -70,7 +70,7 @@ export default function DrawTools({ open, ink, onOpen, onDark }: { open: boolean
     if (!showBubble) return;
     const hide = (e: PointerEvent) => {
       const el = e.target as HTMLElement | null;
-      if (el?.tagName === "CANVAS" && el.closest(".konvajs-content")) setBubble(false);
+      if ((el?.tagName === "CANVAS" && el.closest(".konvajs-content")) || el?.closest("[data-ink-surface]")) setBubble(false);
     };
     window.addEventListener("pointerdown", hide, true);
     return () => window.removeEventListener("pointerdown", hide, true);
@@ -146,13 +146,13 @@ export default function DrawTools({ open, ink, onOpen, onDark }: { open: boolean
         role="group"
         aria-label={t(NAMES[ink.tool])}
         aria-hidden={!showBubble}
-        className={`absolute bottom-full start-0 mb-2 origin-bottom transition-[opacity,transform] duration-300 ${showBubble ? "translate-y-0 scale-100 opacity-100" : "pointer-events-none translate-y-2 scale-[0.97] opacity-0"}`}
+        className={`absolute ${below ? "top-full mt-2 origin-top" : "bottom-full mb-2 origin-bottom"} ${alignEnd ? "end-0" : "start-0"} z-10 transition-[opacity,transform] duration-300 ${showBubble ? "translate-y-0 scale-100 opacity-100" : `pointer-events-none ${below ? "-translate-y-2" : "translate-y-2"} scale-[0.97] opacity-0`}`}
         style={{ transitionTimingFunction: SPRING }}
       >
-        {open && <InkPanel tool={ink.tool} settings={ink.settings[ink.tool]} onChange={ink.set} />}
+        {open && <InkPanel tool={ink.tool} settings={ink.settings[ink.tool]} onChange={ink.set} below={below} plain={plain} />}
         <span
           aria-hidden
-          className="absolute top-full block size-2.5 -translate-x-1/2 -translate-y-[5px] rotate-45 border-b border-r border-line bg-white transition-[left] duration-300"
+          className={`absolute block size-2.5 -translate-x-1/2 rotate-45 border-line bg-white transition-[left] duration-300 ${below ? "bottom-full translate-y-[5px] border-t border-l" : "top-full -translate-y-[5px] border-b border-r"}`}
           style={{ left: notch, transitionTimingFunction: SPRING }}
         />
       </div>
@@ -162,7 +162,7 @@ export default function DrawTools({ open, ink, onOpen, onDark }: { open: boolean
 
 // The settings of the tool in hand: a swatch of its color (its palette opens under it), its size (typed or slid), and how
 // much the hand is steadied, shown as a stroke drawn with it.
-function InkPanel({ tool, settings, onChange }: { tool: InkTool; settings: InkSettings; onChange: (patch: Partial<InkSettings>) => void }) {
+function InkPanel({ tool, settings, onChange, below, plain }: { tool: InkTool; settings: InkSettings; onChange: (patch: Partial<InkSettings>) => void; below?: boolean; plain?: boolean }) {
   const t = useT();
   const [palette, setPalette] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -247,8 +247,8 @@ function InkPanel({ tool, settings, onChange }: { tool: InkTool; settings: InkSe
             <ChevronDown size={14} strokeWidth={2} className={`shrink-0 text-ink transition-transform duration-200 ${menu ? "rotate-180" : ""}`} aria-hidden />
           </button>
           {menu && (
-            <div role="listbox" aria-label={t("Smoothing")} className="absolute bottom-full end-0 mb-2 w-[200px] rounded-md border border-line bg-white p-1 shadow-sm">
-              <div className="px-2 py-1 text-xs text-muted">{t("Smoothing — how much your hand is steadied")}</div>
+            <div role="listbox" aria-label={t("Smoothing")} className={`absolute ${below ? "top-full mt-2" : "bottom-full mb-2"} end-0 w-[200px] rounded-md border border-line bg-white p-1 shadow-sm`}>
+              {!plain && <div className="px-2 py-1 text-xs text-muted">{t("Smoothing — how much your hand is steadied")}</div>}
               {([3, 2, 1, 0] as Smoothing[]).map((level) => (
                 <button
                   key={level}

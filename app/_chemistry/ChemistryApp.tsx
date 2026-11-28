@@ -73,7 +73,7 @@ export default function ChemistryApp() {
         <FileDialogs snap={snap} onOpened={() => setFitTick((n) => n + 1)} />
         <main className="flex min-h-0 flex-1">
           {shown.props && <Properties snap={snap} />}
-          <Bench snap={snap} fitTick={fitTick} />
+          <Bench snap={snap} fitTick={fitTick} dark={theme === "dark"} />
           {shown.shelf && <Shelf level={snap.bench.level} />}
         </main>
       </div>

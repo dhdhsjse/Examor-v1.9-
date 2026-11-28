@@ -5,6 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { renderGraphSvg } from "@/app/_lib/graph/svg";
 import { svgUrl } from "@/app/_lib/library";
 import { applyTheme, loadThemeMode } from "@/app/_lib/theme";
+import { InkBar, InkLayer, type InkMode } from "@/app/_components/ink/LabInk";
+import { useEraserTool } from "@/app/_lib/ink/useEraserTool";
+import { useInkTools } from "@/app/_lib/ink/useInkTools";
 import { parseVecId, removeVec, vecNow } from "./vectors";
 import { followSurfaces, isSurface, linkSurfaces, regroupTracks, withGroupsNotTracks } from "./links";
 import { connectClick, copyOf, dragHandle, duplicate, fitView, followView, makePiece, moveMany, paste, pinLaunch, placePiece, placeTool, removeElements, setGroup, setOrigin, studyOf, withGroups, type ConnectState } from "./edit";
@@ -210,6 +213,11 @@ export default function LabApp() {
   const [past, setPast] = useState<Experiment[]>([]);
   const [future, setFuture] = useState<Experiment[]>([]);
   const dragBase = useRef<Experiment | null>(null);
+  // the Draw tool over the scene: which of its tools is in hand (null: the scene's own pointer), how each draws
+  const [inkMode, setInkMode] = useState<InkMode | null>(null);
+  const inkTools = useInkTools();
+  const eraserTool = useEraserTool();
+  const eraseBase = useRef<Experiment | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [connect, setConnect] = useState<ConnectState | null>(null);
   const [clip, setClip] = useState<Element[]>([]);
@@ -715,7 +723,10 @@ export default function LabApp() {
       if (!exp || dialog) return;
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && inkMode) setInkMode(null);
+      else if (!mod && !e.altKey && k === "p") setInkMode((m) => (m === "draw" ? null : "draw"));
+      else if (!mod && !e.altKey && k === "e") setInkMode((m) => (m === "eraser" ? null : "eraser"));
+      else if (e.key === "Escape") {
         setConnect(null);
         setSelected([]);
         setMenu(null);
@@ -1052,6 +1063,43 @@ export default function LabApp() {
                   setExp({ ...exp, elements: exp.elements.map((e) => (e.id === id && e.kind === "body" ? { ...e, v0, v0Angle: angle } : e)) });
                 }}
                 onMenu={(ids, x, y, world) => setMenu({ x, y, items: contextItems({ ids, world }) })}
+                ink={(view) => (
+                  <InkLayer
+                    marks={exp.ink}
+                    view={view}
+                    mode={inkMode}
+                    ink={inkTools}
+                    eraser={eraserTool}
+                    dark={dark}
+                    onAdd={(m) => commit({ ...exp, ink: [...(exp.ink ?? []), m] })}
+                    onErase={(marks, first) => {
+                      // (one rub of the eraser is one step of Undo)
+                      if (first) eraseBase.current = exp;
+                      setExp((e) => (e ? { ...e, ink: marks } : e));
+                    }}
+                    onEraseEnd={() => {
+                      const base = eraseBase.current;
+                      eraseBase.current = null;
+                      if (!base) return;
+                      setPast((h) => [...h.slice(-80), base]);
+                      setFuture([]);
+                    }}
+                  />
+                )}
+              />
+
+              {/* the Draw tool: the exam's brush, pencil, highlighter and eraser, over the scene */}
+              <InkBar
+                mode={inkMode}
+                onMode={setInkMode}
+                ink={inkTools}
+                eraser={eraserTool}
+                lang={lang}
+                below
+                select
+                dark={dark}
+                className={`${RUN_BAR} absolute left-1/2 top-3 z-[55] -translate-x-1/2`}
+                button={(on) => `grid size-8 shrink-0 place-items-center rounded-[9px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent ${on ? "bg-accent text-white" : "text-ink hover:bg-hover"}`}
               />
 
               {/* zoom: floating like the time controls (the editor's tool bar look) */}
@@ -1072,7 +1120,7 @@ export default function LabApp() {
               </div>
 
               {connect && (
-                <div className="absolute start-1/2 top-3 flex -translate-x-1/2 items-center gap-2 rounded-full bg-pop px-3 py-1.5 text-xs text-white shadow-lg rtl:translate-x-1/2">
+                <div className="absolute start-1/2 top-[64px] flex -translate-x-1/2 items-center gap-2 rounded-full bg-pop px-3 py-1.5 text-xs text-white shadow-lg rtl:translate-x-1/2">
                   {!connect.first ? t(connect.kind === "rope" ? "Rope: click the first end (an object, a support, a wall…)" : "Spring: click the first end") : connect.kind === "rope" && !connect.via ? t("Click a pulley to pass over it, or the second end") : t("Click the second end")}
                   <button type="button" onClick={() => setConnect(null)} className="rounded-full p-0.5 hover:bg-white/20">
                     <X size={13} />

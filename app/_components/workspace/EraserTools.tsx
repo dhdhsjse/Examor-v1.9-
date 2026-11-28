@@ -18,7 +18,7 @@ const MODES: { mode: EraserMode; label: string; hint: string; Icon: typeof Erase
 // The Eraser button of a floating tool bar (put it in the bar, which is `relative`). In hand, a bubble over it says how it rubs:
 // a real eraser (the parts of the drawings it goes over) or the stroke eraser (whole drawings and shapes), and how big it is. The
 // bubble steps aside when the eraser starts rubbing; clicking the button again brings it back (or hides it).
-export default function EraserTools({ open, eraser, onOpen, shortcut, corner = "rounded-[8px]", button }: { open: boolean; eraser: EraserTool; onOpen: () => void; shortcut?: string; /** The button's corners, like the other buttons of its bar */ corner?: string; /** The button's whole look, for a bar in other colors (the table tools' bar) */ button?: (on: boolean) => string }) {
+export default function EraserTools({ open, eraser, onOpen, shortcut, corner = "rounded-[8px]", button, below, plain }: { open: boolean; eraser: EraserTool; onOpen: () => void; shortcut?: string; /** The button's corners, like the other buttons of its bar */ corner?: string; /** The button's whole look, for a bar in other colors (the table tools' bar) */ button?: (on: boolean) => string; /** The bubble opens under the bar (a bar at the top of the screen) */ below?: boolean; /** No sentence saying how the eraser rubs (the Labs show controls only) */ plain?: boolean }) {
   const t = useT();
   const [bubble, setBubble] = useState(true);
   const shown = open && bubble;
@@ -29,7 +29,7 @@ export default function EraserTools({ open, eraser, onOpen, shortcut, corner = "
     if (!shown) return;
     const hide = (e: PointerEvent) => {
       const el = e.target as HTMLElement | null;
-      if (el?.tagName === "CANVAS" && el.closest(".konvajs-content")) setBubble(false);
+      if ((el?.tagName === "CANVAS" && el.closest(".konvajs-content")) || el?.closest("[data-ink-surface]")) setBubble(false);
     };
     window.addEventListener("pointerdown", hide, true);
     return () => window.removeEventListener("pointerdown", hide, true);
@@ -59,7 +59,7 @@ export default function EraserTools({ open, eraser, onOpen, shortcut, corner = "
         aria-label={t("Eraser")}
         aria-hidden={!shown}
         data-testid="eraser-panel"
-        className={`absolute bottom-full left-1/2 mb-2 w-64 -translate-x-1/2 rounded-md border border-line bg-white p-3 text-start shadow-sm transition-[opacity,transform] duration-200 ${shown ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-1 opacity-0"}`}
+        className={`absolute ${below ? "top-full mt-2" : "bottom-full mb-2"} left-1/2 z-10 w-64 -translate-x-1/2 rounded-md border border-line bg-white p-3 text-start shadow-sm transition-[opacity,transform] duration-200 ${shown ? "translate-y-0 opacity-100" : `pointer-events-none ${below ? "-translate-y-1" : "translate-y-1"} opacity-0`}`}
       >
         <div role="radiogroup" className="grid h-7 grid-cols-2 overflow-hidden rounded border border-line">
           {MODES.map(({ mode, label: name, Icon }) => (
@@ -78,7 +78,7 @@ export default function EraserTools({ open, eraser, onOpen, shortcut, corner = "
             </button>
           ))}
         </div>
-        <p className="mt-2 text-xs leading-snug text-muted">{t(MODES.find((m) => m.mode === eraser.mode)?.hint ?? "")}</p>
+        {!plain && <p className="mt-2 text-xs leading-snug text-muted">{t(MODES.find((m) => m.mode === eraser.mode)?.hint ?? "")}</p>}
 
         <div className="mt-2 flex items-center gap-2">
           <span className="text-xs text-muted">{t("Size")}</span>

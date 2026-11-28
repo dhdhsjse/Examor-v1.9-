@@ -15,6 +15,7 @@ import {
   Maximize,
   Minus,
   MousePointer2,
+  PenLine,
   Plus,
   Redo2,
   Ruler,
@@ -23,6 +24,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { InkBar, InkLayer } from "@/app/_components/ink/LabInk";
+import { useEraserTool } from "@/app/_lib/ink/useEraserTool";
+import { useInkTools } from "@/app/_lib/ink/useInkTools";
 import { hasStopcock, isPlaceable, specOf } from "../catalog/glass";
 import { boxOf, layout, isInverted } from "../core/bench";
 import { canPourFrom, canPourInto, type LabEvent } from "../core/pour";
@@ -76,12 +80,16 @@ const DRAWER_H = 360;
 
 /** The bench: the scene with its components, the tools, the look and labels, the status and its events, the zoom, the time
  *  bar and the Data Drawer. `fitTick`: Zoom to fit was asked for (from the View menu). */
-export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number }) {
+export function Bench({ snap, fitTick, dark }: { snap: LabSnapshot; fitTick: number; dark?: boolean }) {
   const { t, lang } = useI18n();
   const { bench, clock } = snap;
   const uiNow = useUi();
   const tool = uiNow.tool;
   const setTool = (x: Tool) => ui.setTool(x);
+  // the Draw tool (the exam's brush, pencil, highlighter and eraser): how each draws, kept between sessions
+  const inkTools = useInkTools();
+  const eraserTool = useEraserTool();
+  const inkMode = tool === "draw" ? "draw" : tool === "eraser" ? "eraser" : null;
   const [drawer, setDrawer] = useState(false);
   // a burette or a separating funnel selected: its stopcock bar opens (and stays open while other things are selected)
   const pickedBurette = snap.selection.length === 1 ? bench.items.find((i) => i.id === snap.selection[0] && hasStopcock(i.kind))?.id : undefined;
@@ -181,6 +189,10 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
       }
       if (e.key === "F11") void toggleFullscreen();
       else if (!mod && !e.altKey && k === "s" && s.bench.mixing === "realistic" && s.selection.length) actions.swirl(s.selection);
+      else if (!mod && !e.altKey && (k === "p" || k === "e")) {
+        const want: Tool = k === "p" ? "draw" : "eraser";
+        ui.setTool(ui.get().tool === want ? "select" : want);
+      } else if (e.key === "Escape" && (ui.get().tool === "draw" || ui.get().tool === "eraser")) ui.setTool("select");
       else if (mod && k === "z" && !e.shiftKey) actions.undo();
       else if (mod && (k === "y" || (k === "z" && e.shiftKey))) actions.redo();
       else if (mod && k === "d") actions.duplicateSelected();
@@ -375,6 +387,19 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
           onConnect={onConnect}
         />
       )}
+      {/* what was drawn over the bench (the Draw tool); in hand, it takes the pointer */}
+      {shown && size.w > 0 && (
+        <InkLayer
+          marks={bench.ink}
+          view={{ a: S, d: S, e: size.w / 2 - shown.cx * S, f: size.h / 2 - shown.cy * S }}
+          mode={inkMode}
+          ink={inkTools}
+          eraser={eraserTool}
+          dark={dark}
+          onAdd={actions.addInk}
+          onErase={actions.eraseInk}
+        />
+      )}
       {/* the pour's options: once what it pours from and what it pours into are both chosen */}
       {tool === "pour" && uiNow.pour?.source && uiNow.pour.target && (
         <div className="absolute top-[72px] left-1/2 z-30 -translate-x-1/2">
@@ -403,6 +428,17 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
             <Icon size={18} />
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => setTool(inkMode ? "select" : "draw")}
+          aria-pressed={!!inkMode}
+          aria-label={`${t("tool.draw")} (P)`}
+          title={`${t("tool.draw")} (P)`}
+          data-testid="tool-draw"
+          className={`grid h-10 w-10 place-items-center rounded-xl ${inkMode ? "bg-(--c-blue) text-(--c-ink)" : "text-(--c-soft) hover:bg-(--c-hover) hover:text-(--c-ink)"}`}
+        >
+          <PenLine size={18} />
+        </button>
         <span className="mx-1.5 my-0.5 h-px bg-(--c-edge)" />
         <SmallButton label={t("action.undo")} disabled={!snap.canUndo} onClick={actions.undo} testid="undo">
           <Undo2 size={18} className="rtl:-scale-x-100" />
@@ -411,6 +447,21 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
           <Redo2 size={18} className="rtl:-scale-x-100" />
         </SmallButton>
       </div>
+
+      {/* the Draw tool's bar, beside its button in the tools: brush, pencil, highlighter (color, size, smoothing), eraser */}
+      {inkMode && (
+        <InkBar
+          mode={inkMode}
+          onMode={(m) => setTool(m ?? "select")}
+          ink={inkTools}
+          eraser={eraserTool}
+          lang={lang}
+          dark={dark}
+          alignEnd={lang === "ar"}
+          className="absolute top-[245px] left-[82px] z-20 rtl:right-[82px] rtl:left-auto rounded-2xl border border-(--c-edge) bg-(--c-panel) p-1 shadow-(--c-shadow)"
+          button={(on) => `grid size-8 place-items-center rounded-xl ${on ? "bg-(--c-blue) text-(--c-ink)" : "text-(--c-soft) hover:bg-(--c-hover) hover:text-(--c-ink)"}`}
+        />
+      )}
 
       {/* drawing look + labels */}
       <div className="absolute top-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
