@@ -1213,5 +1213,3 @@ const GEOGRAPHY: PackItem[] = [
 export const PACK_ITEMS: PackItem[] = [...DRAWN, ...NUMBERS, ...FRACTIONS, ...TIME, ...LATIN, ...ARABIC, ...SCIENCES, ...PHYSICS, ...GEOGRAPHY].sort(
   (a, b) => PACK_CATEGORIES.findIndex((c) => c.id === a.category) - PACK_CATEGORIES.findIndex((c) => c.id === b.category),
 );
-
-export const packCategory = (id: string) => PACK_CATEGORIES.find((c) => c.id === id);

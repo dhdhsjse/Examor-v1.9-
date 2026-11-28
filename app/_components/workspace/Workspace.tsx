@@ -631,7 +631,6 @@ export default function Workspace(props: Props) {
                     <div className="self-start">
                       <SubQuestionButton
                         block={question}
-                        number={numbers.get(question.id) ?? 1}
                         lang={doc.meta.lang}
                         onAdd={() => {
                           props.onPatch(question.id, addPart(question), "parts");

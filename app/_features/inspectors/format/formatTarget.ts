@@ -118,12 +118,6 @@ const isParagraph = (b: Block) => b.type === "text" || b.type === "textbox";
 // What a text block keeps for its paragraph formatting (a text box keeps it in its paragraphs).
 const PARAGRAPH_FIELDS = { indent: undefined, list: undefined, dir: undefined, shading: undefined, border: undefined, borderColor: undefined };
 
-// Has the block been formatted (so "Clear all formatting" has something to do)?
-export const isFormatted = (b: Block) =>
-  !!b.font ||
-  (b.type === "text" && (!!b.align || !!b.list || !!b.indent || !!b.dir || !!b.shading || !!b.border || b.text !== plainText(b.text))) ||
-  (b.type === "textbox" && (!!b.align || !!b.dir || !!b.valign || b.text !== plainText(b.text) || !!b.content));
-
 // Back to the exam's look: font, alignment, direction, place in the box, list, indent, shading, borders, and the words lose their
 // own formatting. (A text box keeps its fill, border and inner margin.)
 export function resetFormatting(ctx: Ctx, b: Block) {

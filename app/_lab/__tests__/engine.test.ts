@@ -116,8 +116,8 @@ describe("Lab engine against the textbook", () => {
     const T = (xs[xs.length - 1] - xs[0]) / (xs.length - 1);
     expect(T).toBeCloseTo(2 * Math.PI * Math.sqrt(0.2 / 20), 3);
     const fr = axesFrame(e);
-    const e0 = energy(sim, e, fr, 0, 0).em;
-    const e1 = energy(sim, e, fr, sim.n - 1, 0).em;
+    const e0 = energy(sim, fr, 0, 0).em;
+    const e1 = energy(sim, fr, sim.n - 1, 0).em;
     expect(Math.abs(e1 - e0) / e0).toBeLessThan(1e-3);
   });
 

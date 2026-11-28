@@ -277,7 +277,7 @@ export const partNumberingOf = (b: OpenBlock): PartNumbering =>
 const roman = (n: number) => ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"][n - 1] ?? String(n);
 
 // "a)" in French, "أ)" in Arabic — or the teacher's own name / numbering style.
-export function partLabel(b: OpenBlock, n: number, i: number, lang: Lang): string {
+export function partLabel(b: OpenBlock, i: number, lang: Lang): string {
   const own = b.parts?.[i]?.label?.trim();
   if (own) return own;
   const letter = lang === "ar" ? optionLabel(i, lang) : String.fromCharCode(97 + i);
@@ -304,7 +304,7 @@ export function layoutOpen(b: OpenBlock, n: number, meta: ExamMeta) {
   y += main.height;
   // Sub-questions: label + text, then their own answer lines.
   const parts = (b.parts ?? []).map((p, i) => {
-    const label = partLabel(b, n, i, F.lang);
+    const label = partLabel(b, i, F.lang);
     const text = box(`${label ? `${label} ` : ""}${p.text}${pointsText(p.points, F)}`, inner(b) - PART_INDENT, F.body, y + 4);
     y = text.y + text.height;
     // The indent is on the right in Arabic.

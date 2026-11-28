@@ -13,7 +13,6 @@ export const emptySelection = (): Selection => ({ atoms: [], bonds: [], lonePair
 export type Kind = keyof Selection;
 
 export const isEmpty = (s: Selection) => !s.atoms.length && !s.bonds.length && !s.lonePairs.length;
-export const count = (s: Selection) => s.atoms.length + s.bonds.length + s.lonePairs.length;
 
 // Click: replaces the selection. Shift-click: adds or removes that element.
 export function pick(s: Selection, kind: Kind, id: string, additive: boolean): Selection {

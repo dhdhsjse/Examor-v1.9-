@@ -1071,7 +1071,7 @@ function WorkbenchConditions({ exp, api }: { exp: Experiment; api: PanelApi }) {
   const numbered = (list: Element[], name: (e: Element) => string) => {
     const all = list.map(name);
     const k = new Map<string, number>();
-    return list.map((e, i) => {
+    return list.map((_e, i) => {
       const n = all[i];
       if (all.filter((x) => x === n).length < 2) return n;
       k.set(n, (k.get(n) ?? 0) + 1);

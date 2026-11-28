@@ -15,7 +15,6 @@ import { BlankEditor, McqEditor, OpenEditor, TrueFalseEditor, type OnChange } fr
 
 interface Props {
   block: Block;
-  number: number;
   lang: Lang;
   totalPoints: number; // of all questions (header score)
   onChange: OnChange;
@@ -33,7 +32,7 @@ interface Props {
 }
 
 // Picks the right editor for the selected block type.
-export function ContentEditorSwitch({ block, number, lang, totalPoints, onChange, onLatex, onReplaceImage, examFont, meta, onOpenTableStudio, onOpenChartStudio, onOpenImageStudio, keyboardOpen, onToggleKeyboard, onInsertBelow, sheet }: Props) {
+export function ContentEditorSwitch({ block, lang, totalPoints, onChange, onLatex, onReplaceImage, examFont, meta, onOpenTableStudio, onOpenChartStudio, onOpenImageStudio, keyboardOpen, onToggleKeyboard, onInsertBelow, sheet }: Props) {
   switch (block.type) {
     case "mcq":
       return <McqEditor b={block} onChange={onChange} />;
@@ -42,7 +41,7 @@ export function ContentEditorSwitch({ block, number, lang, totalPoints, onChange
     case "blank":
       return <BlankEditor b={block} onChange={onChange} />;
     case "open":
-      return <OpenEditor b={block} onChange={onChange} number={number} lang={lang} />;
+      return <OpenEditor b={block} onChange={onChange} lang={lang} />;
     case "match":
       return <MatchEditor b={block} onChange={onChange} />;
     case "order":

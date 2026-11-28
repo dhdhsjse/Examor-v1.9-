@@ -204,12 +204,6 @@ export function styleDoc(doc: JSONContent, patch: StylePatch | "clear"): JSONCon
   return docFromParagraphs(docParagraphs(doc).map((p) => ({ ...p, runs: p.runs.map((r) => ({ ...r, style: patch === "clear" ? {} : patchStyle(r.style, patch) })) })));
 }
 
-// Highlight every word of the box (undefined = no highlight anywhere).
-export const highlightAll = (doc: JSONContent, color?: string): JSONContent => styleDoc(doc, { hl: color ?? null });
-
-// Every word of the box as a subscript or a superscript (undefined = neither).
-export const scriptAll = (doc: JSONContent, script?: "sub" | "sup"): JSONContent => styleDoc(doc, { sub: script === "sub" ? true : null, sup: script === "sup" ? true : null });
-
 // The letters of the whole box changed by `fn` (one entry per character, as textCase.caseChars gives), each word keeping
 // its style and each paragraph its formatting. The paragraphs are one text for `fn`, with a line break between them.
 export function mapDocChars(doc: JSONContent, fn: (chars: string[]) => string[]): JSONContent {
@@ -267,12 +261,6 @@ export function setParagraphs(doc: JSONContent, patch: ParagraphChanges | ((p: D
     }),
   };
 }
-
-// Indent every paragraph of the box by `step` levels (whole-box formatting, between 0 and MAX_INDENT).
-export const indentAll = (doc: JSONContent, step: number): JSONContent => setParagraphs(doc, (p) => ({ indent: Math.max(0, Math.min(MAX_INDENT, p.indent + step)) }));
-
-// The deepest indent level in the box.
-export const maxIndent = (doc: JSONContent) => Math.max(0, ...docParagraphs(doc).map((p) => p.indent));
 
 // The paragraphs of the box in alphabetical order (ascending or descending), numbers counted as numbers; the
 // formatting of each stays with it.

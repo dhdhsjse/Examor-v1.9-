@@ -83,7 +83,7 @@ export function fuseFrame(st: FuseState, view: string): { center: V3; radius: nu
   return out ? { center: [0, 3.6, 0], radius: 6.6 } : { center: [0, 2.8, 0], radius: 5 };
 }
 
-export function breakerFrame(st: BreakerState, view: string): { center: V3; radius: number } {
+export function breakerFrame(view: string): { center: V3; radius: number } {
   return view === "exploded" ? { center: [1.4, 4.4, 0], radius: 7.4 } : { center: [0, 4.4, 0], radius: 5.6 };
 }
 

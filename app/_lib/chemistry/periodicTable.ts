@@ -163,9 +163,6 @@ export const ELEMENTS: readonly ElementData[] = Object.freeze(ROWS.map(([, symbo
 /** The elements of the quick-access grid. */
 export const COMMON_ELEMENTS: readonly string[] = ["C", "H", "O", "N", "S", "P", "Cl", "Br"];
 
-/** The element of a symbol, or undefined for an unknown symbol (never throws). */
-export const elementOf = (symbol: string): ElementData | undefined => PERIODIC_TABLE[symbol];
-
 /** The element's name for a UI language: French in French, English otherwise (Arabic names wait for a reviewed list). */
 export const elementName = (e: ElementData, lang: "en" | "fr" | "ar"): string => (lang === "fr" ? e.name : e.nameEn);
 

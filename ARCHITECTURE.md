@@ -174,36 +174,37 @@ Every new capability follows this recipe:
 **Example — a `tool`:**
 
 ```tsx
-// app/_features/tools/section-title.tsx
-import { Type } from 'lucide-react';
-import { createBlock } from '@/app/_lib/blocks';
-import type { Feature } from '../core/types';
+// app/_features/tools/tool-insert-heading.tsx
+import { HeadingIcon } from "@/app/_components/icons";
+import type { Feature } from "@/app/_features/core/types";
+import type { ToolAction } from "@/app/_lib/tools";
 
-export const sectionTitleTool: Feature = {
-  id: 'tool.section-title',
-  kind: 'tool',
-  order: 10,
-  label: (t) => t('tool.sectionTitle'),
-  icon: <Type size={18} />,
-  create: (ctx) => createBlock('header', { pageId: ctx.activePageId, variant: 'section-title' }),
+const action: ToolAction = { kind: "block", type: "text", preset: { style: "heading" } };
+
+export const toolInsertHeading: Feature = {
+  id: "tool.insert.heading",
+  kind: "tool",
+  label: "Task title",
+  icon: <HeadingIcon />,
+  tone: "amber",
+  dragPayload: action,
+  run: (ctx) => ctx.shell.runTool(action),
 };
 ```
 
-**Example — an `action`:**
+**Example — a menu `action`:**
 
 ```tsx
-// app/_features/actions/export-pdf.tsx
-import { Download } from 'lucide-react';
-import { exportPdf } from '@/app/_lib/pdf';
-import type { Feature } from '../core/types';
+// app/_features/actions/file-save.ts
+import type { Feature } from "@/app/_features/core/types";
 
-export const exportPdfAction: Feature = {
-  id: 'action.export-pdf',
-  kind: 'action',
-  order: 100,
-  label: (t) => t('action.exportPdf'),
-  icon: <Download size={16} />,
-  run: async (ctx) => { await exportPdf(ctx.doc); },
+export const fileSaveAction: Feature = {
+  id: "action.file.save",
+  kind: "menu-item",
+  label: "Save",
+  hotkey: "Ctrl+S",
+  order: 3,
+  run: (ctx) => ctx.shell.saveExam(),
 };
 ```
 
@@ -217,23 +218,25 @@ No feature file may be longer than ~150 lines. If it grows, it is two features.
 
 **Group:**
 ```ts
-// app/_features/groups/insert.ts
-export const insertGroup: Group = {
-  id: 'group.insert',
+// app/_features/groups/group-math.ts
+export const mathGroup: Group = {
+  id: "group.math",
   order: 20,
-  label: (t) => t('group.insert'),
-  features: [sectionTitleTool, paragraphTool, equationTool, /* … */],
+  when: (ctx) => ctx.shell.subject === "Math",
+  label: (t) => t("{subject} tools", { subject: t("Math") }),
+  className: "grid grid-cols-2 gap-1.5",
+  features: [toolMathGraph, toolChartStudio, toolProbaStudio],
 };
 ```
 
 **Bar:**
 ```ts
-// app/_features/bars/outils-generaux.ts
+// app/_features/bars/bar-outils-generaux.ts
 export const outilsGenerauxBar: Bar = {
-  id: 'bar.outils-generaux',
-  position: 'left',
+  id: "bar.outils-generaux",
+  position: "left",
   order: 10,
-  groups: [questionsGroup, insertGroup],
+  groups: [toolboxSearchGroup, stickersGroup, mathGroup, physicsGroup, arabicGroup, frenchGroup, navigationGroup, examSummaryGroup],
 };
 ```
 

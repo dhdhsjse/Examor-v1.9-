@@ -122,7 +122,7 @@ export function snapEnds(exp: Experiment, moving: string[], delta: Vec, tol: num
 }
 
 /** The surfaces reached from `start` through linked joints, not going through `stop`. */
-function reach(exp: Experiment, joints: Joint[], start: string, stop: string): Set<string> {
+function reach(joints: Joint[], start: string, stop: string): Set<string> {
   const seen = new Set([start]);
   const todo = [start];
   while (todo.length) {
@@ -166,7 +166,7 @@ export function keepJoined(before: Experiment, after: Experiment): Experiment {
       done.add(`${otherId}:${e.id}`);
       if (Math.hypot(d.x, d.y) <= sameTol(before)) continue;
       // the whole side of the track on the other's side follows
-      const side = reach(before, joints, otherId, e.id);
+      const side = reach(joints, otherId, e.id);
       out = { ...out, elements: out.elements.map((x) => (side.has(x.id) ? moveBy(x, d) : x)) };
     }
   }
@@ -228,7 +228,7 @@ export function regroupTracks(exp: Experiment, only: (string | undefined)[]): Ex
     let first = true;
     while (left.size) {
       const start = [...left][0];
-      const part = reach(exp, joints, start, "");
+      const part = reach(joints, start, "");
       for (const id of part) left.delete(id);
       const name = part.size < 2 ? undefined : first ? g : uid("g");
       if (part.size >= 2) first = false;

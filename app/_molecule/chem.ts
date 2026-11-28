@@ -20,8 +20,6 @@ const USUAL_VALENCE: Record<string, number[]> = {
 // Second-row elements in order: a charged atom behaves like its isoelectronic neighbour (N+ like C, O- like F).
 const SECOND_ROW = ["B", "C", "N", "O", "F"];
 
-export const isHydrogen = (a: MolAtom) => a.element === "H";
-
 export function bondOrderSum(g: MolGraph, atomId: string): number {
   let n = 0;
   for (const b of g.bonds) if (b.a === atomId || b.b === atomId) n += b.order;

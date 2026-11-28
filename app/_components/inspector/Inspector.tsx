@@ -24,7 +24,6 @@ import { Group, MenuSelect, Row, SmallButton, Stepper, Toggle, inputCls } from "
 
 interface Props {
   block: Block | undefined;
-  number: number; // question number of the selected block
   meta: ExamMeta;
   stats: { questions: number; points: number; pages: number; full?: number };
   // The correction sheet while it is the document shown: its paper and marks (nothing selected: its settings are shown instead of the exam's)
@@ -118,7 +117,6 @@ export default function Inspector(props: Props) {
       <ContentEditorSwitch
         key={block.id}
         block={block}
-        number={props.number}
         lang={props.meta.lang}
         totalPoints={props.stats.points}
         keyboardOpen={props.keyboardOpen}

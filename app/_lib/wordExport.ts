@@ -322,7 +322,7 @@ class Writer {
         if (b.context && plainText(b.context).trim()) this.text(b.context, body);
         this.answerLines(b.lines, b.answerStyle, b.answer, F);
         for (const [i, p] of (b.parts ?? []).entries()) {
-          const label = partLabel(b, n, i, F.lang);
+          const label = partLabel(b, i, F.lang);
           const pts = p.points > 0 && !F.hidePoints ? ` ${w.pts(p.points)}` : "";
           this.out.push(this.para(this.runs(`${label ? `${label} ` : ""}${p.text}${pts}`, body), { before: 6, indent: 18, keepNext: true }));
           this.answerLines(p.lines, b.answerStyle, p.answer, F, 18);

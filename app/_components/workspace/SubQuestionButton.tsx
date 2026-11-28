@@ -7,17 +7,16 @@ import { useT } from "@/app/_lib/uiLang";
 
 interface Props {
   block: OpenBlock;
-  number: number;
   lang: Lang;
   onAdd: () => void;
 }
 
 // Right under the selected open question, on the page: adds its next sub-question (named as it will be printed,
 // "1b)") and starts typing it there.
-export default function SubQuestionButton({ block: b, number, lang, onAdd }: Props) {
+export default function SubQuestionButton({ block: b, lang, onAdd }: Props) {
   const t = useT();
   const parts = b.parts ?? [];
-  const next = partLabel({ ...b, parts: [...parts, { text: "", lines: 0, answer: "", points: 0 }] }, number, parts.length, lang);
+  const next = partLabel({ ...b, parts: [...parts, { text: "", lines: 0, answer: "", points: 0 }] }, parts.length, lang);
   return (
     <button
       type="button"

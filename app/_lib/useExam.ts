@@ -767,4 +767,3 @@ export function useExam(initial: ExamDoc, t?: T) {
   };
 }
 
-export type ExamStore = ReturnType<typeof useExam>;

@@ -6,13 +6,6 @@ import type { StudioTable } from "./useTableStudio";
 // The fields of a table block that the Studio makes and changes (everything but its place on the page)
 const FIELDS = ["cells", "header", "font", "colWidths", "rowHeights", "calc", "merges", "cellStyles", "borders", "borderColor", "banded", "headerFill", "headerColor", "firstCol", "flip", "shapes"] as const;
 
-/** How the Studio opens on a table: on its cells (the default), or on its shapes and pictures, with a shape ready to draw or a picture to put */
-export interface TableStudioStart {
-  view?: "cells" | "shapes";
-  shape?: string;
-  picture?: { src: string; ratio: number };
-}
-
 /** A new table: five rows of four cells, with a header row */
 export const blankStudioTable = (width: number): StudioTable => ({ cells: blankCells(5, 4), header: true, width });
 

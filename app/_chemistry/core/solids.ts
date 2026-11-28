@@ -107,4 +107,3 @@ export const SOLIDS: Readonly<Record<string, Solid>> = {
 /** a jar of the shelf (not something that forms in the liquid) */
 export const isJar = (kind: string) => kind in SOLIDS && !SOLIDS[kind].made;
 
-export const isSolid = (kind: string) => isJar(kind);

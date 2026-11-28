@@ -33,11 +33,6 @@ export function QuestionBasics({ b, onChange, lockPoints }: { b: QuestionBlock; 
   );
 }
 
-// A group of settings inside an editor, set off by a hairline (no card). (The shared Group of fields.tsx, under its old name.)
-export function Panel({ title, children }: { title?: string; children: ReactNode }) {
-  return <Group title={title}>{children}</Group>;
-}
-
 export function McqEditor({ b, onChange }: { b: McqBlock; onChange: OnChange }) {
   const t = useT();
   const answers = mcqAnswers(b);
@@ -240,7 +235,7 @@ function answerStyleOptions(t: ReturnType<typeof useT>): { value: AnswerStyle; l
   ];
 }
 
-export function OpenEditor({ b, onChange, number, lang }: { b: OpenBlock; onChange: OnChange; number: number; lang: Lang }) {
+export function OpenEditor({ b, onChange, lang }: { b: OpenBlock; onChange: OnChange; lang: Lang }) {
   const t = useT();
   const parts = b.parts ?? [];
   const setPart = (i: number, patch: Partial<OpenPart>, field: string) => onChange(patchPart(parts, i, patch), `part${i}-${field}`);
@@ -253,7 +248,7 @@ export function OpenEditor({ b, onChange, number, lang }: { b: OpenBlock; onChan
     setOver(null);
   };
   // The automatic name of part i (what an empty name shows).
-  const autoLabel = (i: number) => partLabel({ ...b, parts: parts.map((p) => ({ ...p, label: "" })) }, number, i, lang) || "—";
+  const autoLabel = (i: number) => partLabel({ ...b, parts: parts.map((p) => ({ ...p, label: "" })) }, i, lang) || "—";
 
   return (
     <>

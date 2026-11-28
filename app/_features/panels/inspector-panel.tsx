@@ -16,7 +16,6 @@ export const inspectorPanel: Feature = {
       <>
       <Inspector
         block={block}
-        number={block ? (shell.numbers.get(block.id) ?? 1) : 1}
         keyboardOpen={shell.mathKeyboard}
         onToggleKeyboard={() => shell.toggleMathKeyboard()}
         onInsertBelow={shell.insertBelow}

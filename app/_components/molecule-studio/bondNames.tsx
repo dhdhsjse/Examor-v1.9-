@@ -51,8 +51,3 @@ export function useBondNames(): { short: Record<BondType, string>; full: Record<
     },
   };
 }
-
-export function useBondGroupNames(): Record<(typeof BOND_GROUPS)[number]["id"], string> {
-  const { t } = useUi();
-  return { covalent: t("Covalent"), stereo: t("Stereo"), other: t("Other bonds") };
-}

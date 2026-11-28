@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "../i18n/catalog";
-import { catalogTexts } from "../i18n/catalogTexts";
+import { catalogTexts } from "./catalogTexts";
 import { L, setLang } from "../i18n/lang";
 import { S, STRINGS } from "../strings";
 

@@ -286,8 +286,6 @@ export function removeTangent(g: Pick<GraphBlock, "functions" | "curves">, i: nu
   return setCurve(g, i, { tangents: (optionsOf(g, i).tangents ?? []).filter((_, j) => j !== k) });
 }
 
-export const addLine = (g: Pick<GraphBlock, "lines">, line: GraphLine): Changes => ({ lines: [...(g.lines ?? []), line] });
-export const setLine = (g: Pick<GraphBlock, "lines">, i: number, line: GraphLine): Changes => ({ lines: (g.lines ?? []).map((l, k) => (k === i ? line : l)) });
 export function removeLine(g: Pick<GraphBlock, "lines">, i: number): Changes {
   const lines = (g.lines ?? []).filter((_, k) => k !== i);
   return { lines: lines.length ? lines : undefined };

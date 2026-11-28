@@ -138,7 +138,7 @@ export const sigFor = (exam: ExamDoc, template: Template, src: Block, hosted?: M
 // ---- reading the exam ----
 
 /** A block of the sheet that is a copy of an exam block */
-function copyOf(exam: ExamDoc, src: Block, layout: Partial<BlockLayout>, sig = blockSig(src)): Block {
+function copyOf(src: Block, layout: Partial<BlockLayout>, sig = blockSig(src)): Block {
   return { ...structuredClone(src), id: newId(), meta: { source: { id: src.id, sig } }, layout: { ...src.layout, pageId: "", y: 0, ...layout } } as Block;
 }
 
@@ -151,7 +151,7 @@ export function headingItem(ctx: Ctx, b: TextBlock | TextboxBlock, x: number, wi
     return { blocks: [heading], height: blockHeight(heading, 1, ctx.meta), gap: GAP, keepWithNext: true };
   }
   const plain = !b.decor || b.decor === "plain";
-  const copy = copyOf(ctx.exam, b, { x, width });
+  const copy = copyOf(b, { x, width });
   if (official && plain && copy.type === "text") Object.assign(copy, { align: "center", font: { ...copy.font, underline: true } });
   return { blocks: [copy], height: blockHeight(copy, 1, ctx.meta), gap: GAP, keepWithNext: true };
 }
@@ -196,7 +196,7 @@ export function fit(b: Block, x: number, width: number): Partial<BlockLayout> {
 export function contentItem(ctx: Ctx, b: Block, x: number, width: number): Item {
   const blocks: Block[] = [];
   const shapes = hostedShapes(ctx.exam).get(b.id) ?? [];
-  let copy = copyOf(ctx.exam, b, fit(b, x, width), copySig(ctx.exam, b, shapes));
+  let copy = copyOf(b, fit(b, x, width), copySig(ctx.exam, b, shapes));
   if (copy.type === "textbox" && copy.content && slotsOf(copy.content).length) {
     const inside = new Map(slotsOf(copy.content).flatMap((s) => (ctx.exam.blocks.some((o) => o.id === s.id) ? [[s.id, newId()] as const] : [])));
     copy = { ...copy, content: updateSlots(copy.content, (s) => (inside.has(s.id) ? { ...s, id: inside.get(s.id)! } : null)) };
@@ -230,7 +230,7 @@ export function contentItem(ctx: Ctx, b: Block, x: number, width: number): Item 
 }
 
 export function questionItem(ctx: Ctx, q: QuestionBlock, x: number, width: number): Item {
-  const copy = copyOf(ctx.exam, q, { x, width });
+  const copy = copyOf(q, { x, width });
   return { blocks: [copy], height: blockHeight(copy, ctx.numbers.get(q.id) ?? 1, ctx.meta), gap: ROW_GAP };
 }
 

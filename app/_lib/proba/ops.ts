@@ -68,14 +68,6 @@ export function duplicateItem(c: ProbaConfig, id: string): { config: ProbaConfig
   return { config: addItem(c, copy), copy };
 }
 
-/** An item brought to the front (drawn last) or sent to the back. */
-export function reorderItem(c: ProbaConfig, id: string, front: boolean): ProbaConfig {
-  const it = c.items.find((i) => i.id === id);
-  if (!it) return c;
-  const rest = c.items.filter((i) => i.id !== id);
-  return { ...c, items: front ? [...rest, it] : [it, ...rest] };
-}
-
 export const resizeArea = (c: ProbaConfig, width: number, height: number): ProbaConfig => {
   const clamp = (v: number) => Math.round(Math.min(MAX_AREA, Math.max(MIN_AREA, v)));
   return { ...c, width: clamp(width), height: clamp(height) };

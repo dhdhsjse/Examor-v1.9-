@@ -59,7 +59,7 @@ export function answerParts(q: QuestionBlock, n: number, lang: Lang): AnswerPart
       if (own) out.push({ text: serializeRich([...head(number), ...runs(q.answer)]), points: 0 });
       // (the first line of the question carries its number, as on the paper: "2) a) …", then "b) …")
       parts.forEach((p, i) => {
-        const label = partLabel(q, n, i, lang);
+        const label = partLabel(q, i, lang);
         const lead = i === 0 && !own ? [number, label].filter(Boolean).join(" ") : label;
         out.push({ text: serializeRich([...head(lead), ...runs(p.answer)]), points: p.points, part: i });
       });
