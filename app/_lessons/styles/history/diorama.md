@@ -3,6 +3,8 @@
 A city as it was, in 3D: warm, slightly stylised, like a museum model seen from a helicopter. For `diorama` scenes. Read history's
 shared rules first: [`README.md`](README.md). Fields: [`../../README.md`](../../README.md) (section 4, `diorama`).
 
+Before designing: load the lemo-opuscar skill and read its styles that fit (see step 1 of [`../../README.md`](../../README.md)).
+
 Built example: `public/lesson-files/3d-test.json` (the Round City of Baghdad, 762). A first test, waiting for review.
 
 ## The feel in one line

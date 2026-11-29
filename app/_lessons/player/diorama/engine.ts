@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import type { DioramaModel } from "../../core/types";
 import { cloudSheet, rng } from "../clouds";
-import { buildBaghdad, type Model } from "./baghdad";
+import { buildBaghdad, type Model } from "./cities/baghdad-762";
 
-// The diorama's drawing: one WebGL renderer and one canvas kept for the whole lesson (like the map's), a warm morning sky, the sun
+// The diorama's drawing (the parts are in parts/, the cities in cities/; see README.md): one WebGL renderer and one canvas kept for the whole lesson (like the map's), a warm morning sky, the sun
 // and its shadows, a field of clouds the camera can fly through, and the model. It draws a frame only when asked (the scene asks
 // while its time runs, or when it is scrubbed). It watches its own speed and, on a slow computer, lowers its resolution, then turns
 // the shadows off, so the motion stays smooth; the scene's `stats` show what it chose.

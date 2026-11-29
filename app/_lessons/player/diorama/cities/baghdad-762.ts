@@ -1,6 +1,14 @@
 import * as THREE from "three";
-import { rng } from "../clouds";
-import { Builder, Many, boat, courtHouse, distTo, domeFar, palm, palmFar, place, ribbon, roundTree, ringWall, smooth, treeFar, unitBox, unitDome, unitVault, waterMaterial, type Lod, type V2 } from "./kit";
+import { rng } from "../../clouds";
+import { distTo, ribbon, smooth, type V2 } from "../core/lines";
+import { Builder, Many, place, type Lod } from "../core/place";
+import { domeFar, unitBox, unitDome, unitVault } from "../parts/basic";
+import { boat } from "../parts/boats/river-boat";
+import { courtHouse } from "../parts/houses/mudbrick";
+import { palm, palmFar } from "../parts/trees/date-palm";
+import { roundTree, treeFar } from "../parts/trees/round";
+import { ringWall } from "../parts/walls/ring";
+import { waterMaterial } from "../parts/water/river";
 
 // Baghdad, the Round City (Madinat al-Salam) of al-Mansur, as built in 762–766: a perfect circle about 2.6 km across on the west
 // bank of the Tigris. From outside in: a moat, an outer wall, the great main wall with its 112 towers, a ring of houses cut into four

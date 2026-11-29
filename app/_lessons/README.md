@@ -23,7 +23,8 @@ depends on its subject and lives in that subject's styles: see [`styles/`](style
 Follow them in order, every time. They keep every lesson at the same level instead of depending on the day.
 
 1. **Read the subject's styles** (`styles/<subject>/`: its `README.md`, then the style each scene will use). None yet: write them
-   first ([`styles/README.md`](styles/README.md)).
+   first ([`styles/README.md`](styles/README.md)). **Then load the lemo-opuscar skill** and read its styles that fit the scene
+   (look, light, motion); the outline names which ones were read. Never skip this, for any scene type, 2D or 3D.
 2. **Write the outline** as plain text: the scenes in order, one line each (type, the style it uses, what it shows, the caption),
    and where the checkpoints go. Check it against the subject's rules for pacing and scene choice.
 3. **Build one scene fully**, the hardest or most typical one, in the full style: its caption, timings, sounds.
@@ -209,7 +210,8 @@ smooth. Example: `public/lesson-files/3d-test.json`.
 - `player/Player.tsx` — plays the scenes, the scrubber, captions, narration, full screen.
 - `player/scenes.tsx` — the title, timeline and compare scenes; `player/MapView.tsx` — the map scene; `player/DioramaView.tsx` —
   the diorama scene, drawn by `player/diorama/` (`engine.ts`: one three.js renderer kept for the lesson, sky, sun, clouds, the speed
-  watch; `kit.ts`: the building pieces; `baghdad.ts`: the model).
+  watch; `core/` and `parts/`: the building pieces, one folder per kind and one file per style; `cities/`: the models; its
+  `README.md` lists every part).
 - `player/mapgl.ts` — the map's drawing, on the graphics card (WebGL 2): one canvas kept for the whole lesson, redrawn only on
   frames where something on the map changed. The camera's tilt, turn and drift move the canvas as a whole (CSS), which costs nothing.
   Text is drawn once by the browser into small pictures (`player/maplabels.ts`), so Arabic is shaped right. The world's coarse
