@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { advance, answer, blocked, canGo, goTo, limitOf, loadProgress, lockOf, replayOf, saveProgress, settingsOf, type Progress } from "../core/progress";
 import type { CheckpointScene, Lesson } from "../core/types";
 import type { T } from "../i18n";
-import { MapView, TimelineView, TitleView } from "./scenes";
+import { CompareView, MapView, TimelineView, TitleView } from "./scenes";
+import { cueAll, preload, quietly, soundsOn } from "./sfx";
 
 // The lesson player: plays the scenes one after the other and pauses on each checkpoint's question. The strip under the picture is
 // both the progress and a scrubber: click or drag anywhere on it, inside a scene too (←/→ move 5 s). How free the student is comes
@@ -16,8 +17,15 @@ import { MapView, TimelineView, TitleView } from "./scenes";
 
 const HOLD = 1.5;
 const STEP = 5;
+// the caption is lit word by word, as if read aloud: from this moment, between these paces (seconds a word), a little after the end
+const CAP_START = 0.35;
+const CAP_PACE = [0.3, 0.6] as const;
+const CAP_AFTER = 0.6;
 const IDLE_MS = 2500; // in full screen, how long the controls stay after the mouse stops
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+// A jump inside a scene. Its tweens' updates must run (they move the camera, draw the lines, count the numbers: suppressing events, as
+// GSAP's seek can, would leave them where they were), but the sounds it passes over stay silent.
+const seekTo = (tl: gsap.core.Timeline, f: number) => quietly(() => tl.progress(f));
 
 export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; uiDir: "ltr" | "rtl"; onClose: () => void }) {
   const dir = lesson.lang === "ar" ? "rtl" : "ltr";
@@ -95,7 +103,7 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
       const tl = tlRef.current;
       if (!tl) return;
       const f = Math.max(0, Math.min(frac, allowedIn(pRef.current.at), 0.999));
-      tl.progress(f, true);
+      seekTo(tl, f);
       fillRef.current?.style.setProperty("--p", String(f));
       parts.current.anim = false;
       const a = audioRef.current;
@@ -135,6 +143,20 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
   const onTimeline = useCallback(
     (tl: gsap.core.Timeline) => {
       const s = lesson.scenes[pRef.current.at];
+      if (s.type !== "checkpoint" && s.sounds) cueAll(tl, s.sounds);
+      // the caption's words lit one after the other over the scene; a scene too short for its caption waits for the reader
+      // (read from the page: the scene builds its timeline before the caption's own ref is set, the caption coming after it)
+      const words = rootRef.current?.querySelectorAll<HTMLElement>(".ls-caption .ls-cap-w");
+      if (words?.length) {
+        const content = tl.duration();
+        const pace = Math.min(CAP_PACE[1], Math.max(CAP_PACE[0], (content - CAP_START - CAP_AFTER) / words.length));
+        words.forEach((w, i) => {
+          const t = CAP_START + i * pace;
+          tl.fromTo(w, { "--k": 0 }, { "--k": 1, duration: 0.12, ease: "none" }, t).to(w, { "--k": 0, duration: 0.3, ease: "none" }, t + pace);
+        });
+        const end = CAP_START + words.length * pace + CAP_AFTER;
+        if (end > content) tl.to({}, { duration: end - content }, content);
+      }
       tl.to({}, { duration: s.type === "checkpoint" ? 0 : (s.hold ?? HOLD) });
       tl.eventCallback("onUpdate", () => {
         const pr = tl.progress();
@@ -150,7 +172,7 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
       const f = pendingSeek.current;
       pendingSeek.current = 0;
       if (f > 0) {
-        tl.progress(Math.min(f, 0.999), true);
+        seekTo(tl, Math.min(f, 0.999));
         fillRef.current?.style.setProperty("--p", String(f));
       }
       if (playingRef.current) tl.play();
@@ -178,6 +200,11 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.at, nonce]);
+
+  useEffect(() => {
+    soundsOn(lesson.settings?.sounds !== false);
+    if (lesson.settings?.sounds !== false) preload(lesson.scenes.flatMap((s) => (s.type !== "checkpoint" && s.sounds ? s.sounds.map((x) => x.src) : [])));
+  }, [lesson]);
 
   useEffect(() => {
     playingRef.current = playing;
@@ -321,6 +348,7 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
           {scene.type === "title" && <TitleView key={sceneKey} scene={scene} onTimeline={onTimeline} />}
           {scene.type === "timeline" && <TimelineView key={sceneKey} scene={scene} dir={dir} onTimeline={onTimeline} />}
           {scene.type === "map" && lesson.map && <MapView key={sceneKey} scene={scene} map={lesson.map} dir={dir} onTimeline={onTimeline} />}
+          {scene.type === "compare" && <CompareView key={sceneKey} scene={scene} onTimeline={onTimeline} />}
           {scene.type === "checkpoint" && (
             <Checkpoint
               key={sceneKey}
@@ -344,7 +372,13 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
           <div className="ls-vignette" />
           {!isCheck && scene.caption && (
             <div key={`caption-${sceneKey}`} className="ls-caption">
-              {scene.caption}
+              <span className="ls-cap-box">
+                {scene.caption.split(/\s+/).map((w, i) => (
+                  <span key={i} className="ls-cap-w" style={{ "--k": 0 } as React.CSSProperties}>
+                    {w}{" "}
+                  </span>
+                ))}
+              </span>
             </div>
           )}
 

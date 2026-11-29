@@ -36,7 +36,23 @@ Start from `public/lesson-files/rashidun.json`. Check the app's own lessons with
 | `title`      | a kicker and a big title, word by word                                                                |
 | `map`        | the camera moving over the lesson's map; regions growing from a point; places; cards beside the map   |
 | `timeline`   | dates on a line drawn from start to end; one can be lit up                                            |
+| `compare`    | two columns (two systems, two leaders, said and meant): a heading, a person, a number counting, points |
 | `checkpoint` | a question; wrong → try again, watch the `replay` scene again, or Skip (unless answers are required)  |
+
+A map scene can also have: `year` (a big year over the darkened map, then it shrinks away), `focus` (everything but some regions
+fades back), `lines` (drawn from start to end; `arrow`, `bend` for an arc, a `label`), `pulses` (rings spreading from a place; `big`:
+a flash) and `points` (a number and a title on a pointer above or `below` a place). A region can be `hatch`ed (held, not owned).
+
+The caption is lit word by word as the scene plays; a scene too short for its caption waits for it. A scene's `sounds` (a file and
+a moment each, relative to the lesson's folder) play at those moments; there are none by default, and `"settings": { "sounds": false }`
+turns them off. Use only CC0 recordings someone has listened to.
+
+A map's `plates` are painted terrain pictures, each over its lon/lat box: the world first, then sharper pictures of regions on
+top with soft edges, so the map stays sharp as the camera dives (made by `scripts/gen-lesson-texture.py` from Natural Earth's shaded
+relief, public domain); `haze` drifts over it, and the regions tint the terrain instead of covering it. Regions spread like ink, their
+border running ahead. The camera can lean back (`tilt`), turn (`rotate`) and make several moves (`camera.then`), each `smooth`,
+`gentle` or a `whip` (with motion blur), over a breathing drift, so a map is never still. A map scene rises out of the dark
+(`intro`, or `"none"` to carry on from the map before) and can leave by diving into the next scene (`outro`); the other scenes rise in.
 
 A lesson with no checkpoints is simply a video. Every scene but a checkpoint can have a `caption` (the line under the picture), an
 `audio` narration (the scene lasts until it ends) and a `hold` (seconds on the last picture, default 1.5). Times in a scene (`at`,
@@ -53,6 +69,10 @@ The strip under the picture is the progress and the scrubber: click or drag anyw
 `map.water` is the seas (land is everything else), drawn over the regions so their coasts come out right without drawing them twice.
 Points are `[longitude, latitude]`. The sample's coastlines are drawn by hand and rough; for real lessons, take outlines from an open
 dataset (Natural Earth for coasts, historical-basemaps for empires at a date) and simplify them to a few hundred points.
+
+A world map with real countries is written by `scripts/gen-lesson-map.mjs` from a spec (`scripts/lesson-maps/<lesson>.mjs`: regions as
+groups of countries, places): it fills the lesson file's `map` with `land`, `borders` and the regions, each group merged into one
+outline (see `cold-war.mjs`). `"look": "atlas"` draws it as a dark sea with muted land.
 
 ## Kept apart
 

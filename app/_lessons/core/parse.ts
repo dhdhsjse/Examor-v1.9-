@@ -47,10 +47,19 @@ export function parseLesson(raw: unknown): Parsed {
     if (!Array.isArray(o[k])) return bad(where, `"${k}" must be a list`);
     (o[k] as unknown[]).forEach((x, i) => (isObj(x) ? each(x, `${where} ${k} ${i + 1}`) : bad(where, `${k} ${i + 1} must be an object`)));
   };
+  const color = (o: Record<string, unknown>, where: string) => {
+    if (o.color !== undefined && (typeof o.color !== "string" || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(o.color))) bad(where, '"color" must be like "#d9a441"');
+  };
   const camera = (v: unknown, where: string) => {
     if (!isObj(v)) return bad(where, "must be { center, span }");
     point(v.center, `${where} center`);
     if (typeof v.span !== "number" || !(v.span > 0)) bad(where, '"span" must be a number above 0');
+    num(v, "tilt", where);
+    num(v, "rotate", where);
+    if (typeof v.tilt === "number" && (v.tilt < 0 || v.tilt > 60)) bad(where, '"tilt" must be from 0 to 60 degrees');
+  };
+  const ease = (o: Record<string, unknown>, where: string) => {
+    if (o.ease !== undefined && o.ease !== "smooth" && o.ease !== "whip" && o.ease !== "gentle") bad(where, '"ease" must be "smooth", "whip" or "gentle"');
   };
 
   if (!isObj(raw)) return { ok: false, errors: ["the file is not a lesson (it must be one JSON object)"] };
@@ -67,6 +76,7 @@ export function parseLesson(raw: unknown): Parsed {
     else {
       bool(L.settings, "skipAhead", "settings");
       bool(L.settings, "requireAnswers", "settings");
+      bool(L.settings, "sounds", "settings");
     }
   }
 
@@ -74,7 +84,17 @@ export function parseLesson(raw: unknown): Parsed {
     if (!isObj(L.map)) bad("lesson", '"map" must be an object');
     else {
       const M = L.map;
+      if (M.look !== undefined && M.look !== "parchment" && M.look !== "atlas") bad("map", '"look" must be "parchment" or "atlas"');
+      str(M, "haze", "map", true);
+      objList(M, "plates", "map", (p, pw) => {
+        str(p, "src", pw);
+        const b = p.box;
+        if (!Array.isArray(b) || b.length !== 4 || !b.every((n) => typeof n === "number") || !(b[0] < b[2] && b[1] < b[3]))
+          bad(pw, '"box" must be [west, south, east, north]');
+      });
       lines(M, "water", "map", 3, false);
+      lines(M, "land", "map", 3);
+      lines(M, "borders", "map", 2);
       lines(M, "islands", "map", 3);
       lines(M, "rivers", "map", 2);
       if (!isObj(M.regions)) bad("map", '"regions" must be an object');
@@ -85,8 +105,12 @@ export function parseLesson(raw: unknown): Parsed {
             bad(w, "must be an object");
             continue;
           }
-          line(r.shape, `${w} shape`, 3);
+          // one outline, or a list of outlines
+          if (Array.isArray(r.shape) && Array.isArray(r.shape[0]) && Array.isArray(r.shape[0][0]))
+            r.shape.forEach((ring: unknown, j: number) => line(ring, `${w} shape ${j + 1}`, 3));
+          else line(r.shape, `${w} shape`, 3);
           point(r.from, `${w} from`);
+          bool(r, "hatch", w);
           if (typeof r.color !== "string" || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(r.color)) bad(w, '"color" must be like "#d9a441"');
           if (r.label !== undefined) {
             if (!isObj(r.label)) bad(w, '"label" must be { text, at }');
@@ -120,6 +144,11 @@ export function parseLesson(raw: unknown): Parsed {
         str(s, "caption", w, true);
         str(s, "audio", w, true);
         num(s, "hold", w);
+        objList(s, "sounds", w, (x, xw) => {
+          str(x, "src", xw);
+          num(x, "at", xw, false);
+          num(x, "volume", xw);
+        });
       }
       switch (s.type) {
         case "title":
@@ -139,6 +168,18 @@ export function parseLesson(raw: unknown): Parsed {
             if (s.camera.to !== undefined) camera(s.camera.to, `${w} camera to`);
             num(s.camera, "at", `${w} camera`);
             num(s.camera, "duration", `${w} camera`);
+            ease(s.camera, `${w} camera`);
+            objList(s.camera, "then", `${w} camera`, (m, mw) => {
+              camera(m.to, `${mw} to`);
+              num(m, "at", mw, false);
+              num(m, "duration", mw);
+              ease(m, mw);
+            });
+          }
+          if (s.intro !== undefined && s.intro !== "rise" && s.intro !== "none") bad(w, '"intro" must be "rise" or "none"');
+          if (s.outro !== undefined) {
+            if (!isObj(s.outro) || s.outro.kind !== "dive") bad(w, '"outro" must be { kind: "dive", at? }');
+            else num(s.outro, "at", `${w} outro`);
           }
           strList(s, "shown", w);
           strList(s, "known", w);
@@ -152,6 +193,68 @@ export function parseLesson(raw: unknown): Parsed {
             str(c, "text", cw, true);
             if (c.side !== undefined && c.side !== "start" && c.side !== "end") bad(cw, '"side" must be "start" or "end"');
           });
+          if (s.year !== undefined) {
+            if (!isObj(s.year)) bad(w, '"year" must be { text, at?, until? }');
+            else {
+              str(s.year, "text", `${w} year`);
+              num(s.year, "at", `${w} year`);
+              num(s.year, "until", `${w} year`);
+            }
+          }
+          if (s.focus !== undefined) {
+            if (!isObj(s.focus)) bad(w, '"focus" must be { keep, at? }');
+            else {
+              strList(s.focus, "keep", `${w} focus`, false);
+              num(s.focus, "at", `${w} focus`);
+            }
+          }
+          objList(s, "lines", w, (l, lw) => {
+            line(l.points, `${lw} points`, 2);
+            num(l, "at", lw);
+            num(l, "duration", lw);
+            num(l, "bend", lw);
+            bool(l, "arrow", lw);
+            color(l, lw);
+            if (l.label !== undefined) {
+              if (!isObj(l.label)) bad(lw, '"label" must be { text, at }');
+              else {
+                str(l.label, "text", `${lw} label`);
+                point(l.label.at, `${lw} label at`);
+              }
+            }
+          });
+          objList(s, "pulses", w, (p, pw) => (str(p, "place", pw), num(p, "at", pw), num(p, "count", pw), bool(p, "big", pw), color(p, pw)));
+          objList(s, "points", w, (p, pw) => (str(p, "place", pw), str(p, "title", pw), str(p, "n", pw, true), num(p, "at", pw), bool(p, "below", pw)));
+          break;
+        case "compare":
+          str(s, "title", w, true);
+          num(s, "step", w);
+          if (s.order !== undefined && s.order !== "pairs" && s.order !== "sides") bad(w, '"order" must be "pairs" or "sides"');
+          if (!Array.isArray(s.sides) || s.sides.length !== 2) bad(w, '"sides" must be a list of two columns');
+          else
+            objList(s, "sides", w, (c, cw) => {
+              str(c, "title", cw);
+              str(c, "kicker", cw, true);
+              color(c, cw);
+              num(c, "at", cw);
+              strList(c, "items", cw);
+              if (c.person !== undefined) {
+                if (!isObj(c.person)) bad(cw, '"person" must be { name, role?, image? }');
+                else {
+                  str(c.person, "name", `${cw} person`);
+                  str(c.person, "role", `${cw} person`, true);
+                  str(c.person, "image", `${cw} person`, true);
+                }
+              }
+              if (c.count !== undefined) {
+                if (!isObj(c.count)) bad(cw, '"count" must be { from, to, label? }');
+                else {
+                  num(c.count, "from", `${cw} count`, false);
+                  num(c.count, "to", `${cw} count`, false);
+                  str(c.count, "label", `${cw} count`, true);
+                }
+              }
+            });
           break;
         case "checkpoint":
           str(s, "question", w);
@@ -161,7 +264,7 @@ export function parseLesson(raw: unknown): Parsed {
           str(s, "replay", w, true);
           break;
         default:
-          bad(w, '"type" must be "title", "map", "timeline" or "checkpoint"');
+          bad(w, '"type" must be "title", "map", "timeline", "compare" or "checkpoint"');
       }
     });
 

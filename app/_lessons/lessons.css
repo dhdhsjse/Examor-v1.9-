@@ -8,6 +8,8 @@
   --ls-line: rgba(239, 230, 210, 0.14);
   --ls-serif: var(--font-ls-serif), var(--font-ls-arabic), "Times New Roman", serif;
   --ls-ui: var(--font-ls-ui), system-ui, "Segoe UI", sans-serif;
+  /* captions and map labels: a bold sans (Cairo for Arabic) */
+  --ls-sans: var(--font-ls-ui), var(--font-ls-arabic-ui), system-ui, sans-serif;
   background: var(--ls-bg);
   color: var(--ls-ink);
   font-family: var(--ls-ui);
@@ -45,6 +47,7 @@
    draw them) */
 .ls-player [lang="ar"] {
   --ls-serif: var(--font-ls-arabic), var(--font-ls-serif), serif;
+  --ls-sans: var(--font-ls-arabic-ui), var(--font-ls-ui), sans-serif;
 }
 .ls-scene {
   position: absolute;
@@ -56,23 +59,34 @@
   pointer-events: none;
   /* the edges darkened, and a shade under the caption so it reads over a light map */
   background:
-    linear-gradient(transparent 72%, rgba(0, 0, 0, 0.5)),
-    radial-gradient(120% 95% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55));
+    linear-gradient(transparent 70%, rgba(0, 0, 0, 0.55)),
+    radial-gradient(115% 95% at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.72));
 }
 
-/* the caption under the picture */
+/* the caption under the picture: a light box, the words faded but the one being read, which is dark (--k: 0 to 1, set by the player) */
 .ls-caption {
   position: absolute;
-  inset-inline: 12cqw;
-  bottom: 3.6cqw;
+  inset-inline: 10cqw;
+  bottom: 3.2cqw;
   text-align: center;
-  font-size: 2.1cqw;
-  line-height: 1.45;
-  font-weight: 600;
-  color: #fff;
-  text-shadow: 0 0.15cqw 0.8cqw rgba(0, 0, 0, 0.85);
   z-index: 3;
   animation: ls-cap-in 0.8s 0.3s ease both;
+}
+/* quiet: small light text on a soft shade, no box; the word being read is only a little brighter */
+.ls-cap-box {
+  display: inline-block;
+  max-width: 62cqw;
+  font-family: var(--ls-sans);
+  font-size: 1.45cqw;
+  line-height: 1.55;
+  font-weight: 600;
+  text-wrap: balance;
+  text-shadow:
+    0 0 0.6cqw rgba(0, 0, 0, 0.9),
+    0 0.1cqw 0.3cqw rgba(0, 0, 0, 0.9);
+}
+.ls-cap-w {
+  color: color-mix(in srgb, #fff calc(var(--k) * 100%), rgba(240, 234, 222, 0.82));
 }
 @keyframes ls-cap-in {
   from {
@@ -153,6 +167,7 @@
 }
 .ls-tl-ev {
   --hl: 0;
+  min-width: 0; /* a long label wraps inside its column instead of running into the next */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -177,10 +192,146 @@
   z-index: 1;
 }
 .ls-tl-label {
+  max-width: 100%;
+  padding-inline: 1cqw;
+  text-align: center;
   margin-top: 1.4cqw;
   font-size: 2.2cqw;
   font-weight: 700;
   color: color-mix(in srgb, var(--ls-gold) calc(var(--hl) * 100%), var(--ls-dim));
+}
+
+/* comparison: two columns (--c: a column's colour) */
+.ls-cmp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.6cqw;
+  padding: 0 7cqw 7cqw;
+  background:
+    radial-gradient(60% 60% at 25% 40%, rgba(63, 127, 224, 0.07), transparent 70%),
+    radial-gradient(60% 60% at 75% 40%, rgba(216, 57, 47, 0.07), transparent 70%),
+    linear-gradient(#1a1f21, #0f1314);
+}
+.ls-cmp-title {
+  margin: 0;
+  font-size: 3.6cqw;
+  font-weight: 600;
+  text-align: center;
+}
+.ls-cmp-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5cqw;
+  width: 100%;
+}
+.ls-cmp-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.3cqw;
+  text-align: center;
+}
+.ls-cmp-col + .ls-cmp-col {
+  border-inline-start: 1px solid var(--ls-line);
+}
+.ls-cmp-kicker {
+  font-family: var(--ls-sans);
+  font-weight: 700;
+  font-size: 1.5cqw;
+  color: var(--ls-dim);
+}
+.ls-cmp-name-big {
+  font-size: 3.4cqw;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--c);
+}
+.ls-cmp-rule {
+  width: 12cqw;
+  height: 0.18cqw;
+  border-radius: 1cqw;
+  background: var(--c);
+}
+.ls-cmp-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8cqw;
+}
+.ls-cmp-medal {
+  width: 9cqw;
+  height: 9cqw;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 0.3cqw solid var(--c);
+  background: radial-gradient(circle at 50% 35%, #3a3f42, #1a1d1f);
+  box-shadow: 0 0 2.4cqw color-mix(in srgb, var(--c) 45%, transparent);
+}
+.ls-cmp-medal img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ls-cmp-medal svg {
+  width: 100%;
+  height: 100%;
+  fill: color-mix(in srgb, var(--c) 55%, #0d0f10);
+}
+.ls-cmp-plate {
+  padding: 0.5cqw 1.4cqw;
+  border-radius: 0.4cqw;
+  background: color-mix(in srgb, var(--c) 22%, #121516);
+  border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+}
+.ls-cmp-pname {
+  font-family: var(--ls-sans);
+  font-weight: 800;
+  font-size: 1.8cqw;
+}
+.ls-cmp-role {
+  font-family: var(--ls-sans);
+  font-weight: 600;
+  font-size: 1.25cqw;
+  color: var(--ls-dim);
+}
+.ls-cmp-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ls-cmp-num {
+  font-family: var(--font-ls-serif), serif;
+  font-size: 8cqw;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--c);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ls-cmp-unit {
+  font-family: var(--ls-sans);
+  font-weight: 700;
+  font-size: 1.5cqw;
+  color: var(--ls-dim);
+}
+.ls-cmp-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9cqw;
+}
+.ls-cmp-items li {
+  font-family: var(--ls-sans);
+  font-weight: 700;
+  font-size: 1.75cqw;
+  line-height: 1.4;
+  padding: 0.6cqw 1.4cqw;
+  border-radius: 0.5cqw;
+  background: rgba(255, 255, 255, 0.04);
+  border-inline-start: 0.3cqw solid var(--c);
 }
 
 /* map */
@@ -262,6 +413,259 @@
   transform: translateY(calc(var(--inv) * -22px));
 }
 
+/* the atlas look: a dark blue sea lit near the middle, muted green land, faint borders, white labels */
+.ls-map--atlas svg {
+  background: radial-gradient(90% 90% at 50% 45%, #15395a, #0a1c2e 70%, #06111d);
+}
+.ls-land-shape {
+  fill: #cbb68c;
+  stroke: #6d5a3a;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.ls-map--atlas .ls-land-shape {
+  fill: #5d6b4c;
+  stroke: rgba(170, 214, 235, 0.45);
+  stroke-width: 1.2;
+}
+.ls-borders {
+  fill: none;
+  stroke: rgba(40, 30, 15, 0.35);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.ls-map--atlas .ls-borders {
+  stroke: rgba(235, 240, 225, 0.2);
+}
+.ls-map--atlas .ls-region {
+  fill-opacity: 0.62;
+}
+.ls-map--atlas .ls-rlabel {
+  font-family: var(--ls-sans);
+  font-weight: 800;
+  font-size: calc(var(--inv) * 30px);
+  fill: #fff;
+  fill-opacity: 0.92;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: calc(var(--inv) * 4px);
+  stroke-linejoin: round;
+}
+.ls-map--atlas .ls-place {
+  font-family: var(--ls-sans);
+  font-size: calc(var(--inv) * 22px);
+  fill: #fff;
+  stroke: rgba(6, 14, 24, 0.85);
+}
+.ls-map--atlas .ls-dot {
+  fill: #fff;
+  stroke: #0a1c2e;
+}
+.ls-map--atlas .ls-ring {
+  stroke: #fff;
+  opacity: 0.5;
+}
+
+/* the camera rig: the map leans back and turns in perspective (set by the scene), and blurs on fast moves */
+.ls-rig {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 62%;
+  will-change: transform;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--horizon, 0%));
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--horizon, 0%));
+}
+/* behind a leaning map: the sky over the horizon, a thin glow of atmosphere at the limb */
+.ls-map--textured {
+  background:
+    radial-gradient(90% 30% at 50% 22%, rgba(90, 150, 200, 0.28), transparent 70%),
+    linear-gradient(#02050a, #071321 45%, #0b1c2c);
+}
+/* the dark a map scene rises out of, and dives into when it leaves */
+.ls-outro {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 60% at 50% 50%, #0b0f12, #000);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* a painted-terrain map (map.plates): the regions tint the terrain instead of covering it, their borders glow, and flare as they
+   are revealed (--flash: 0 to 1, set by the scene) */
+.ls-map--textured svg {
+  background: #06111d;
+}
+.ls-map--textured .ls-region-fill {
+  mix-blend-mode: color;
+}
+.ls-map--textured .ls-region {
+  fill-opacity: 0.85;
+}
+.ls-map--textured .ls-region-edge {
+  stroke-width: calc(1.6px + var(--flash, 0) * 4px);
+  stroke-opacity: calc(0.75 + var(--flash, 0) * 0.25);
+  filter: drop-shadow(0 0 calc(2px + var(--flash, 0) * 10px) var(--c));
+}
+.ls-map--textured .ls-borders {
+  stroke: rgba(20, 16, 10, 0.45);
+  stroke-width: 0.9;
+}
+.ls-map--textured .ls-rlabel {
+  font-family: var(--ls-serif);
+  font-weight: 700;
+  font-size: calc(var(--inv) * 34px);
+  fill: #f6efe0;
+  fill-opacity: 0.95;
+  paint-order: stroke;
+  stroke: rgba(10, 8, 5, 0.55);
+  stroke-width: calc(var(--inv) * 5px);
+  filter: drop-shadow(0 0 calc(var(--inv) * 6px) rgba(0, 0, 0, 0.6));
+}
+.ls-map--textured .ls-place {
+  font-family: var(--ls-serif);
+  font-size: calc(var(--inv) * 24px);
+  fill: #f6efe0;
+  stroke: rgba(10, 8, 5, 0.7);
+}
+/* haze drifting over the map (two layers at two speeds), and the edges of the picture softly out of focus, as through a lens */
+.ls-haze {
+  position: absolute;
+  inset: 0 -60% 0 0;
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.ls-haze--far {
+  opacity: 0.22;
+}
+.ls-haze--near {
+  opacity: 0.16;
+  background-size: auto 140%;
+}
+.ls-dof {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  backdrop-filter: blur(2.5px);
+  -webkit-mask-image: radial-gradient(75% 70% at 50% 48%, transparent 55%, #000 100%);
+  mask-image: radial-gradient(75% 70% at 50% 48%, transparent 55%, #000 100%);
+}
+
+/* focus: everything but the regions kept fades back (--dim: 0 to 1, on the scene) */
+.ls-dimmable {
+  opacity: calc(1 - var(--dim, 0) * 0.62);
+}
+/* on painted terrain the rest only fades back a little, or the world goes dull */
+.ls-map--textured .ls-dimmable {
+  opacity: calc(1 - var(--dim, 0) * 0.35);
+}
+.ls-keep .ls-region-edge {
+  stroke-width: calc(2.2px + var(--dim, 0) * 1.6px);
+}
+
+/* things drawn at a place keep their size on screen: their own units are pixels */
+.ls-pin {
+  transform: scale(var(--inv));
+}
+
+/* lines drawn on the map: a front, a border, a route (--lc: the colour) */
+.ls-line,
+.ls-line-halo {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ls-line {
+  stroke: var(--lc);
+  stroke-width: 3.5;
+}
+.ls-line-halo {
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 7;
+}
+.ls-arrowhead {
+  fill: var(--lc);
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.ls-line-label {
+  font-family: var(--ls-sans);
+  font-weight: 800;
+  font-size: calc(var(--inv) * 24px);
+  fill: var(--lc);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.6);
+  stroke-width: calc(var(--inv) * 4px);
+  stroke-linejoin: round;
+}
+
+/* pulses */
+.ls-pulse-ring {
+  fill: none;
+  stroke: var(--pc);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+  visibility: hidden;
+}
+.ls-pulse-flash {
+  fill: var(--pc);
+  filter: blur(3px);
+  visibility: hidden;
+}
+
+/* numbered points: a dot, a stem, a yellow number and a white title */
+.ls-pt-stem {
+  stroke: #fff;
+  stroke-width: 2;
+}
+.ls-pt-dot {
+  fill: #ffd23f;
+  stroke: #10141a;
+  stroke-width: 2;
+}
+.ls-pt-text {
+  font-family: var(--ls-sans);
+  font-weight: 800;
+  font-size: 30px;
+  fill: #fff;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.75);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+.ls-pt-n {
+  fill: #ffd23f;
+}
+
+/* the big year over the darkened map */
+.ls-year-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 70% at 50% 50%, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.8));
+  visibility: hidden;
+}
+.ls-year {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-ls-serif), "Times New Roman", serif;
+  font-weight: 500;
+  font-size: 27cqw;
+  font-variant-numeric: lining-nums;
+  letter-spacing: 0.02em;
+  color: #f4f1ea;
+  text-shadow: 0 1cqw 4cqw rgba(0, 0, 0, 0.6);
+  visibility: hidden;
+}
+
 /* the cards beside the map */
 .ls-cards {
   position: absolute;
@@ -270,13 +674,15 @@
 }
 .ls-card {
   position: absolute;
-  top: 5cqw;
-  width: 26cqw;
-  padding: 1.8cqw 2cqw;
-  border-radius: 0.8cqw;
-  background: rgba(16, 18, 19, 0.92);
-  border: 1px solid rgba(239, 230, 210, 0.12);
-  box-shadow: 0 1.2cqw 3cqw rgba(0, 0, 0, 0.45);
+  top: 4.5cqw;
+  width: 22cqw;
+  padding: 1.3cqw 1.6cqw;
+  border-radius: 0.5cqw;
+  background: linear-gradient(rgba(12, 14, 16, 0.62), rgba(12, 14, 16, 0.45));
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(239, 230, 210, 0.1);
+  border-top: 0.15cqw solid var(--ls-gold);
+  box-shadow: 0 1cqw 2.6cqw rgba(0, 0, 0, 0.35);
 }
 .ls-card--start {
   inset-inline-start: 4cqw;
@@ -299,7 +705,7 @@
   font-size: 1.5cqw;
 }
 .ls-card-title {
-  font-size: 2.9cqw;
+  font-size: 2.4cqw;
   font-weight: 600;
   line-height: 1.15;
 }

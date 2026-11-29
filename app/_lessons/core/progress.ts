@@ -119,8 +119,10 @@ export function problems(lesson: Lesson): string[] {
     }
     if (s.type === "map") {
       if (!map) out.push(`${s.id}: a map scene in a lesson without a map`);
-      for (const r of [...(s.shown ?? []), ...(s.regions ?? []).map((x) => x.region)]) if (map && !map.regions[r]) out.push(`${s.id}: no region "${r}"`);
-      for (const pl of [...(s.known ?? []), ...(s.places ?? []).map((x) => x.place)]) if (map && !map.places[pl]) out.push(`${s.id}: no place "${pl}"`);
+      for (const r of [...(s.shown ?? []), ...(s.regions ?? []).map((x) => x.region), ...(s.focus?.keep ?? [])])
+        if (map && !map.regions[r]) out.push(`${s.id}: no region "${r}"`);
+      const placeRefs = [...(s.known ?? []), ...[...(s.places ?? []), ...(s.pulses ?? []), ...(s.points ?? [])].map((x) => x.place)];
+      for (const pl of placeRefs) if (map && !map.places[pl]) out.push(`${s.id}: no place "${pl}"`);
     }
     if (s.type === "timeline" && s.highlight !== undefined && (s.highlight < 0 || s.highlight >= s.events.length)) out.push(`${s.id}: "highlight" is not one of the events`);
   });

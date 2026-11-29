@@ -5,21 +5,71 @@
 /** a point on the map: [longitude, latitude] in degrees */
 export type LonLat = readonly [number, number];
 
-/** what the map's camera looks at: a centre, and how many degrees of longitude fit across the screen */
+/** what the map's camera looks at: a centre, and how many degrees of longitude fit across the screen; tilted back (an oblique view,
+ * degrees, 0 = straight down) and turned (degrees, clockwise) */
 export interface Camera {
   center: LonLat;
   span: number;
+  tilt?: number;
+  rotate?: number;
+}
+
+/** a camera move: where it goes, when, how long, and how it eases ("smooth", the default; "whip": fast in the middle, with motion
+ * blur; "gentle") */
+export interface CameraMove {
+  to: Camera;
+  at: number;
+  duration?: number;
+  ease?: "smooth" | "whip" | "gentle";
+}
+
+/** one outline, or several (a country and its islands, a group of countries) */
+export type Shape = readonly LonLat[] | readonly (readonly LonLat[])[];
+
+export interface MapRegion {
+  shape: Shape;
+  /** where it grows from when it is revealed */
+  from: LonLat;
+  color: string;
+  label?: { text: string; at: LonLat };
+  /** drawn in stripes of its colour (land held or occupied, not owned) */
+  hatch?: boolean;
 }
 
 export interface MapData {
+  /** how the map is drawn: "parchment" (the default: pale land on a dark sea) or "atlas" (dark blue sea, muted green land, borders) */
+  look?: "parchment" | "atlas";
+  /** pictures of the painted terrain drawn under everything, each over its box [west, south, east, north] in plain longitude/latitude:
+   * the first covers the world, the next ones are sharper pictures of smaller regions laid on top (with soft edges), so the map
+   * stays sharp as the camera dives (made by scripts/gen-lesson-texture.py); the regions then tint the terrain instead of covering it */
+  plates?: readonly { src: string; box: readonly [number, number, number, number] }[];
+  /** a picture of soft haze that drifts over the map (scripts/gen-lesson-texture.py --haze) */
+  haze?: string;
   /** seas, lakes and gulfs (the land is everything else); drawn over the regions, so the regions' coasts come out right on their own */
   water: readonly (readonly LonLat[])[];
+  /** the land, drawn on the sea (a world map: then everything not land is sea, and `water` is only lakes) */
+  land?: readonly (readonly LonLat[])[];
+  /** the borders between countries, as lines (with `land`) */
+  borders?: readonly (readonly LonLat[])[];
   /** islands, drawn over the water */
   islands?: readonly (readonly LonLat[])[];
   rivers?: readonly (readonly LonLat[])[];
   /** areas that are revealed during the lesson (an empire at a date…); each grows outward from `from` */
-  regions: Readonly<Record<string, { shape: readonly LonLat[]; from: LonLat; color: string; label?: { text: string; at: LonLat } }>>;
+  regions: Readonly<Record<string, MapRegion>>;
   places: Readonly<Record<string, { name: string; at: LonLat }>>;
+}
+
+/** a line drawn on the map from its first point to its last (a front, a border, a route); with `arrow`, an arrowhead leads it */
+export interface MapLine {
+  points: readonly LonLat[];
+  at?: number;
+  duration?: number;
+  color?: string;
+  arrow?: boolean;
+  /** a two-point line bent into an arc: how far its middle moves sideways, as a share of its length (+ left, − right) */
+  bend?: number;
+  /** shown along the line once it is drawn */
+  label?: { text: string; at: LonLat };
 }
 
 interface SceneBase {
@@ -28,6 +78,8 @@ interface SceneBase {
   caption?: string;
   /** a narration file; the scene does not end before it does */
   audio?: string;
+  /** sound effects at moments of the scene (files relative to the lesson's folder, like `audio`); heard only when that moment plays */
+  sounds?: readonly { src: string; at: number; volume?: number }[];
   /** seconds to stay on the last picture before going on (default 1.5) */
   hold?: number;
 }
@@ -51,7 +103,14 @@ export interface Card {
 
 export interface MapScene extends SceneBase {
   type: "map";
-  camera: { from: Camera; to?: Camera; at?: number; duration?: number };
+  /** where the camera starts, its first move (`to`), and any moves after it (`then`) */
+  camera: { from: Camera; to?: Camera; at?: number; duration?: number; ease?: CameraMove["ease"]; then?: readonly CameraMove[] };
+  /** how the scene leaves: "dive" (the camera plunges on into the map, which blurs into the dark: into a non-map scene); a map scene
+   * that hands over to another map scene leaves nothing: the next one starts where this camera ends */
+  outro?: { kind: "dive"; at?: number };
+  /** how it comes in: "rise" (the default: out of the dark) or "none" (it carries on from the map scene before, from where its
+   * camera ended) */
+  intro?: "rise" | "none";
   /** regions already there when the scene opens */
   shown?: readonly string[];
   /** regions that grow during the scene */
@@ -61,6 +120,40 @@ export interface MapScene extends SceneBase {
   /** places that appear during the scene */
   places?: readonly { place: string; at?: number }[];
   cards?: readonly Card[];
+  /** a year written big over the darkened map, which then shrinks away (a new period) */
+  year?: { text: string; at?: number; until?: number };
+  /** everything but these regions fades back, from `at` */
+  focus?: { keep: readonly string[]; at?: number };
+  lines?: readonly MapLine[];
+  /** rings spreading from a place (something happens there); `big`: a flash (a bomb, a revolution) */
+  pulses?: readonly { place: string; at?: number; color?: string; count?: number; big?: boolean }[];
+  /** numbered points: a number and a title on a pointer above (or below) a place */
+  points?: readonly { place: string; title: string; n?: string; at?: number; below?: boolean }[];
+}
+
+/** one column of a comparison: a heading, then a person, a number counting up, and points, as they are there */
+export interface CompareSide {
+  title: string;
+  kicker?: string;
+  color?: string;
+  /** a portrait medallion and a nameplate (`image`: a picture, else a silhouette) */
+  person?: { name: string; role?: string; image?: string };
+  /** a number counting from `from` to `to` */
+  count?: { from: number; to: number; label?: string };
+  items?: readonly string[];
+  /** when the column appears (default: at once) */
+  at?: number;
+}
+
+/** two columns side by side: two systems, two leaders, what is said and what is meant */
+export interface CompareScene extends SceneBase {
+  type: "compare";
+  title?: string;
+  sides: readonly [CompareSide, CompareSide];
+  /** the points in turn, one each column ("pairs", the default), or a column's all before the next's ("sides") */
+  order?: "pairs" | "sides";
+  /** seconds between two points (default 1.4) */
+  step?: number;
 }
 
 export interface TimelineScene extends SceneBase {
@@ -88,9 +181,11 @@ export interface LessonSettings {
   skipAhead?: boolean;
   /** the checkpoints must be answered right to go on: no Skip, and nothing after an unanswered one opens (default false) */
   requireAnswers?: boolean;
+  /** the scenes' sound effects (default true) */
+  sounds?: boolean;
 }
 
-export type Scene = TitleScene | MapScene | TimelineScene | CheckpointScene;
+export type Scene = TitleScene | MapScene | TimelineScene | CompareScene | CheckpointScene;
 
 /** the courses of the lessons page, in their order there */
 export const SUBJECTS = ["math", "history", "geography"] as const;

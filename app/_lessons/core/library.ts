@@ -21,10 +21,24 @@ const files = labFiles<never>("Examor lesson");
 const INDEX = "imported/index.json";
 const fileOf = (id: string) => `imported/${id}.json`;
 
-/** a narration path written relative to the lesson's folder made absolute (the app's lessons only; imported ones need full links) */
+/** the paths written relative to the lesson's folder (narration, sounds, the map's pictures) made absolute (the app's lessons only;
+ * imported ones need full links) */
 function withBase(lesson: Lesson, base: string): Lesson {
   const abs = (u: string) => (/^([a-z][a-z0-9+.-]*:|\/)/i.test(u) ? u : base + u);
-  return { ...lesson, scenes: lesson.scenes.map((s) => (s.type !== "checkpoint" && s.audio ? { ...s, audio: abs(s.audio) } : s)) };
+  const map = lesson.map && {
+    ...lesson.map,
+    ...(lesson.map.plates && { plates: lesson.map.plates.map((p) => ({ ...p, src: abs(p.src) })) }),
+    ...(lesson.map.haze && { haze: abs(lesson.map.haze) }),
+  };
+  return {
+    ...lesson,
+    map,
+    scenes: lesson.scenes.map((s) =>
+      s.type === "checkpoint"
+        ? s
+        : { ...s, ...(s.audio && { audio: abs(s.audio) }), ...(s.sounds && { sounds: s.sounds.map((x) => ({ ...x, src: abs(x.src) })) }) },
+    ),
+  };
 }
 
 /** the app's own lessons, and what is wrong with any that could not be read */

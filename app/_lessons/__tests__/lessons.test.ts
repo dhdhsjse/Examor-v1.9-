@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { linePoints, partOf, project, reachOf, ringsOf } from "../core/geo";
 import { parseLesson, parseLessonText } from "../core/parse";
 import { advance, answer, blocked, canGo, fresh, goTo, limitOf, lockOf, problems, reached, replayOf, restore } from "../core/progress";
-import type { Lesson, LessonSettings } from "../core/types";
+import type { Lesson, LessonSettings, LonLat } from "../core/types";
 
 // How free a student is (free by default; the lesson's settings can keep them from skipping ahead and make questions gates), lesson
 // files checked before they are played, the app's own lesson files, and the section kept apart.
@@ -123,6 +124,44 @@ describe("lesson files", () => {
     expect(bad({ scenes: [{ id: "q", type: "checkpoint", question: "?", options: ["x", "y"], answer: 5 }] })[0]).toMatch(/answer/);
     expect(bad({ scenes: [{ id: "a", type: "map", camera: { from: { center: [0, 0], span: 10 } }, places: [{ place: "nowhere" }] }] })[0]).toMatch(/map/);
   });
+  it("maps of several outlines, comparisons and the map's lines, pulses and points are checked too", () => {
+    const sq = [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+    ];
+    const map = {
+      look: "atlas",
+      water: [],
+      land: [sq],
+      regions: { two: { shape: [sq, sq], from: [0, 0], color: "#123", hatch: true } },
+      places: { p: { name: "P", at: [0, 0] } },
+    };
+    const scene = {
+      id: "m",
+      type: "map",
+      camera: { from: { center: [0, 0], span: 10 } },
+      shown: ["two"],
+      focus: { keep: ["two"] },
+      year: { text: "1945" },
+      lines: [{ points: [[0, 0], [1, 1]], arrow: true, bend: 0.1, label: { text: "x", at: [0, 0] } }],
+      pulses: [{ place: "p", big: true }],
+      points: [{ place: "p", title: "T", n: "1" }],
+    };
+    const compare = { id: "c", type: "compare", sides: [{ title: "A", items: ["a"], count: { from: 0, to: 9 } }, { title: "B", person: { name: "N" } }] };
+    const errs = (patch: object) => {
+      const r = parseLesson({ ...make(), map, scenes: [scene, compare], ...patch });
+      return r.ok ? [] : r.errors;
+    };
+    expect(errs({})).toEqual([]);
+    expect(errs({ map: { ...map, look: "neon" } })[0]).toMatch(/look/);
+    expect(errs({ scenes: [{ ...scene, focus: { keep: ["nope"] } }] })[0]).toMatch(/no region "nope"/);
+    expect(errs({ scenes: [{ ...scene, points: [{ place: "nope", title: "T" }] }] })[0]).toMatch(/no place "nope"/);
+    expect(errs({ scenes: [{ ...scene, lines: [{ points: [[0, 0]] }] }] })[0]).toMatch(/2 points/);
+    expect(errs({ scenes: [{ ...compare, sides: [compare.sides[0]] }] })[0]).toMatch(/two columns/);
+    expect(errs({ scenes: [{ ...compare, sides: [{ title: "A", count: { from: 0 } }, compare.sides[1]] }] })[0]).toMatch(/"to"/);
+  });
+
   it("text that is not JSON, or not an object, is refused", () => {
     expect(parseLessonText("{oops")).toMatchObject({ ok: false });
     expect(parseLessonText("[1,2]")).toMatchObject({ ok: false });
@@ -142,6 +181,53 @@ describe("lesson files", () => {
     expect(ids.size).toBe(index.lessons.length);
     const files = readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "index.json");
     expect(files.sort(), "every lesson file is listed in index.json").toEqual([...index.lessons].sort());
+  });
+});
+
+describe("drawing lines on the map", () => {
+  it("a line drawn part way ends at that share of its length, heading its way", () => {
+    const pts: [number, number][] = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+    ];
+    const half = partOf(pts, 0.5);
+    expect(half.end).toEqual([10, 0]);
+    expect(half.angle).toBeCloseTo(0);
+    const most = partOf(pts, 0.75);
+    expect(most.end[0]).toBeCloseTo(10);
+    expect(most.end[1]).toBeCloseTo(5);
+    expect(most.angle).toBeCloseTo(Math.PI / 2);
+  });
+  it("a bent two-point line becomes an arc from one end to the other", () => {
+    const arc = linePoints(
+      [
+        [0, 0],
+        [10, 0],
+      ],
+      0.2,
+    );
+    expect(arc.length).toBeGreaterThan(2);
+    expect(arc[0][0]).toBeCloseTo(0);
+    expect(arc[0][1]).toBeCloseTo(0);
+    expect(arc[arc.length - 1][0]).toBeCloseTo(project([10, 0])[0]);
+    expect(Math.abs(arc[16][1])).toBeGreaterThan(10);
+  });
+  it("a region of several outlines reaches its farthest point", () => {
+    const shape: LonLat[][] = [
+      [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+      ],
+      [
+        [5, 0],
+        [6, 0],
+        [6, 1],
+      ],
+    ];
+    expect(ringsOf(shape)).toHaveLength(2);
+    expect(reachOf([0, 0], shape)).toBeGreaterThan(project([6, 1])[0]);
   });
 });
 
