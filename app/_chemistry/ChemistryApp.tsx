@@ -7,6 +7,7 @@ import { fileState } from "./core/labFiles";
 import { startKeeping } from "./core/library";
 import { startClock } from "./core/clock";
 import { labStore } from "./core/store";
+import { shown as onScreen } from "./core/shown";
 import { useLab } from "./core/useLab";
 import { I18nCtx, dirOf, makeT, saveLang, useLang, type I18n } from "./i18n";
 import { Bench } from "./ui/Bench";
@@ -28,7 +29,7 @@ export default function ChemistryApp({ mode = "2d" }: { mode?: LabMode }) {
   const [fitTick, setFitTick] = useState(0);
   const shown = usePanels();
 
-  useEffect(() => startClock(labStore), []);
+  useEffect(() => startClock(labStore, undefined, undefined, onScreen.byClock), []);
   useEffect(() => {
     let stop: (() => void) | null = null;
     let gone = false;

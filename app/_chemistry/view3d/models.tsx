@@ -5,7 +5,7 @@
 
 import { RoundedBox } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { CLAMP, STAND, specOf } from "../catalog/glass";
 import { stirBarLength } from "../core/depth";
@@ -380,29 +380,34 @@ function Logger({ kind, v }: { kind: string; v: Look3D }) {
 const TURNED = new Set(["beaker", "erlenmeyer", "volumetric", "round", "tube", "pipetteVol", "pipetteGrad", "sepFunnel", "boat"]);
 
 /** a piece of the bench, in mm, in its own frame */
-export function Model({ kind, v }: { kind: string; v: Look3D }) {
-  const s = specOf(kind);
-  const f = s.family;
-  return (
-    <group>
-      {TURNED.has(f) && <Turned kind={kind} v={v} />}
-      {f === "burette" && <Burette kind={kind} v={v} />}
-      {f === "sepFunnel" && <Stopcock y={95} open={v.open} />}
-      {f === "round" && <CorkRing />}
-      {EQUIPMENT.has(f) && <Equipment kind={kind} v={v} />}
-      {f === "cylinder" && <Cylinder kind={kind} v={v} />}
-      {f === "stand" && <Stand v={v} />}
-      {f === "clamp" && <Clamp v={v} />}
-      {(f === "stirrer" || f === "hotPlate") && <Stirrer kind={kind} v={v} />}
-      {f === "bottle" && <Bottle v={v} s={s} />}
-      {f === "dropper" && <Dropper v={v} s={s} />}
-      {f === "probe" && <Probe kind={kind} v={v} />}
-      {f === "thermometer" && <Thermometer kind={kind} v={v} />}
-      {f === "logger" && <Logger kind={kind} v={v} />}
-      {v.stirBar && <StirBar kind={kind} on={!!v.on} />}
-    </group>
-  );
-}
+/** a piece's model: drawn again only when what it shows changes (its look is plain data, made anew at every drawing of the
+ *  bench: compared by value), so the pieces a running clock leaves as they are cost nothing */
+export const Model = memo(
+  function Model({ kind, v }: { kind: string; v: Look3D }) {
+    const s = specOf(kind);
+    const f = s.family;
+    return (
+      <group>
+        {TURNED.has(f) && <Turned kind={kind} v={v} />}
+        {f === "burette" && <Burette kind={kind} v={v} />}
+        {f === "sepFunnel" && <Stopcock y={95} open={v.open} />}
+        {f === "round" && <CorkRing />}
+        {EQUIPMENT.has(f) && <Equipment kind={kind} v={v} />}
+        {f === "cylinder" && <Cylinder kind={kind} v={v} />}
+        {f === "stand" && <Stand v={v} />}
+        {f === "clamp" && <Clamp v={v} />}
+        {(f === "stirrer" || f === "hotPlate") && <Stirrer kind={kind} v={v} />}
+        {f === "bottle" && <Bottle v={v} s={s} />}
+        {f === "dropper" && <Dropper v={v} s={s} />}
+        {f === "probe" && <Probe kind={kind} v={v} />}
+        {f === "thermometer" && <Thermometer kind={kind} v={v} />}
+        {f === "logger" && <Logger kind={kind} v={v} />}
+        {v.stirBar && <StirBar kind={kind} on={!!v.on} />}
+      </group>
+    );
+  },
+  (a, b) => a.kind === b.kind && (a.v === b.v || JSON.stringify(a.v) === JSON.stringify(b.v)),
+);
 
 /** the families drawn as real models (the others: as their solid bodies, until they are modelled) */
 export const MODELLED: ReadonlySet<string> = new Set([

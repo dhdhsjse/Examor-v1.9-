@@ -2,7 +2,7 @@
 // What connects the pieces in 3D (phase 5): glass delivery tubes bent from a stopper's hole over to what they lead to (gas
 // pockets sliding along them while gas goes through), electric wires between terminals with a plug at each end, sensor
 // cables to the logger, and the line that follows the pointer while a connection is being made. Points are in mm, drawn × MM.
-// Wires and cables hang toward the front of the row and down to the table, so they go round the pieces, not through them.
+// Wires and cables are laid among the pieces as real leads (view3d/leads.ts, core/rope.ts): round them, never through them.
 
 import { Line } from "@react-three/drei";
 import { type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
@@ -90,22 +90,10 @@ function GasPockets({ curve, flow }: { curve: THREE.CatmullRomCurve3; flow: numb
   );
 }
 
-/** a hanging lead from a to b (mm): out of each end toward the front, sagging down toward the table between them */
-export function hanging(a: P3, b: P3, front: number): P3[] {
-  const low = Math.max(4, Math.min(a[1], b[1]) - 40 - Math.abs(a[0] - b[0]) * 0.15);
-  const z = Math.max(a[2], b[2], front);
-  return [a, [a[0], a[1] + 10, a[2] + 12], [(a[0] * 2 + b[0]) / 3, low, z], [(a[0] + b[0] * 2) / 3, low, z], [b[0], b[1] + 10, b[2] + 12], b];
-}
-
-/** an electric wire with a banana plug at each end (red from a + terminal, black otherwise) */
-export function Wire({ a, b, front, red, picked, onPick }: { a: P3; b: P3; front: number; red: boolean; picked: boolean; onPick: () => void }) {
-  const key = JSON.stringify([a, b, front]);
-  const curve = useMemo(() => {
-    const [a0, b0, f0] = JSON.parse(key) as [P3, P3, number];
-    return curveOf(hanging(a0, b0, f0));
-  }, [key]);
-  const geo = useMemo(() => new THREE.TubeGeometry(curve, 80, 1.6 * MM, 8, false), [curve]);
-  useEffect(() => () => geo.dispose(), [geo]);
+/** an electric wire along its laid points (view3d/leads.ts), a banana plug at each end (red from a + terminal, black
+ *  otherwise) */
+export function Wire({ a, b, pts, red, picked, onPick }: { a: P3; b: P3; pts: P3[]; red: boolean; picked: boolean; onPick: () => void }) {
+  const geo = useLead(pts, 1.6);
   const color = picked ? ACCENT : red ? "#d63b30" : "#26282c";
   return (
     <group onPointerDown={(e: ThreeEvent<PointerEvent>) => (e.stopPropagation(), onPick())}>
@@ -122,25 +110,25 @@ export function Wire({ a, b, front, red, picked, onPick }: { a: P3; b: P3; front
   );
 }
 
-/** a sensor's cable to the logger: up out of the probe, hanging toward the front, into its port on the logger's side */
-export function SensorCable({ a, b, front, picked, onPick }: { a: P3; b: P3; front: number; picked: boolean; onPick: () => void }) {
-  const key = JSON.stringify([a, b, front]);
-  const pts = useMemo<P3[]>(() => {
-    const [a, b, front] = JSON.parse(key) as [P3, P3, number];
-    const low = Math.max(6, Math.min(a[1], b[1]) * 0.35);
-    const z = Math.max(a[2], b[2], front);
-    // (out of the probe's top, up a little; out of a probe lying down, along the table)
-    const out: P3 = a[1] < 30 ? [a[0] + 25, a[1], a[2]] : [a[0], a[1] + 35, a[2]];
-    return [a, out, [a[0] + (b[0] - a[0]) * 0.3, low, z], [b[0] - 40, b[1] - 10, (z + b[2]) / 2], [b[0] - 12, b[1], b[2]], b];
-  }, [key]);
-  const curve = useMemo(() => curveOf(pts), [pts]);
-  const geo = useMemo(() => new THREE.TubeGeometry(curve, 80, 2.2 * MM, 8, false), [curve]);
-  useEffect(() => () => geo.dispose(), [geo]);
+/** a sensor's cable to the logger along its laid points */
+export function SensorCable({ pts, picked, onPick }: { pts: P3[]; picked: boolean; onPick: () => void }) {
+  const geo = useLead(pts, 2.2);
   return (
     <mesh geometry={geo} castShadow onPointerDown={(e: ThreeEvent<PointerEvent>) => (e.stopPropagation(), onPick())}>
       <meshStandardMaterial color={picked ? ACCENT : "#2b2d31"} roughness={0.55} />
     </mesh>
   );
+}
+
+/** a lead's tube through its points (radius r mm): rebuilt only when it moves (its points come anew at every drawing) */
+function useLead(pts: P3[], r: number) {
+  const key = JSON.stringify(pts);
+  const geo = useMemo(() => {
+    const p = JSON.parse(key) as P3[];
+    return new THREE.TubeGeometry(curveOf(p), Math.max(60, p.length * 3), r * MM, 8, false);
+  }, [key, r]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return geo;
 }
 
 /** a connection being made: a dashed line from where it starts to the pointer */

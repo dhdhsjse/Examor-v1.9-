@@ -104,6 +104,17 @@ export const JACKET = clearGlass("#d7ecff", 0.12);
 export const CLEAR_PLASTIC = clearGlass("#eaf3fb", 0.1);
 /** a pH probe's thin glass bulb */
 export const BULB_GLASS = clearGlass("#e8f1ff", 0.16);
+
+/** Low quality (a weak graphics card): the glass without its clear coat (a second reflection over the whole of it, the most
+ *  costly part of drawing it); its edges still catch the light */
+export function glassFor(quality: "high" | "low") {
+  for (const m of [GLASS, GLASS_PICKED, JACKET, CLEAR_PLASTIC, BULB_GLASS]) {
+    const k = quality === "low" ? 0 : 1;
+    if (m.clearcoat === k) continue;
+    m.clearcoat = k;
+    m.needsUpdate = true;
+  }
+}
 export const METAL = new THREE.MeshStandardMaterial({ color: "#c7cad1", roughness: 0.32, metalness: 0.55 });
 export const DARK = new THREE.MeshStandardMaterial({ color: "#3b3f47", roughness: 0.6, metalness: 0.25 });
 export const PLASTIC = new THREE.MeshStandardMaterial({ color: "#f4f4f6", roughness: 0.45 });

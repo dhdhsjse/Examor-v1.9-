@@ -35,7 +35,7 @@ import { colourOf, MM } from "./geometry";
 import { tagTexture } from "./textures";
 import { ACCENT, Model, MODELLED, type Look3D } from "./models";
 import { backdropTexture } from "./textures";
-import { GLASS } from "./materials";
+import { GLASS, glassFor } from "./materials";
 import { bodiesBox, focusPose, levelPose } from "./camera";
 import { defaultView, type Focus } from "./focus";
 import { Grains, Landing, Mover, Puddles, Stream as PourStream, type Tilt } from "./pouring";
@@ -45,7 +45,8 @@ import { flameColour, inFlame } from "../core/flame";
 import { boils } from "../core/evaporation";
 import { stopperIn } from "../core/gas";
 import { surroundingsOf } from "../core/heat";
-import { pressureInlet, stopperHoles, syringeInlet, terminalLocal } from "../ui/draw";
+import { pressureInlet, stopperHoles, syringeInlet } from "../ui/draw";
+import { cablesOf, plugOf as leadPlug, terminalAt as leadTerminal, wiresOf } from "./leads";
 import { holesOf, isStopper } from "../core/gas";
 import { depthOfBox } from "../core/bodies";
 
@@ -131,7 +132,9 @@ export default function Bench3D(props: Bench3DProps) {
       dpr={high ? [1, 2] : 1}
       frameloop="demand"
       camera={{ position: [0, 40, 160], fov: FOV, near: 1, far: 3000 }}
-      gl={{ antialias: true, preserveDrawingBuffer: true }}
+      // (low: no smoothing of edges — the costliest part on a weak graphics card; the photo copies the picture as soon as it
+      // is drawn, so it need not be kept between frames)
+      gl={{ antialias: high, preserveDrawingBuffer: false, powerPreference: "high-performance" }}
       onPointerMissed={(e) => {
         if (e.type !== "click") return;
         if (props.tool === "pour") props.onPick?.(null);
@@ -162,6 +165,11 @@ function World({ snap, tool, pour, flowFrom, dark, fitTick, apiRef, onPick, onCo
   const high = quality !== "low";
   const { t, lang } = useI18n();
   const { camera, gl, get, invalidate } = useThree();
+  // (low quality: the glass without its clear coat)
+  useEffect(() => {
+    glassFor(high ? "high" : "low");
+    invalidate();
+  }, [high, invalidate]);
   const uiNow = useUi();
   const { bench, selection } = snap;
   const items = bench.items;
@@ -366,6 +374,19 @@ function World({ snap, tool, pour, flowFrom, dark, fitTick, apiRef, onPick, onCo
         return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
       },
       camera: () => ({ pos: camera.position.toArray(), target: controls()?.target.toArray() }),
+      // (what one drawing of the bench costs: draw calls, triangles, meshes, transparent ones)
+      drawn: () => {
+        const r = gl.info.render;
+        let meshes = 0;
+        let clear = 0;
+        get().scene.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (!m.isMesh || !m.visible) return;
+          meshes++;
+          if ((Array.isArray(m.material) ? m.material[0] : m.material)?.transparent) clear++;
+        });
+        return { calls: r.calls, triangles: r.triangles, meshes, clear, programs: gl.info.programs?.length, dpr: gl.getPixelRatio() };
+      },
       clashes: () => clashes(items),
       actions,
       focus: (id: string) => focusOn(id),
@@ -743,31 +764,9 @@ function World({ snap, tool, pour, flowFrom, dark, fitTick, apiRef, onPick, onCo
     });
 
   // ---- connections ----
-  /** how far forward a piece's front reaches, mm (its depth and its own z) */
-  const frontOf = (id: string) => {
-    const it = byId.get(id);
-    return it ? zOf(id) + depthOfBox(specOf(it.kind)) / 2 : 0;
-  };
-  /** in front of every piece standing on the row: where wires and cables hang */
-  const rowFront = 95;
-  /** where a terminal is, mm: on the front face of a meter or a supply, on top of an electrode or a clip */
-  const terminalAt = (id: string, term: string): P3 | null => {
-    const it = byId.get(id);
-    const p = poses.get(id);
-    if (!it || !p) return null;
-    const o = terminalLocal(it.kind, term);
-    const f = specOf(it.kind).family;
-    const z = f === "meter" || f === "supply" ? frontOf(id) + 6 : zOf(id);
-    return [p.x + o.x, p.b - o.y, z];
-  };
-  /** where a sensor's cable leaves it, mm: out of its top; lying on the table, out of its end (it lies along the row) */
-  const plugOf = (id: string): P3 | null => {
-    const it = byId.get(id);
-    const p = poses.get(id);
-    if (!it || !p) return null;
-    const s = specOf(it.kind);
-    return p.lying ? [p.x + s.h / 2 + 6, p.b + s.w / 2, zOf(id)] : [p.x, p.b + s.h + 8, zOf(id)];
-  };
+  /** where a terminal is, mm; where a sensor's cable leaves it (view3d/leads.ts) */
+  const terminalAt = (id: string, term: string): P3 | null => leadTerminal(byId, world, id, term);
+  const plugOf = (id: string): P3 | null => leadPlug(byId, world, id);
   /** the tops of a stopper's holes, mm (a tube from a solid stopper being laid: its middle) */
   const holesAt = (id: string, laying = false): P3[] => {
     const st = byId.get(id);
@@ -959,21 +958,10 @@ function World({ snap, tool, pour, flowFrom, dark, fitTick, apiRef, onPick, onCo
         return pts ? [{ key: `${st.id}|${to}`, pts, flow: clockPlaying ? (st.flowing?.[to] ?? 0) : 0 }] : [];
       });
     });
-  const wires = bench.wires.flatMap((w, k) => {
-    const a = terminalAt(w.a.id, w.a.term);
-    const b = terminalAt(w.b.id, w.b.term);
-    return a && b ? [{ k, a, b, red: w.a.term === "+" || w.b.term === "+" }] : [];
-  });
-  const cables = bench.cables.flatMap((c) => {
-    const probe = byId.get(c.probe);
-    const lg = byId.get(c.logger);
-    const pp = probe && poses.get(probe.id);
-    const lp = lg && poses.get(lg.id);
-    if (!probe || !lg || !pp || !lp) return [];
-    const a = plugOf(probe.id)!;
-    const b: P3 = [lp.x - specOf(lg.kind).w / 2 - 2, lp.b + 80 - (c.port - 1) * 16, zOf(lg.id)];
-    return [{ key: c.probe, a, b }];
-  });
+  // the wires and cables, laid among the pieces: never through them
+  const leadBodies = useMemo(() => [...world.bodies.values()].flat(), [world]);
+  const wires = wiresOf(bench, byId, world, leadBodies);
+  const cables = cablesOf(bench, byId, world, leadBodies);
   // a connection being made: from its start to the pointer
   const pending = (() => {
     const from = uiNow.connectFrom;
@@ -1034,10 +1022,19 @@ function World({ snap, tool, pour, flowFrom, dark, fitTick, apiRef, onPick, onCo
       </>
 
       {/* the table */}
+      <Resolution high={high} />
+      {!high && <FrameCap />}
       <group position={[tableX * MM, 0, 0]} onDoubleClick={() => (focus ? onFocus?.(null) : fitAll())}>
         <RoundedBox args={[1000, 4, 70]} radius={1.5} smoothness={3} position={[0, -2, -5]} receiveShadow>
           {/* (dark charcoal, a soft sheen; a photo takes it light) */}
-          <meshPhysicalMaterial ref={tableMat} color="#221f1c" roughness={0.62} clearcoat={0.18} clearcoatRoughness={0.5} envMapIntensity={0.35} />
+          <meshPhysicalMaterial
+            ref={tableMat}
+            color="#221f1c"
+            roughness={0.62}
+            clearcoat={high ? 0.18 : 0}
+            clearcoatRoughness={0.5}
+            envMapIntensity={0.35}
+          />
         </RoundedBox>
       </group>
 
@@ -1098,7 +1095,7 @@ function World({ snap, tool, pour, flowFrom, dark, fitTick, apiRef, onPick, onCo
           key={w.k}
           a={w.a}
           b={w.b}
-          front={rowFront}
+          pts={w.pts}
           red={w.red}
           picked={uiNow.wire === w.k}
           onPick={() => (actions.select([]), ui.set({ wire: w.k, tube: null, cable: null }))}
@@ -1107,9 +1104,7 @@ function World({ snap, tool, pour, flowFrom, dark, fitTick, apiRef, onPick, onCo
       {cables.map((c) => (
         <SensorCable
           key={c.key}
-          a={c.a}
-          b={c.b}
-          front={rowFront}
+          pts={c.pts}
           picked={uiNow.cable === c.key}
           onPick={() => (actions.select([]), ui.set({ cable: c.key, tube: null, wire: null }))}
         />
@@ -1232,6 +1227,48 @@ function Labels({
       ))}
     </group>
   );
+}
+
+/** Keeps the bench smooth on a weak graphics card: while it moves (something going on, the camera turning), when frames
+ *  come too slowly it is drawn with fewer pixels, and with more again once they come fast (never above the screen's). */
+function Resolution({ high }: { high: boolean }) {
+  const setDpr = useThree((s) => s.setDpr);
+  const st = useRef({ dpr: 0, last: 0, sum: 0, n: 0 });
+  useFrame(() => {
+    const s = st.current;
+    const top = high ? Math.min(2, window.devicePixelRatio || 1) : 1;
+    const floor = high ? 1 : 0.6;
+    if (!s.dpr) s.dpr = top;
+    const now = performance.now();
+    const gap = now - s.last;
+    s.last = now;
+    // (a frame after a pause — nothing moved, or the clock's change shown later — says nothing of how fast it draws)
+    if (gap > 120) return;
+    s.sum += gap;
+    s.n++;
+    if (s.n < 30) return;
+    const avg = s.sum / s.n;
+    s.sum = 0;
+    s.n = 0;
+    const next = avg > 40 ? Math.max(floor, s.dpr * 0.8) : avg < 22 ? Math.min(top, s.dpr * 1.15) : s.dpr;
+    if (Math.abs(next - s.dpr) < 0.01) return;
+    s.dpr = next;
+    setDpr(next);
+  });
+  return null;
+}
+
+/** Low quality: the bench drawn at most 30 times a second (what moves — a flame, a stir bar, the camera — still moves on
+ *  time; a weak graphics card draws half as much). It takes over the drawing: a frame too soon asks for the next one. */
+function FrameCap() {
+  const last = useRef(0);
+  useFrame(({ gl, scene, camera, invalidate }) => {
+    const now = performance.now();
+    if (now - last.current < 1000 / 30 - 2) return void invalidate();
+    last.current = now;
+    gl.render(scene, camera);
+  }, 1);
+  return null;
 }
 
 /** solid bodies drawn as they are (world mm): a piece not modelled yet, or a dragged piece's landing ghost */

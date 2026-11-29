@@ -7,6 +7,9 @@ import { createLabStore } from "../core/store";
 import { specOf } from "../catalog/glass";
 import { volumeOf } from "../core/contents";
 import { readSensor } from "../core/instruments";
+import type { Body } from "../core/bodies";
+import { drape, insideAny, PLUGGED, type P } from "../core/rope";
+import { CABLE_R, cablesOf, WIRE_R, wiresOf } from "../view3d/leads";
 
 // The physics of the bench: pieces never cross each other. Every ready bench is clash-free, and whatever is let go lands
 // where it crosses nothing (or goes back).
@@ -155,4 +158,41 @@ describe("letting go", () => {
       expect(clashes(s.getSnapshot().bench.items)).toEqual([]);
     }
   });
+});
+
+describe("wires and cables", () => {
+  const off = (a: P, b: P, p: P) => Math.min(Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]), Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]));
+  /** the points along a laid lead that cross a body (its links too, not only its nodes), away from where it is plugged in */
+  const crossing = (pts: P[], bodies: Body[], r: number) => {
+    const out: P[] = [];
+    const [a, b] = [pts[0], pts[pts.length - 1]];
+    for (let k = 1; k < pts.length; k++)
+      for (let u = 0; u < 1; u += 0.25) {
+        const p: P = [0, 1, 2].map((c) => pts[k - 1][c] + (pts[k][c] - pts[k - 1][c]) * u) as P;
+        if (off(a, b, p) > PLUGGED + 1 && insideAny(p, bodies, r)) out.push(p.map((v) => Math.round(v)) as P);
+      }
+    return out;
+  };
+
+  it("a lead pulled straight through a beaker is laid round it or over its rim, on the table, its ends where they were", () => {
+    const beaker: Body = { t: "cyl", x: 0, z: 0, y0: 0, y1: 90, r: 40, ri: 38.7 };
+    const a: P = [-120, 60, 0];
+    const b: P = [120, 60, 0];
+    const pts = drape([a, [0, 30, 0], b], [beaker], 2.5);
+    expect(pts[0]).toEqual(a);
+    expect(pts[pts.length - 1]).toEqual(b);
+    expect(crossing(pts, [beaker], 2.5)).toEqual([]);
+    expect(pts.every((p) => p[1] >= 2.4)).toBe(true);
+  });
+
+  for (const r of allReady()) {
+    if (!r.wires.length && !r.cables.length) continue;
+    it(`${r.id}: no wire or cable goes through a piece`, () => {
+      const world = worldOf(r.items);
+      const byId = new Map(r.items.map((i) => [i.id, i]));
+      const bodies = [...world.bodies.values()].flat();
+      for (const w of wiresOf(r, byId, world)) expect(crossing(w.pts, bodies, WIRE_R), `wire ${w.k}`).toEqual([]);
+      for (const c of cablesOf(r, byId, world)) expect(crossing(c.pts, bodies, CABLE_R), `cable ${c.key}`).toEqual([]);
+    });
+  }
 });
