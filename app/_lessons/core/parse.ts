@@ -86,6 +86,25 @@ export function parseLesson(raw: unknown): Parsed {
       const M = L.map;
       if (M.look !== undefined && M.look !== "parchment" && M.look !== "atlas") bad("map", '"look" must be "parchment" or "atlas"');
       str(M, "haze", "map", true);
+      if (M.tiles !== undefined) {
+        const T = M.tiles;
+        if (!isObj(T) || typeof T.dir !== "string" || !isObj(T.world) || typeof T.world.src !== "string" || !Array.isArray(T.levels))
+          bad("map", '"tiles" must be { dir, world: { src, ppd }, levels }');
+        else
+          objList(T, "levels", "map tiles", (l, lw) => {
+            num(l, "z", lw, false);
+            num(l, "ppd", lw, false);
+            num(l, "deg", lw, false);
+            strList(l, "tiles", lw, false);
+          });
+      }
+      objList(M, "labels", "map", (l, lw) => {
+        str(l, "text", lw);
+        point(l.at, `${lw} at`);
+        num(l, "size", lw);
+        num(l, "rotate", lw);
+        if (l.kind !== undefined && l.kind !== "sea" && l.kind !== "land") bad(lw, '"kind" must be "sea" or "land"');
+      });
       objList(M, "plates", "map", (p, pw) => {
         str(p, "src", pw);
         const b = p.box;

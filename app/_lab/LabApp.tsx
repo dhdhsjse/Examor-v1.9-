@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { renderGraphSvg } from "@/app/_lib/graph/svg";
 import { svgUrl } from "@/app/_lib/library";
 import { applyTheme, loadThemeMode } from "@/app/_lib/theme";
+import { enterFullscreen, exitFullscreen } from "@/app/_labkit/fullscreen";
 import { parseVecId, removeVec, vecNow } from "./vectors";
 import { followSurfaces, isSurface, linkSurfaces, regroupTracks, withGroupsNotTracks } from "./links";
 import { connectClick, copyOf, dragHandle, duplicate, fitView, followView, makePiece, moveMany, paste, pinLaunch, placePiece, placeTool, removeElements, setGroup, setOrigin, studyOf, withGroups, type ConnectState } from "./edit";
@@ -879,7 +880,7 @@ export default function LabApp() {
     { label: t("Axes and origin"), check: exp.display.axes.on, run: () => commit({ ...exp, display: { ...exp.display, axes: { ...exp.display.axes, on: !exp.display.axes.on } } }) },
     { label: t("Plain white background"), check: exp.display.plainBg, run: () => commit({ ...exp, display: { ...exp.display, plainBg: !exp.display.plainBg } }) },
     { sep: true, label: "" },
-    { label: full ? t("Leave full screen") : t("Full screen"), run: () => (full ? document.exitFullscreen() : root.current?.requestFullscreen()) },
+    { label: full ? t("Leave full screen") : t("Full screen"), run: () => (full ? void exitFullscreen() : void enterFullscreen(root.current)) },
     { label: t("Keyboard shortcuts"), run: () => setDialog({ kind: "keys" }) },
   ];
 
@@ -990,7 +991,7 @@ export default function LabApp() {
             <Redo2 size={16} />
           </IconBtn>
           {langPicker}
-          <IconBtn title={full ? t("Leave full screen") : t("Full screen")} onClick={() => (full ? document.exitFullscreen() : root.current?.requestFullscreen())}>
+          <IconBtn title={full ? t("Leave full screen") : t("Full screen")} onClick={() => (full ? void exitFullscreen() : void enterFullscreen(root.current))}>
             {full ? <Minimize size={16} /> : <Maximize size={16} />}
           </IconBtn>
         </header>

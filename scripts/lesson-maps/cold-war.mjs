@@ -12,10 +12,17 @@ const NATO = ["840", "124", "826", "250", "056", "528", "442", "578", "208", "35
 
 const spec = {
   look: "atlas",
-  // painted terrain (the world, then a sharper Europe and Middle East) and haze, made by scripts/gen-lesson-texture.py (paths relative to public/lesson-files/)
-  plates: [
-    { src: "maps/world.jpg", box: [-180, -90, 180, 90] },
-    { src: "maps/europe.webp", box: [-15, 25, 70, 72] },
+  // the painted world (scripts/gen-lesson-tiles.py, shared by every lesson) and drifting haze (scripts/gen-lesson-texture.py --haze);
+  // paths relative to public/lesson-files/
+  tiles: "maps/painted/",
+  // names printed on the map itself (size: degrees of latitude)
+  labels: [
+    { text: "المحيط الأطلسي", at: [-38, 28], size: 2.4, kind: "sea" },
+    { text: "المحيط الهادئ", at: [-140, 8], size: 2.6, kind: "sea" },
+    { text: "المحيط الهندي", at: [76, -20], size: 2.4, kind: "sea" },
+    { text: "البحر المتوسط", at: [18, 34.2], size: 0.9, kind: "sea" },
+    { text: "إفريقيا", at: [20, 6], size: 3, kind: "land" },
+    { text: "أمريكا الجنوبية", at: [-60, -14], size: 2.2, kind: "land" },
   ],
   haze: "maps/haze.webp",
   land: { tolerance: 0.2, minArea: 0.4, borderTolerance: 0.25 },

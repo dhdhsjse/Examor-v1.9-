@@ -3,6 +3,7 @@
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { enterFullscreen, exitFullscreen } from "@/app/_labkit/fullscreen";
 import { advance, answer, blocked, canGo, goTo, limitOf, loadProgress, lockOf, replayOf, saveProgress, settingsOf, type Progress } from "../core/progress";
 import type { CheckpointScene, Lesson } from "../core/types";
 import type { T } from "../i18n";
@@ -202,6 +203,8 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
   }, [p.at, nonce]);
 
   useEffect(() => {
+    // the painted world's coarse picture, fetched as the lesson opens, so the first map scene does not wait for it
+    if (lesson.map?.tiles && typeof Image !== "undefined") new Image().src = lesson.map.tiles.dir + lesson.map.tiles.world.src;
     soundsOn(lesson.settings?.sounds !== false);
     if (lesson.settings?.sounds !== false) preload(lesson.scenes.flatMap((s) => (s.type !== "checkpoint" && s.sounds ? s.sounds.map((x) => x.src) : [])));
   }, [lesson]);
@@ -231,12 +234,12 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
     document.addEventListener("fullscreenchange", sync);
     return () => {
       document.removeEventListener("fullscreenchange", sync);
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      void exitFullscreen();
     };
   }, []);
   const toggleFull = useCallback(() => {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else rootRef.current?.requestFullscreen().catch(() => {});
+    if (document.fullscreenElement) void exitFullscreen();
+    else void enterFullscreen(rootRef.current);
   }, []);
 
   // the controls hide only in full screen, while the lesson plays, once the mouse has rested a moment

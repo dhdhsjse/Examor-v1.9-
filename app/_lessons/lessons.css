@@ -468,6 +468,36 @@
   opacity: 0.5;
 }
 
+/* the painted world's tiles fade in as their pictures arrive */
+.ls-tile {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.ls-tile--in {
+  opacity: 1;
+}
+/* names printed on the map (oceans, continents): serif, pale, as if inked on the paper; seas in italic blue-white */
+.ls-maplabel {
+  font-family: var(--ls-serif);
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: rgba(250, 244, 230, 0.82);
+  paint-order: stroke;
+  stroke: rgba(30, 22, 12, 0.35);
+  stroke-width: 0.06em;
+  letter-spacing: 0.12em;
+}
+.ls-maplabel--sea {
+  font-style: italic;
+  font-weight: 400;
+  fill: rgba(205, 225, 240, 0.7);
+  stroke: none;
+}
+[lang="ar"] .ls-maplabel {
+  letter-spacing: 0;
+}
+
 /* the camera rig: the map leans back and turns in perspective (set by the scene), and blurs on fast moves */
 .ls-rig {
   position: absolute;

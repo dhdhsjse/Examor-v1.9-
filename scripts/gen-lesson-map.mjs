@@ -13,11 +13,11 @@ const args = process.argv.slice(2);
 // --land <file.json>: only write the world's land, unsimplified, as a list of [lon, lat] rings (for scripts/gen-lesson-texture.py)
 const landOnly = args[0] === "--land" ? args[1] : null;
 const [specFile, lessonFile] = args;
-if (!landOnly && (!specFile || !lessonFile)) {
+if (!landOnly && args[0] !== "--countries" && (!specFile || !lessonFile)) {
   console.error("usage: node scripts/gen-lesson-map.mjs <spec.mjs> <lesson.json>\n       node scripts/gen-lesson-map.mjs --land <out.json>");
   process.exit(1);
 }
-const spec = landOnly ? null : (await import(pathToFileURL(resolve(specFile)).href)).default;
+const spec = landOnly || args[0] === "--countries" ? null : (await import(pathToFileURL(resolve(specFile)).href)).default;
 
 // ---- Natural Earth, as the Geography figures keep it ----
 const src = readFileSync(new URL("../app/_lib/figures/geography/mapData.ts", import.meta.url), "utf8");
@@ -190,6 +190,14 @@ function tidy(rings, tol, minArea) {
     .map((r) => (r.length > 1 && r[0][0] === r.at(-1)[0] && r[0][1] === r.at(-1)[1] ? r.slice(0, -1) : r).map(round));
 }
 
+// --countries <file.json>: every country's rings, unsimplified ({ id: [[lon, lat], …][] }), for painting the map's patchwork
+if (args[0] === "--countries") {
+  const out = {};
+  for (const id of Object.keys(COUNTRIES)) if (id !== "010") out[id] = countryRings(id).map((r) => r.map(round));
+  writeFileSync(args[1], JSON.stringify(out));
+  console.log(`${args[1]}: ${Object.keys(out).length} countries`);
+  process.exit(0);
+}
 if (landOnly) {
   const land = mergeCountries(Object.keys(COUNTRIES).filter((id) => id !== "010"));
   writeFileSync(landOnly, JSON.stringify(land.map((r) => r.map(round))));
@@ -214,10 +222,13 @@ const map = {
   look: spec.look ?? "atlas",
   // painted terrain plates (scripts/gen-lesson-texture.py) replace the drawn land
   ...(spec.plates && { plates: spec.plates }),
+  // the painted world as tiles (scripts/gen-lesson-tiles.py): its index, read from public/lesson-files/<dir>
+  ...(spec.tiles && { tiles: { dir: spec.tiles, ...JSON.parse(readFileSync(new URL(`../public/lesson-files/${spec.tiles}index.json`, import.meta.url), "utf8")) } }),
+  ...(spec.labels && { labels: spec.labels }),
   ...(spec.haze && { haze: spec.haze }),
   water: [],
-  ...(!spec.plates && { land: tidy(mergeCountries(allIds), L.tolerance ?? 0.2, L.minArea ?? 0.4) }),
-  borders: borders().map((b) => simplify(b, L.borderTolerance ?? 0.25).map(round)).filter((b) => b.length >= 2),
+  ...(!spec.plates && !spec.tiles && { land: tidy(mergeCountries(allIds), L.tolerance ?? 0.2, L.minArea ?? 0.4) }),
+  borders: spec.tiles ? [] : borders().map((b) => simplify(b, L.borderTolerance ?? 0.25).map(round)).filter((b) => b.length >= 2),
   regions: {},
   places: spec.places,
 };

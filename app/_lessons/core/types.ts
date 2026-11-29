@@ -43,6 +43,16 @@ export interface MapData {
    * the first covers the world, the next ones are sharper pictures of smaller regions laid on top (with soft edges), so the map
    * stays sharp as the camera dives (made by scripts/gen-lesson-texture.py); the regions then tint the terrain instead of covering it */
   plates?: readonly { src: string; box: readonly [number, number, number, number] }[];
+  /** the painted world as tiles (scripts/gen-lesson-tiles.py): a coarse picture of the whole world under everything, then levels of
+   * square tiles (`deg` degrees, `ppd` pixels a degree, named "<west>_<north>" in `dir`/<z>/) loaded only where the camera looks and
+   * only as close as it needs */
+  tiles?: {
+    dir: string;
+    world: { src: string; ppd: number };
+    levels: readonly { z: number; ppd: number; deg: number; tiles: readonly string[] }[];
+  };
+  /** names printed on the map itself (oceans, continents): they grow and shrink with it; `size` in degrees of latitude */
+  labels?: readonly { text: string; at: LonLat; size?: number; rotate?: number; kind?: "sea" | "land" }[];
   /** a picture of soft haze that drifts over the map (scripts/gen-lesson-texture.py --haze) */
   haze?: string;
   /** seas, lakes and gulfs (the land is everything else); drawn over the regions, so the regions' coasts come out right on their own */

@@ -47,9 +47,12 @@ The caption is lit word by word as the scene plays; a scene too short for its ca
 a moment each, relative to the lesson's folder) play at those moments; there are none by default, and `"settings": { "sounds": false }`
 turns them off. Use only CC0 recordings someone has listened to.
 
-A map's `plates` are painted terrain pictures, each over its lon/lat box: the world first, then sharper pictures of regions on
-top with soft edges, so the map stays sharp as the camera dives (made by `scripts/gen-lesson-texture.py` from Natural Earth's shaded
-relief, public domain); `haze` drifts over it, and the regions tint the terrain instead of covering it. Regions spread like ink, their
+The painted world (`map.tiles`) is made **once** by `scripts/gen-lesson-tiles.py` (Natural Earth 1:10m relief and countries, public
+domain: every country painted with its relief, a glowing mid-blue sea) into `public/lesson-files/maps/painted/`, and shared by every
+lesson: a coarse picture of the world plus two levels of tiles, of which the player loads only those in view, as sharp as the zoom
+needs. A lesson's map script only points at it. `map.labels` are names printed on the map itself, which grow and shrink with it.
+(`plates`, single pictures over a box made by `scripts/gen-lesson-texture.py`, are the simpler alternative.) `haze` drifts over the
+map, and the regions tint the painting instead of covering it. Regions spread like ink, their
 border running ahead. The camera can lean back (`tilt`), turn (`rotate`) and make several moves (`camera.then`), each `smooth`,
 `gentle` or a `whip` (with motion blur), over a breathing drift, so a map is never still. A map scene rises out of the dark
 (`intro`, or `"none"` to carry on from the map before) and can leave by diving into the next scene (`outro`); the other scenes rise in.

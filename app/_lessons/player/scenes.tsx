@@ -91,6 +91,56 @@ const ARROWHEAD = "M-3 -8L13 0L-3 8L1 0Z"; // in screen pixels, pointing along +
 const deg = (rad: number) => (rad * 180) / Math.PI;
 const EASES = { smooth: "power3.inOut", whip: "expo.inOut", gentle: "sine.inOut" } as const;
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+// where a whole-world picture goes in the map's units (it is plain longitude/latitude, as the projection is)
+const WORLD = (() => {
+  const [x, y] = project([-180, 90]);
+  const [x2, y2] = project([180, -90]);
+  return { x, y, w: x2 - x, h: y2 - y };
+})();
+
+/** shows the painted world's tiles the camera needs: for each level sharper than the one under it is enough for this zoom, the
+ * tiles over the part of the world in view (with room for a leaning, turning camera). A tile stays once loaded, and fades in when
+ * its picture arrives. */
+function tiler(layer: SVGGElement, tiles: NonNullable<MapData["tiles"]>) {
+  const shown = new Set<string>();
+  const have = tiles.levels.map((l) => new Set(l.tiles));
+  return (c: Camera, tilt: number) => {
+    const needPpd = (VIEW_W / c.span) * (1 + tilt / 40);
+    const room = 1.4 + tilt / 40;
+    const halfLon = (c.span / 2) * room;
+    const halfLat = c.span * 0.32 * room;
+    let below = tiles.world.ppd;
+    tiles.levels.forEach((l, i) => {
+      if (needPpd < below * 0.9) return;
+      below = l.ppd;
+      const west = Math.floor((c.center[0] - halfLon + 180) / l.deg) * l.deg - 180;
+      const north = Math.ceil((c.center[1] + halfLat - 90) / l.deg) * l.deg + 90;
+      for (let n = Math.min(90, north); n > Math.max(-90, c.center[1] - halfLat); n -= l.deg)
+        for (let w = west; w < c.center[0] + halfLon; w += l.deg) {
+          const ww = ((((w + 180) % 360) + 360) % 360) - 180; // wraps round the date line
+          const name = `${ww}_${n}`;
+          const key = `${l.z}/${name}`;
+          if (!have[i].has(name) || shown.has(key)) continue;
+          shown.add(key);
+          const [x, y] = project([w, n]);
+          const [x2, y2] = project([w + l.deg, n - l.deg]);
+          const img = document.createElementNS(SVG_NS, "image");
+          img.setAttribute("href", `${tiles.dir}${key}.webp`);
+          img.setAttribute("x", String(x));
+          img.setAttribute("y", String(y));
+          // a hair wider, so neighbouring tiles leave no seam between them
+          img.setAttribute("width", String(x2 - x + 0.6));
+          img.setAttribute("height", String(y2 - y + 0.6));
+          img.setAttribute("preserveAspectRatio", "none");
+          img.setAttribute("class", "ls-tile");
+          img.addEventListener("load", () => img.classList.add("ls-tile--in"), { once: true });
+          (layer.querySelector(`[data-z="${l.z}"]`) ?? layer).appendChild(img);
+        }
+    });
+  };
+}
+
 /** an ink stain of radius about `r` round (cx, cy): a wobbling outline whose lobes drift as it spreads (`t`), never a clean circle */
 function inkPath(cx: number, cy: number, r: number, t: number, seed: number): string {
   if (r <= 0) return "M0 0Z";
@@ -113,6 +163,7 @@ export function MapView({ scene, map, dir, onTimeline }: { scene: MapScene; map:
   const appearing = (scene.places ?? []).map((p) => p.place);
   const places = [...(scene.known ?? []).filter((p) => !appearing.includes(p)), ...appearing];
   const keep = scene.focus?.keep;
+  const painted = !!(map.tiles || map.plates?.length);
   const dimmable = keep ? " ls-dimmable" : "";
   // stripes about 9 pixels apart at the scene's first view
   const stripe = 9 / scaleOf(scene.camera.from);
@@ -123,6 +174,7 @@ export function MapView({ scene, map, dir, onTimeline }: { scene: MapScene; map:
       const tl = gsap.timeline({ paused: true });
       const g = world.current!;
       const lens = rig.current!;
+      const showTiles = map.tiles ? tiler(root.current!.querySelector<SVGGElement>(".ls-tiles")!, map.tiles) : null;
       const { from, to, at = 0, duration = 4, ease, then = [] } = scene.camera;
       // the zoom moves in log(span), so it feels even from the whole world down to a city; the camera can lean back (an oblique view,
       // the picture tilted in perspective) and turn
@@ -136,6 +188,7 @@ export function MapView({ scene, map, dir, onTimeline }: { scene: MapScene; map:
         g.setAttribute("transform", transformOf(c));
         // labels and dots keep their size on screen whatever the zoom
         g.style.setProperty("--inv", String(1 / scaleOf(c)));
+        showTiles?.(c, cam.tilt);
         // leaning back, the far edge recedes: the picture grows so it still fills the frame
         const grow = 1 + (cam.tilt / 60) * 1.15 + Math.abs(cam.rot) * 0.006;
         // the far edge fades into the atmosphere, the more the camera leans back
@@ -286,7 +339,7 @@ export function MapView({ scene, map, dir, onTimeline }: { scene: MapScene; map:
   );
 
   return (
-    <div ref={root} className={`ls-scene ls-map${map.look === "atlas" ? " ls-map--atlas" : ""}${map.plates?.length ? " ls-map--textured" : ""}`}>
+    <div ref={root} className={`ls-scene ls-map${map.look === "atlas" ? " ls-map--atlas" : ""}${painted ? " ls-map--textured" : ""}`}>
       <div ref={rig} className="ls-rig">
       <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
@@ -311,12 +364,24 @@ export function MapView({ scene, map, dir, onTimeline }: { scene: MapScene; map:
             ))}
         </defs>
         <g ref={world}>
+          {map.tiles && (
+            <>
+              <image href={map.tiles.dir + map.tiles.world.src} x={WORLD.x} y={WORLD.y} width={WORLD.w} height={WORLD.h} preserveAspectRatio="none" className={`ls-texture${dimmable}`} />
+              <g className={`ls-tiles${dimmable}`}>
+                {map.tiles.levels.map((l) => (
+                  <g key={l.z} data-z={l.z} />
+                ))}
+              </g>
+            </>
+          )}
           {(map.plates ?? []).map((p, i) => {
             const [x, y] = project([p.box[0], p.box[3]]);
             const [x2, y2] = project([p.box[2], p.box[1]]);
             return <image key={i} href={p.src} x={x} y={y} width={x2 - x} height={y2 - y} preserveAspectRatio="none" className={`ls-texture${dimmable}`} />;
           })}
-          {map.plates?.length ? (
+          {painted ? (
+            // (painted tiles have their borders in the picture, drawn from finer outlines than these)
+            !map.tiles &&
             map.borders && <path d={map.borders.map((b) => pathOf(b, false)).join("")} className={`ls-borders${dimmable}`} />
           ) : map.land ? (
             <>
@@ -360,6 +425,22 @@ export function MapView({ scene, map, dir, onTimeline }: { scene: MapScene; map:
           {(map.rivers ?? []).map((w, i) => (
             <path key={i} d={pathOf(w, false)} className="ls-river" />
           ))}
+          {/* names printed on the map: sized in the map's own units, so they grow and shrink with it */}
+          {(map.labels ?? []).map((l, i) => {
+            const [x, y] = project(l.at);
+            return (
+              <text
+                key={`ml-${i}`}
+                x={x}
+                y={y}
+                fontSize={(l.size ?? 3) * 40}
+                transform={l.rotate ? `rotate(${l.rotate} ${x} ${y})` : undefined}
+                className={`ls-maplabel ls-maplabel--${l.kind ?? "land"}${dimmable}`}
+              >
+                {l.text}
+              </text>
+            );
+          })}
           {regions.map((r) => {
             const l = map.regions[r].label;
             if (!l) return null;
@@ -435,7 +516,7 @@ export function MapView({ scene, map, dir, onTimeline }: { scene: MapScene; map:
           <div className="ls-haze ls-haze--near" style={{ backgroundImage: `url("${map.haze}")` }} />
         </>
       )}
-      {map.plates?.length ? <div className="ls-dof" /> : null}
+      {painted ? <div className="ls-dof" /> : null}
       <div className="ls-outro" />
       {scene.year && (
         <>

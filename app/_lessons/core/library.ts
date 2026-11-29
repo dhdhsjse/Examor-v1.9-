@@ -28,6 +28,7 @@ function withBase(lesson: Lesson, base: string): Lesson {
   const map = lesson.map && {
     ...lesson.map,
     ...(lesson.map.plates && { plates: lesson.map.plates.map((p) => ({ ...p, src: abs(p.src) })) }),
+    ...(lesson.map.tiles && { tiles: { ...lesson.map.tiles, dir: abs(lesson.map.tiles.dir) } }),
     ...(lesson.map.haze && { haze: abs(lesson.map.haze) }),
   };
   return {

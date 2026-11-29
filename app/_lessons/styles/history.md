@@ -42,10 +42,13 @@ Three map moods, one per kind of moment. A lesson may use all three.
 The texture is a real picture of the Earth placed under the vector shapes and colour-graded per mood (darker, less saturated for
 the atlas; warm for war). The vector shapes only add colour, borders and glow on top; the terrain must show through them.
 
-**Quality:** one small world picture (tried: 7200 px wide from Natural Earth 1:50m) is blurry as soon as the camera zooms into a
-continent. The map is made **once, at high resolution** (Natural Earth 1:10m relief or NASA Blue Marble at full size, both public
-domain), graded, **cut into tiles** at several zoom levels, and reused by every lesson, so it stays sharp from the whole world down to
-a city. Lessons only add their own regions and labels on top.
+**Quality and look (round 4):** the map is the **painted world**, made once by `scripts/gen-lesson-tiles.py` and shared by every
+lesson: every country painted in its own muted colour (no two neighbours alike) with the relief showing through, mottled painterly
+blotches and grain, a mid-blue sea with mottled depth and a wide soft glow along the coasts, a light rim on the coastlines, fine
+painted borders (Natural Earth 1:10m, so they are precise up close). It is cut into tiles at three levels (8, 20 and 48 pixels a
+degree), loaded only where the camera looks. The patchwork follows today's borders as decoration; each lesson's strong colours carry
+the history. Names of seas and continents are printed on the map (`map.labels`). Tried and rejected: one small world picture
+(blurry when zoomed), flat colour polygons, a dark graded relief with only a few countries coloured (dull next to the reference).
 
 Rules that hold in all three:
 - **Colour = side.** Each faction gets one flat, saturated colour (red, blue, yellow, green, purple). The same faction keeps its colour for the whole lesson.
