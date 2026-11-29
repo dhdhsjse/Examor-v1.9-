@@ -1,4 +1,4 @@
-"""The painted world under the history lessons' maps, as tiles at three levels of detail (app/_lessons/styles/history.md, "Maps"):
+"""The painted world under the history lessons' maps, as tiles at three levels of detail (app/_lessons/styles/history/atlas.md):
 every country a muted colour of its own with the relief showing through it, a mid-blue sea with mottled depth and a wide soft glow
 along the coasts, painterly blotches and grain everywhere. Made once, reused by every lesson; the player loads only the tiles the
 camera sees (map.tiles in a lesson file).

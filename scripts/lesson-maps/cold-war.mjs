@@ -12,7 +12,7 @@ const NATO = ["840", "124", "826", "250", "056", "528", "442", "578", "208", "35
 
 const spec = {
   look: "atlas",
-  // the painted world (scripts/gen-lesson-tiles.py, shared by every lesson) and drifting haze (scripts/gen-lesson-texture.py --haze);
+  // the painted world (scripts/gen-lesson-tiles.py, shared by every lesson) and drifting haze (scripts/gen-lesson-haze.py);
   // paths relative to public/lesson-files/
   tiles: "maps/painted/",
   // names printed on the map itself (size: degrees of latitude)

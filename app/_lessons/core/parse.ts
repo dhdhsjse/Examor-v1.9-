@@ -1,5 +1,5 @@
 import { problems } from "./progress";
-import { SUBJECTS, type Lesson, type LonLat } from "./types";
+import { DIORAMAS, SUBJECTS, type Lesson, type LonLat } from "./types";
 
 // A lesson file read from anywhere (the app's own files, or one the user imports) is only played once it is known to be a lesson:
 // every field of the right kind, then its content consistent (core/progress.ts `problems`). The errors say where, for whoever wrote it.
@@ -59,7 +59,7 @@ export function parseLesson(raw: unknown): Parsed {
     if (typeof v.tilt === "number" && (v.tilt < 0 || v.tilt > 60)) bad(where, '"tilt" must be from 0 to 60 degrees');
   };
   const ease = (o: Record<string, unknown>, where: string) => {
-    if (o.ease !== undefined && o.ease !== "smooth" && o.ease !== "whip" && o.ease !== "gentle") bad(where, '"ease" must be "smooth", "whip" or "gentle"');
+    if (o.ease !== undefined && o.ease !== "smooth" && o.ease !== "whip" && o.ease !== "gentle" && o.ease !== "arrive") bad(where, '"ease" must be "smooth", "whip", "gentle" or "arrive"');
   };
 
   if (!isObj(raw)) return { ok: false, errors: ["the file is not a lesson (it must be one JSON object)"] };
@@ -104,12 +104,6 @@ export function parseLesson(raw: unknown): Parsed {
         num(l, "size", lw);
         num(l, "rotate", lw);
         if (l.kind !== undefined && l.kind !== "sea" && l.kind !== "land") bad(lw, '"kind" must be "sea" or "land"');
-      });
-      objList(M, "plates", "map", (p, pw) => {
-        str(p, "src", pw);
-        const b = p.box;
-        if (!Array.isArray(b) || b.length !== 4 || !b.every((n) => typeof n === "number") || !(b[0] < b[2] && b[1] < b[3]))
-          bad(pw, '"box" must be [west, south, east, north]');
       });
       lines(M, "water", "map", 3, false);
       lines(M, "land", "map", 3);
@@ -197,7 +191,7 @@ export function parseLesson(raw: unknown): Parsed {
           }
           if (s.intro !== undefined && s.intro !== "rise" && s.intro !== "none") bad(w, '"intro" must be "rise" or "none"');
           if (s.outro !== undefined) {
-            if (!isObj(s.outro) || s.outro.kind !== "dive") bad(w, '"outro" must be { kind: "dive", at? }');
+            if (!isObj(s.outro) || (s.outro.kind !== "dive" && s.outro.kind !== "clouds")) bad(w, '"outro" must be { kind: "dive" or "clouds", at? }');
             else num(s.outro, "at", `${w} outro`);
           }
           strList(s, "shown", w);
@@ -245,6 +239,52 @@ export function parseLesson(raw: unknown): Parsed {
           objList(s, "pulses", w, (p, pw) => (str(p, "place", pw), num(p, "at", pw), num(p, "count", pw), bool(p, "big", pw), color(p, pw)));
           objList(s, "points", w, (p, pw) => (str(p, "place", pw), str(p, "title", pw), str(p, "n", pw, true), num(p, "at", pw), bool(p, "below", pw)));
           break;
+        case "diorama": {
+          const anchors: readonly string[] | undefined = (DIORAMAS as Record<string, readonly string[]>)[s.model as string];
+          if (!anchors) bad(w, `"model" must be ${Object.keys(DIORAMAS).map((x) => `"${x}"`).join(", ")}`);
+          const dcam = (v: unknown, cw: string) => {
+            if (!isObj(v)) return bad(cw, "must be { look, dist, tilt?, turn?, fov? }");
+            if (!Array.isArray(v.look) || v.look.length !== 2 || !v.look.every((n) => typeof n === "number" && Number.isFinite(n))) bad(cw, '"look" must be [east, south] in metres');
+            if (typeof v.dist !== "number" || !(v.dist > 0)) bad(cw, '"dist" must be a number above 0');
+            num(v, "tilt", cw);
+            num(v, "turn", cw);
+            num(v, "fov", cw);
+            if (typeof v.tilt === "number" && (v.tilt < 0 || v.tilt > 80)) bad(cw, '"tilt" must be from 0 to 80 degrees');
+            if (typeof v.fov === "number" && (v.fov < 15 || v.fov > 90)) bad(cw, '"fov" must be from 15 to 90 degrees');
+          };
+          if (!isObj(s.camera)) bad(w, '"camera" must be { from, to?, at?, duration? }');
+          else {
+            dcam(s.camera.from, `${w} camera from`);
+            if (s.camera.to !== undefined) dcam(s.camera.to, `${w} camera to`);
+            num(s.camera, "at", `${w} camera`);
+            num(s.camera, "duration", `${w} camera`);
+            ease(s.camera, `${w} camera`);
+            objList(s.camera, "then", `${w} camera`, (m, mw) => (dcam(m.to, `${mw} to`), num(m, "at", mw, false), num(m, "duration", mw), ease(m, mw)));
+          }
+          if (s.intro !== undefined && s.intro !== "rise" && s.intro !== "clouds") bad(w, '"intro" must be "rise" or "clouds"');
+          if (s.outro !== undefined) {
+            if (!isObj(s.outro) || s.outro.kind !== "dive") bad(w, '"outro" must be { kind: "dive", at? }');
+            else num(s.outro, "at", `${w} outro`);
+          }
+          bool(s, "stats", w);
+          objList(s, "labels", w, (l, lw) => {
+            str(l, "anchor", lw);
+            if (anchors && typeof l.anchor === "string" && !anchors.includes(l.anchor)) bad(lw, `"anchor" must be one of ${anchors.join(", ")}`);
+            str(l, "text", lw);
+            str(l, "kicker", lw, true);
+            num(l, "at", lw);
+            num(l, "until", lw);
+          });
+          objList(s, "cards", w, (c, cw) => {
+            num(c, "at", cw, false);
+            num(c, "until", cw);
+            str(c, "kicker", cw, true);
+            str(c, "title", cw);
+            str(c, "text", cw, true);
+            if (c.side !== undefined && c.side !== "start" && c.side !== "end") bad(cw, '"side" must be "start" or "end"');
+          });
+          break;
+        }
         case "compare":
           str(s, "title", w, true);
           num(s, "step", w);
@@ -283,7 +323,7 @@ export function parseLesson(raw: unknown): Parsed {
           str(s, "replay", w, true);
           break;
         default:
-          bad(w, '"type" must be "title", "map", "timeline", "compare" or "checkpoint"');
+          bad(w, '"type" must be "title", "map", "diorama", "timeline", "compare" or "checkpoint"');
       }
     });
 

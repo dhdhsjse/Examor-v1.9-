@@ -1,10 +1,11 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { linePoints, partOf, project, reachOf, ringsOf } from "../core/geo";
+import { linePoints, partOf, project, reachOf, ringsOf, tilesInView } from "../core/geo";
 import { parseLesson, parseLessonText } from "../core/parse";
 import { advance, answer, blocked, canGo, fresh, goTo, limitOf, lockOf, problems, reached, replayOf, restore } from "../core/progress";
-import type { Lesson, LessonSettings, LonLat } from "../core/types";
+import type { Lesson, LessonSettings, LonLat, MapData } from "../core/types";
+import { rgba } from "../player/mapgl";
 
 // How free a student is (free by default; the lesson's settings can keep them from skipping ahead and make questions gates), lesson
 // files checked before they are played, the app's own lesson files, and the section kept apart.
@@ -228,6 +229,45 @@ describe("drawing lines on the map", () => {
     ];
     expect(ringsOf(shape)).toHaveLength(2);
     expect(reachOf([0, 0], shape)).toBeGreaterThan(project([6, 1])[0]);
+  });
+});
+
+describe("the painted world's tiles", () => {
+  const tiles: NonNullable<MapData["tiles"]> = {
+    dir: "maps/painted/",
+    world: { src: "world.jpg", ppd: 8 },
+    levels: [
+      { z: 1, ppd: 20, deg: 30, tiles: ["0_60", "-30_60", "0_30", "150_60", "-180_60"] },
+      { z: 2, ppd: 48, deg: 15, tiles: ["0_60", "15_60", "0_45", "15_45"] },
+    ],
+  };
+  it("the whole world needs only its coarse picture", () => {
+    expect(tilesInView(tiles, { center: [0, 20], span: 300 })).toEqual([]);
+  });
+  it("closer in, the sharper levels, coarse first, only the tiles that exist and are in view", () => {
+    const keys = tilesInView(tiles, { center: [12, 50], span: 20 }).map((t) => t.key);
+    expect(keys).toContain("1/0_60");
+    expect(keys).toContain("2/15_45");
+    expect(keys.indexOf("1/0_60")).toBeLessThan(keys.indexOf("2/0_60"));
+    expect(keys).not.toContain("1/150_60");
+  });
+  it("leaning back needs sharper tiles than looking straight down", () => {
+    const flat = tilesInView(tiles, { center: [12, 50], span: 100 });
+    const leaning = tilesInView(tiles, { center: [12, 50], span: 100 }, 40);
+    expect(flat.some((t) => t.z === 2)).toBe(false);
+    expect(leaning.some((t) => t.z === 2)).toBe(true);
+  });
+  it("the view wraps round the date line", () => {
+    expect(tilesInView(tiles, { center: [178, 70], span: 40 }).map((t) => t.key)).toContain("1/-180_60");
+  });
+});
+
+describe("map colours", () => {
+  it("reads #rgb, #rrggbb and rgba()", () => {
+    expect(rgba("#fff")).toEqual([1, 1, 1, 1]);
+    expect(rgba("#ff0000", 0.5)).toEqual([1, 0, 0, 0.5]);
+    const c = rgba("rgba(0, 0, 0, 0.45)");
+    expect(c[3]).toBeCloseTo(0.45);
   });
 });
 

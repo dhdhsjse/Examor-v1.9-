@@ -14,13 +14,13 @@ export interface Camera {
   rotate?: number;
 }
 
-/** a camera move: where it goes, when, how long, and how it eases ("smooth", the default; "whip": fast in the middle, with motion
- * blur; "gentle") */
+/** a camera move: where it goes, when, how long, and how it eases ("smooth", the default; "whip": fast in the middle, soft at both
+ * ends; "gentle"; "arrive": fast at once, slowing to a soft stop, for a move that carries on from the scene before) */
 export interface CameraMove {
   to: Camera;
   at: number;
   duration?: number;
-  ease?: "smooth" | "whip" | "gentle";
+  ease?: "smooth" | "whip" | "gentle" | "arrive";
 }
 
 /** one outline, or several (a country and its islands, a group of countries) */
@@ -39,13 +39,10 @@ export interface MapRegion {
 export interface MapData {
   /** how the map is drawn: "parchment" (the default: pale land on a dark sea) or "atlas" (dark blue sea, muted green land, borders) */
   look?: "parchment" | "atlas";
-  /** pictures of the painted terrain drawn under everything, each over its box [west, south, east, north] in plain longitude/latitude:
-   * the first covers the world, the next ones are sharper pictures of smaller regions laid on top (with soft edges), so the map
-   * stays sharp as the camera dives (made by scripts/gen-lesson-texture.py); the regions then tint the terrain instead of covering it */
-  plates?: readonly { src: string; box: readonly [number, number, number, number] }[];
-  /** the painted world as tiles (scripts/gen-lesson-tiles.py): a coarse picture of the whole world under everything, then levels of
-   * square tiles (`deg` degrees, `ppd` pixels a degree, named "<west>_<north>" in `dir`/<z>/) loaded only where the camera looks and
-   * only as close as it needs */
+  /** the painted world (scripts/gen-lesson-tiles.py, shared by every lesson): a coarse picture of the whole world under everything,
+   * then levels of square tiles (`deg` degrees, `ppd` pixels a degree, named "<west>_<north>" in `dir`/<z>/) loaded only where
+   * the camera looks and only as close as it needs. With it, the regions tint the terrain instead of covering it, and `land` and
+   * `borders` are not drawn (they are in the picture). */
   tiles?: {
     dir: string;
     world: { src: string; ppd: number };
@@ -53,7 +50,7 @@ export interface MapData {
   };
   /** names printed on the map itself (oceans, continents): they grow and shrink with it; `size` in degrees of latitude */
   labels?: readonly { text: string; at: LonLat; size?: number; rotate?: number; kind?: "sea" | "land" }[];
-  /** a picture of soft haze that drifts over the map (scripts/gen-lesson-texture.py --haze) */
+  /** a picture of soft haze that drifts over the map (scripts/gen-lesson-haze.py) */
   haze?: string;
   /** seas, lakes and gulfs (the land is everything else); drawn over the regions, so the regions' coasts come out right on their own */
   water: readonly (readonly LonLat[])[];
@@ -115,9 +112,10 @@ export interface MapScene extends SceneBase {
   type: "map";
   /** where the camera starts, its first move (`to`), and any moves after it (`then`) */
   camera: { from: Camera; to?: Camera; at?: number; duration?: number; ease?: CameraMove["ease"]; then?: readonly CameraMove[] };
-  /** how the scene leaves: "dive" (the camera plunges on into the map, which blurs into the dark: into a non-map scene); a map scene
-   * that hands over to another map scene leaves nothing: the next one starts where this camera ends */
-  outro?: { kind: "dive"; at?: number };
+  /** how the scene leaves: "dive" (the camera plunges on into the map, which blurs into the dark: into a non-map scene), or "clouds"
+   * (it plunges into clouds, into a diorama scene that opens in them); a map scene that hands over to another map scene leaves
+   * nothing: the next one starts where this camera ends */
+  outro?: { kind: "dive" | "clouds"; at?: number };
   /** how it comes in: "rise" (the default: out of the dark) or "none" (it carries on from the map scene before, from where its
    * camera ended) */
   intro?: "rise" | "none";
@@ -174,6 +172,45 @@ export interface TimelineScene extends SceneBase {
   highlight?: number;
 }
 
+/** where a diorama's camera looks: a point of the model (`look`, metres east and south of its centre), how far away it is (metres),
+ * leaning back from straight down (`tilt`, degrees, 0 = straight down) and facing (`turn`, degrees clockwise from north); `fov`, the
+ * lens (degrees, default 40: wider feels faster) */
+export interface DioramaCamera {
+  look: readonly [number, number];
+  dist: number;
+  tilt?: number;
+  turn?: number;
+  fov?: number;
+}
+
+/** the models a diorama scene can show (built in code, player/diorama/), and the named points of each (for labels) */
+export const DIORAMAS = {
+  "baghdad-762": ["palace", "dome", "mosque", "court", "khurasan-gate", "basra-gate", "kufa-gate", "sham-gate", "tigris", "karkh", "bridge", "walls"],
+} as const;
+export type DioramaModel = keyof typeof DIORAMAS;
+
+/** a 3D model (a city), and a camera flying over it */
+export interface DioramaScene extends SceneBase {
+  type: "diorama";
+  model: DioramaModel;
+  camera: {
+    from: DioramaCamera;
+    to?: DioramaCamera;
+    at?: number;
+    duration?: number;
+    ease?: CameraMove["ease"];
+    then?: readonly { to: DioramaCamera; at: number; duration?: number; ease?: CameraMove["ease"] }[];
+  };
+  /** how it comes in: "rise" (the default: out of the dark) or "clouds" (out of the clouds a map scene dived into) */
+  intro?: "rise" | "clouds";
+  outro?: { kind: "dive"; at?: number };
+  /** name plates on points of the model, on a thin stem */
+  labels?: readonly { anchor: string; text: string; kicker?: string; at?: number; until?: number }[];
+  cards?: readonly Card[];
+  /** shows the frame rate and the quality the player chose (for testing on a computer) */
+  stats?: boolean;
+}
+
 export interface CheckpointScene {
   id: string;
   type: "checkpoint";
@@ -195,7 +232,7 @@ export interface LessonSettings {
   sounds?: boolean;
 }
 
-export type Scene = TitleScene | MapScene | TimelineScene | CompareScene | CheckpointScene;
+export type Scene = TitleScene | MapScene | DioramaScene | TimelineScene | CompareScene | CheckpointScene;
 
 /** the courses of the lessons page, in their order there */
 export const SUBJECTS = ["math", "history", "geography"] as const;

@@ -7,7 +7,11 @@ import { enterFullscreen, exitFullscreen } from "@/app/_labkit/fullscreen";
 import { advance, answer, blocked, canGo, goTo, limitOf, loadProgress, lockOf, replayOf, saveProgress, settingsOf, type Progress } from "../core/progress";
 import type { CheckpointScene, Lesson } from "../core/types";
 import type { T } from "../i18n";
-import { CompareView, MapView, TimelineView, TitleView } from "./scenes";
+import { prepare } from "./diorama/engine";
+import { DioramaView } from "./DioramaView";
+import { mapGL } from "./mapgl";
+import { MapView } from "./MapView";
+import { CompareView, TimelineView, TitleView } from "./scenes";
 import { cueAll, preload, quietly, soundsOn } from "./sfx";
 
 // The lesson player: plays the scenes one after the other and pauses on each checkpoint's question. The strip under the picture is
@@ -203,10 +207,16 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
   }, [p.at, nonce]);
 
   useEffect(() => {
-    // the painted world's coarse picture, fetched as the lesson opens, so the first map scene does not wait for it
-    if (lesson.map?.tiles && typeof Image !== "undefined") new Image().src = lesson.map.tiles.dir + lesson.map.tiles.world.src;
+    // the painted world's coarse picture, fetched and sent to the graphics card as the lesson opens (while its first scenes play), so
+    // the first map scene does not wait for it
+    if (lesson.map?.tiles) mapGL()?.picture(lesson.map.tiles.dir + lesson.map.tiles.world.src, true);
+    // a diorama's model is built and sent to the graphics card as the lesson opens too (a second or so of work, done before Start
+    // is pressed rather than in the middle of the lesson)
+    const models = [...new Set(lesson.scenes.flatMap((s) => (s.type === "diorama" ? [s.model] : [])))];
+    const prep = models.length ? window.setTimeout(() => models.forEach(prepare), 60) : undefined;
     soundsOn(lesson.settings?.sounds !== false);
     if (lesson.settings?.sounds !== false) preload(lesson.scenes.flatMap((s) => (s.type !== "checkpoint" && s.sounds ? s.sounds.map((x) => x.src) : [])));
+    return () => window.clearTimeout(prep);
   }, [lesson]);
 
   useEffect(() => {
@@ -351,6 +361,7 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
           {scene.type === "title" && <TitleView key={sceneKey} scene={scene} onTimeline={onTimeline} />}
           {scene.type === "timeline" && <TimelineView key={sceneKey} scene={scene} dir={dir} onTimeline={onTimeline} />}
           {scene.type === "map" && lesson.map && <MapView key={sceneKey} scene={scene} map={lesson.map} dir={dir} onTimeline={onTimeline} />}
+          {scene.type === "diorama" && <DioramaView key={sceneKey} scene={scene} dir={dir} onTimeline={onTimeline} />}
           {scene.type === "compare" && <CompareView key={sceneKey} scene={scene} onTimeline={onTimeline} />}
           {scene.type === "checkpoint" && (
             <Checkpoint

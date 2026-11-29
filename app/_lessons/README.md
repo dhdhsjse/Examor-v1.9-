@@ -1,83 +1,222 @@
 # Video lessons (/lessons)
 
-The Videos section of the Labs. A lesson is a **JSON file**, not a video and not code: the player (`player/Player.tsx`) animates its
-scenes with GSAP and pauses on each checkpoint's question. Every file is checked (`core/parse.ts`) before it is played; a file that is
-not a lesson says what is wrong and where.
+The Videos section of the Labs. A lesson is a **JSON file**, not a video and not code. The player plays its scenes one after the
+other, like a video, and stops on each checkpoint to ask a question. Everything on screen is drawn live from the file, so a lesson is
+small, sharp at any size, and easy to change.
 
-## Where lessons come from (`core/library.ts`)
+This page is the same for **every subject**: what a lesson file can contain, and the steps to make one. How a lesson should **look**
+depends on its subject and lives in that subject's styles: see [`styles/`](styles/README.md). Map scenes have their own reference:
+[`maps.md`](maps.md).
 
-- **The app's own:** `public/lesson-files/`, each listed in `public/lesson-files/index.json`. They ship with the next build.
-- **Imported:** "Add a lesson file" on the lessons page. They're kept in the section's own storage (desktop:
-  `%APPDATA%\com.examor.app\lessons\`), so lessons can be added with no new version of the app. Importing a file with the same `id`
-  again replaces it, so you can edit a lesson and see it again. An imported lesson can't use the `id` of one of the app's own.
+| You want to… | Read |
+|---|---|
+| make a new lesson | section 1 (the steps), then the subject's styles, then sections 3–4 as you write |
+| write map scenes, make a map | [`maps.md`](maps.md) |
+| know what a field does | sections 3–6 |
+| change the player's code | section 5 |
+| start a subject that has no styles yet | [`styles/README.md`](styles/README.md) |
 
-## Writing a lesson
+---
 
-Start from `public/lesson-files/rashidun.json`. Check the app's own lessons with `npx vitest run app/_lessons`.
+## 1. Making a lesson: the steps
 
-```jsonc
+Follow them in order, every time. They keep every lesson at the same level instead of depending on the day.
+
+1. **Read the subject's styles** (`styles/<subject>/`: its `README.md`, then the style each scene will use). None yet: write them
+   first ([`styles/README.md`](styles/README.md)).
+2. **Write the outline** as plain text: the scenes in order, one line each (type, the style it uses, what it shows, the caption),
+   and where the checkpoints go. Check it against the subject's rules for pacing and scene choice.
+3. **Build one scene fully**, the hardest or most typical one, in the full style: its caption, timings, sounds.
+4. **Check it** (section 2), then **compare it with the style's reference** (a reference frame, or the rules). If it looks
+   flatter, emptier or stiller than the reference, it isn't done.
+5. **Show that one scene** to the user and get it approved before building the rest.
+6. **Build the other scenes**, the same way, checking each.
+7. **Watch the whole lesson** from start to end, at normal speed, on a modest laptop: pacing, transitions, captions in time with
+   what happens, no scene waiting with nothing moving.
+8. **Run the checks** (section 2) once more and add the file to `public/lesson-files/index.json`.
+
+Sounds are always picked by ear by the user (real recordings, CC0 only); never add a sound nobody has listened to.
+
+## 2. Checking a lesson
+
+- `npx vitest run app/_lessons` opens every lesson in `public/lesson-files/` the way the player does. A file with a mistake is
+  refused with a list of what is wrong and where (`scene 4 camera from: "span" must be a number above 0`). It must pass.
+- Open the lesson in the app (`/lessons`, the subject's course) and watch it. Screenshots of the important moments are the way to
+  compare with a reference frame.
+- An imported file shows the same errors when it is added ("Add a lesson file").
+
+---
+
+## 3. The lesson file
+
+### Where lesson files go
+
+| Kind | Where | How it gets in |
+|---|---|---|
+| The app's own | `public/lesson-files/<id>.json`, listed in `public/lesson-files/index.json` | ships with the next build |
+| Imported | the user picks a file ("Add a lesson file" on the lessons page) | kept in the section's storage (desktop: `%APPDATA%\com.examor.app\lessons\`); importing the same `id` again replaces it |
+
+An imported lesson can't reuse the `id` of one of the app's own. Paths inside an app lesson (narration, sounds, map pictures) are
+relative to `public/lesson-files/`; an imported lesson needs full links (`https://…`).
+
+### The smallest lesson
+
+```json
 {
-  "id": "my-lesson",          // letters, digits, - and _
-  "subject": "history",       // its course on the lessons page: math | history | geography (none: "Other")
-  "title": "…", "subtitle": "…",
-  "lang": "ar",               // en | fr | ar (ar lays the lesson out right to left)
-  "color": "#d9a441",
-  "settings": {               // optional; leave out for a free lesson, like a video
-    "skipAhead": false,       // only what has been watched can be opened (default true)
-    "requireAnswers": true    // a checkpoint must be answered right to go on: no Skip (default false)
-  },
-  "map": { … },               // only for lessons with map scenes
-  "scenes": [ … ]
+  "id": "fractions-1",
+  "subject": "math",
+  "title": "What is a fraction?",
+  "lang": "en",
+  "color": "#5b4ff0",
+  "scenes": [
+    { "id": "intro", "type": "title", "kicker": "Lesson 1", "title": "What is a fraction?", "caption": "A fraction is a part of a whole." },
+    { "id": "q1", "type": "checkpoint", "question": "Half of 8 is…", "options": ["2", "4", "6"], "answer": 1 }
+  ]
 }
 ```
 
-| scene type   | what it shows                                                                                         |
-| ------------ | ----------------------------------------------------------------------------------------------------- |
-| `title`      | a kicker and a big title, word by word                                                                |
-| `map`        | the camera moving over the lesson's map; regions growing from a point; places; cards beside the map   |
-| `timeline`   | dates on a line drawn from start to end; one can be lit up                                            |
-| `compare`    | two columns (two systems, two leaders, said and meant): a heading, a person, a number counting, points |
-| `checkpoint` | a question; wrong → try again, watch the `replay` scene again, or Skip (unless answers are required)  |
+### Its fields
 
-A map scene can also have: `year` (a big year over the darkened map, then it shrinks away), `focus` (everything but some regions
-fades back), `lines` (drawn from start to end; `arrow`, `bend` for an arc, a `label`), `pulses` (rings spreading from a place; `big`:
-a flash) and `points` (a number and a title on a pointer above or `below` a place). A region can be `hatch`ed (held, not owned).
+| Field | Required | What it is |
+|---|---|---|
+| `id` | yes | letters, digits, `-` and `_` (up to 64); unique |
+| `title` | yes | shown on the lessons page |
+| `subtitle` | | a second line on the lessons page (a period, a chapter) |
+| `subject` | | its course: `"math"`, `"history"` or `"geography"`; none: listed under "Other". It also says which style guide applies. |
+| `lang` | yes | `"en"`, `"fr"` or `"ar"`. `"ar"` lays the lesson out right to left. (The player's buttons follow the app's language.) |
+| `color` | yes | the lesson card's colour, `"#rgb"` or `"#rrggbb"` |
+| `settings` | | how free the student is (below); leave it out for a free lesson, like a video |
+| `map` | for map scenes | the lesson's one map, shared by all its map scenes ([`maps.md`](maps.md)) |
+| `scenes` | yes | the scenes, in order (sections 4–5) |
 
-The caption is lit word by word as the scene plays; a scene too short for its caption waits for it. A scene's `sounds` (a file and
-a moment each, relative to the lesson's folder) play at those moments; there are none by default, and `"settings": { "sounds": false }`
-turns them off. Use only CC0 recordings someone has listened to.
+**Settings** (all optional):
 
-The painted world (`map.tiles`) is made **once** by `scripts/gen-lesson-tiles.py` (Natural Earth 1:10m relief and countries, public
-domain: every country painted with its relief, a glowing mid-blue sea) into `public/lesson-files/maps/painted/`, and shared by every
-lesson: a coarse picture of the world plus two levels of tiles, of which the player loads only those in view, as sharp as the zoom
-needs. A lesson's map script only points at it. `map.labels` are names printed on the map itself, which grow and shrink with it.
-(`plates`, single pictures over a box made by `scripts/gen-lesson-texture.py`, are the simpler alternative.) `haze` drifts over the
-map, and the regions tint the painting instead of covering it. Regions spread like ink, their
-border running ahead. The camera can lean back (`tilt`), turn (`rotate`) and make several moves (`camera.then`), each `smooth`,
-`gentle` or a `whip` (with motion blur), over a breathing drift, so a map is never still. A map scene rises out of the dark
-(`intro`, or `"none"` to carry on from the map before) and can leave by diving into the next scene (`outro`); the other scenes rise in.
+| Field | Default | Effect |
+|---|---|---|
+| `skipAhead` | `true` | `false`: only what has been watched can be opened or scrubbed to |
+| `requireAnswers` | `false` | `true`: a checkpoint must be answered right to go on; no Skip; nothing after an unanswered question opens |
+| `sounds` | `true` | `false`: the scenes' sound effects are not played |
 
-A lesson with no checkpoints is simply a video. Every scene but a checkpoint can have a `caption` (the line under the picture), an
-`audio` narration (the scene lasts until it ends) and a `hold` (seconds on the last picture, default 1.5). Times in a scene (`at`,
-`duration`, `until`) are seconds from its start. An `audio` path in one of the app's own lessons is relative to `lesson-files/`; an
-imported lesson needs a full link.
+---
 
-## Watching
+## 4. Scenes
 
-The strip under the picture is the progress and the scrubber: click or drag anywhere on it, inside a scene too. ←/→ move 5 s.
-`skipAhead: false` keeps scrubbing to what has already played.
+Every scene has an `id` (unique in the lesson) and a `type`. **Times are seconds from the start of the scene** (`at`, `duration`,
+`until`).
 
-## The map
+| `type` | Shows | Good for |
+|---|---|---|
+| `title` | a kicker and a big title, word by word | opening a lesson or a chapter |
+| `timeline` | dates on a line, drawn from start to end | a sequence of events or steps |
+| `compare` | two columns side by side | two systems, two people, two methods, said and meant |
+| `map` | a camera moving over the lesson's map | anything that happens in places ([`maps.md`](maps.md)) |
+| `diorama` | a camera flying over a 3D model (a city) | showing a place as it was: its walls, buildings, river |
+| `checkpoint` | a question | checking what was just seen |
 
-`map.water` is the seas (land is everything else), drawn over the regions so their coasts come out right without drawing them twice.
-Points are `[longitude, latitude]`. The sample's coastlines are drawn by hand and rough; for real lessons, take outlines from an open
-dataset (Natural Earth for coasts, historical-basemaps for empires at a date) and simplify them to a few hundred points.
+All scenes but checkpoints can also have:
 
-A world map with real countries is written by `scripts/gen-lesson-map.mjs` from a spec (`scripts/lesson-maps/<lesson>.mjs`: regions as
-groups of countries, places): it fills the lesson file's `map` with `land`, `borders` and the regions, each group merged into one
-outline (see `cold-war.mjs`). `"look": "atlas"` draws it as a dark sea with muted land.
+| Field | What it does |
+|---|---|
+| `caption` | the line under the picture (what the narrator says). It lights up word by word while the scene plays; a scene too short for its caption waits for the reader. One or two short lines. |
+| `audio` | a narration file. The scene does not end before it does. |
+| `sounds` | sound effects at moments: `[{ "src": "sounds/click.mp3", "at": 2.5, "volume": 0.6 }]`. None by default. |
+| `hold` | seconds to stay on the last picture before the next scene (default 1.5) |
 
-## Kept apart
+A scene lasts as long as its animation (its latest `at + duration`), its caption and its narration, whichever is longest, plus its
+`hold`.
 
-Like the other labs, nothing here imports exam making or another lab, only the labs' kit (`app/_labkit`, for imported files) and the
+### `title`
+
+```json
+{ "id": "t1", "type": "title", "kicker": "Chapter 2", "title": "Adding fractions" }
+```
+
+### `timeline`
+
+```json
+{ "id": "tl", "type": "timeline", "title": "The steps", "highlight": 2,
+  "events": [ { "year": "1", "label": "Same denominator" }, { "year": "2", "label": "Add the tops" }, { "year": "3", "label": "Simplify" } ] }
+```
+
+`year` is the short text on the line (a date, a step number); `highlight` is the index of the event lit up at the end (0 = the first).
+
+### `compare`
+
+```json
+{ "id": "c1", "type": "compare", "title": "Two methods", "order": "pairs", "step": 1.4,
+  "sides": [
+    { "title": "Drawing", "kicker": "Method 1", "color": "#3f7fe0", "items": ["Cut the shape", "Count the parts"] },
+    { "title": "Computing", "kicker": "Method 2", "color": "#d8392f", "count": { "from": 0, "to": 4, "label": "parts" },
+      "items": ["Divide", "Multiply"] }
+  ] }
+```
+
+| Field | What it is |
+|---|---|
+| `sides` | exactly two columns: `title` (required), `kicker`, `color`, `person` (`name`, `role`, `image`: a full link or a path from the site root like `/lesson-files/people/…`; no image: a silhouette), `count` (a number counting `from` → `to`, with a `label`), `items` (points), `at` (when the column comes in) |
+| `order` | `"pairs"` (default): the points in turn, one per column; `"sides"`: all of a column's points before the next's |
+| `step` | seconds between two points (default 1.4) |
+
+### `checkpoint`
+
+A question. Wrong: try again, watch the `replay` scene again, or Skip (unless `requireAnswers`).
+
+```json
+{ "id": "q2", "type": "checkpoint", "question": "1/2 + 1/4 = ?", "options": ["2/6", "3/4", "1/8"],
+  "answer": 1, "explain": "1/2 is 2/4, and 2/4 + 1/4 = 3/4.", "replay": "c1" }
+```
+
+`answer` is the index of the right option (0 = the first); at least two options. `replay` must be a scene **before** the
+checkpoint (default: the scene just before). `explain` is shown once it is answered right. A checkpoint has no caption, audio or hold.
+
+### `map`
+
+The camera moving over the lesson's map. Everything about map scenes and the map is in [`maps.md`](maps.md).
+
+### `diorama`
+
+A camera flying over a 3D model, built in code (`player/diorama/`). Models: `"baghdad-762"` (the Round City, with its named points
+`palace`, `dome`, `mosque`, `court`, `khurasan-gate`, `basra-gate`, `kufa-gate`, `sham-gate`, `walls`, `tigris`, `bridge`, `karkh`).
+
+```json
+{ "id": "city", "type": "diorama", "model": "baghdad-762", "intro": "clouds",
+  "camera": { "from": { "look": [0, 0], "dist": 5200, "tilt": 4, "fov": 54 },
+              "to": { "look": [0, 0], "dist": 2350, "tilt": 14, "fov": 42 }, "at": 0, "duration": 3.6, "ease": "arrive",
+              "then": [ { "to": { "look": [0, 0], "dist": 900, "tilt": 38, "turn": 30 }, "at": 4, "duration": 3.2 } ] },
+  "labels": [ { "anchor": "dome", "kicker": "Palace of the Golden Gate", "text": "The Green Dome", "at": 6, "until": 10 } ] }
+```
+
+| Field | What it is |
+|---|---|
+| `model` | which model |
+| `camera` | like a map scene's, but each pose is `look` (`[east, south]`, metres from the model's centre), `dist` (metres from that point), `tilt` (0 = straight down, up to 80), `turn` (the way it faces, degrees clockwise from north), `fov` (the lens, default 40; wider feels faster) |
+| `intro` | `"rise"` (default, out of the dark) or `"clouds"` (out of the white a map scene's `"clouds"` outro ended in) |
+| `outro` | `{ "kind": "dive" }`, as on the map |
+| `labels` | a name plate on a stem over a named point: `anchor`, `text`, `kicker`, `at`, `until`. Near the top of the picture it hangs below its point. |
+| `cards` | as on the map |
+| `stats` | `true` shows the frame rate and the quality chosen (for testing; leave it out of finished lessons) |
+
+The model is built and sent to the graphics card as the lesson opens. The drawing watches its own speed and, on a slow computer,
+steps down (shadows redrawn less often, simpler far palms and houses nearer, fewer pixels, then no shadows), so the motion stays
+smooth. Example: `public/lesson-files/3d-test.json`.
+
+---
+
+## 5. How the player works (for code changes)
+
+- `core/` — the lesson format (`types.ts`), its checks (`parse.ts`), progress and the rules of skipping and answering
+  (`progress.ts`), loading (`library.ts`), map geometry (`geo.ts`).
+- `player/Player.tsx` — plays the scenes, the scrubber, captions, narration, full screen.
+- `player/scenes.tsx` — the title, timeline and compare scenes; `player/MapView.tsx` — the map scene; `player/DioramaView.tsx` —
+  the diorama scene, drawn by `player/diorama/` (`engine.ts`: one three.js renderer kept for the lesson, sky, sun, clouds, the speed
+  watch; `kit.ts`: the building pieces; `baghdad.ts`: the model).
+- `player/mapgl.ts` — the map's drawing, on the graphics card (WebGL 2): one canvas kept for the whole lesson, redrawn only on
+  frames where something on the map changed. The camera's tilt, turn and drift move the canvas as a whole (CSS), which costs nothing.
+  Text is drawn once by the browser into small pictures (`player/maplabels.ts`), so Arabic is shaped right. The world's coarse
+  picture is loaded as the lesson opens and never dropped; a map scene stays dark until it is ready, so a map never shows holes.
+- Each scene builds one paused GSAP timeline; the player plays, pauses and seeks it. A scene never decides when to go on.
+- A new scene type: add it to `core/types.ts`, check it in `core/parse.ts` (and `progress.ts` if it names regions or places), draw
+  it in `player/`, and document it here (section 4, or `maps.md` for map features) with an example.
+
+**Kept apart:** like the other labs, nothing here imports exam making or another lab, only the labs' kit (`app/_labkit`) and the
 app's language (`app/_lang`). A test enforces it.
