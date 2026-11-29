@@ -1,5 +1,6 @@
 import { CLAMP, INVERTED_LIFT, RACK, STAND, SPECS, STOPPER, specOf, surfaceOf, type Spec } from "../catalog/glass";
 import { readContent, type Content } from "./contents";
+import { innerR, levelAt } from "./vessel";
 import type { LoggerData } from "./instruments";
 import { SPECIES } from "./species";
 import { QUANTITIES, type Answer } from "./answers";
@@ -146,6 +147,26 @@ export interface Override {
   dir?: 1 | -1;
 }
 
+/** a stir bar's height, mm: what stands in a liquid on a stirrer (a probe, a rod) stands over it */
+export const STIR_BAR_H = 7;
+
+/** a stir bar's length in a container standing on a stirrer, mm: sized to its floor (a 100 mL beaker takes a ~16 mm bar,
+ *  30 mm at most) */
+export const stirBarLength = (kind: string) => Math.min(30, innerR(kind, levelAt(kind, 0) + 3) * 0.65);
+
+/** whether what goes into a container stands over its stir bar (a probe, a rod, a thermometer… in one on a stirrer, right
+ *  above the bar): it is held just over it. Off to the side of the bar, it goes down to the floor (and stays in the liquid). */
+function overStirBar(byId: Map<string, Item>, container: string, kind: string, dx: number): boolean {
+  const c = byId.get(container);
+  if (!c || c.rel.t !== "on") return false;
+  const under = byId.get(c.rel.target);
+  const s = SPECS[kind];
+  if (!under || SPECS[under.kind]?.family !== "stirrer" || !s || !["electrode", "probe", "cell", "rod", "thermometer", "loop"].includes(s.family))
+    return false;
+  const r = Math.max(s.insert?.r ?? 0, s.w / 2);
+  return Math.abs(dx) < stirBarLength(c.kind) / 2 + 1 + r;
+}
+
 /** Where every item is drawn. `overrides`: items being dragged, at the given place (their children follow them). */
 export function layout(items: readonly Item[], overrides?: ReadonlyMap<string, Override>): Map<string, Pose> {
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -230,7 +251,7 @@ export function layout(items: readonly Item[], overrides?: ReadonlyMap<string, O
                 ? c.b + target.h - STOPPER.depth
                 : ins?.mode === "mouth"
                   ? c.b + target.h - 25
-                  : c.b + (target.opening?.floor ?? 3) + 3;
+                  : c.b + (target.opening?.floor ?? 3) + 3 + (overStirBar(byId, r.target, it.kind, r.dx ?? 0) ? STIR_BAR_H + 2 : 0);
           p = { x: c.x + (r.dx ?? 0), b: ins?.mode === "bridge" ? c.b + target.h - 55 : b, lying: false, dir: own };
           break;
         }

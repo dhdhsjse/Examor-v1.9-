@@ -3,7 +3,7 @@ import {
   clampH,
   copyItems,
   deleteItems,
-  dropItems,
+  descendants,
   duplicateItems,
   layout,
   pasteItems,
@@ -25,6 +25,7 @@ import { boils, OUTLET, surfaceArea, vaporize, vapourRoute } from "./evaporation
 import { SPECIES } from "./species";
 import { bulkOf, isMixing, mixAll, mixStep, settleZones, swirl as swirlContent, withPlume } from "./mixing";
 import { markHalf } from "./analysis";
+import { clashes, settleDrops, settleIds } from "./collide";
 import type { Answer } from "./answers";
 import { electrolyse, solve, terminalsOf, type End, type Wire } from "./circuit";
 import { INTERVALS, markPapers, newLogger, PORTS, readSensor, sensorOnPort, type Cable, type Channel, type Port } from "./instruments";
@@ -887,7 +888,9 @@ export function createLabStore(bench: BenchDoc = newBench()): LabStore {
     },
 
     addItem(kind, x, b) {
-      const r0 = addItem(snap.bench.items, kind, x, b);
+      const a = addItem(snap.bench.items, kind, x, b);
+      // (it lands where it crosses nothing)
+      const r0 = { ...a, items: settleDrops(a.items, [{ id: a.ids[0], x, b }]).items };
       // (an ion-migration strip comes wet with its salt solution)
       const r = kind === "migration-strip" ? { ...r0, items: r0.items.map((i) => (i.id === r0.ids[0] ? { ...i, content: soakedStrip() } : i)) } : r0;
       // (a wire loop let go into a solution takes some up)
@@ -898,7 +901,7 @@ export function createLabStore(bench: BenchDoc = newBench()): LabStore {
       if (!free.length) return;
       // glassware that lands lying down spills what it held
       const r = layDownSpills({
-        items: withLoopSamples(dropItems(snap.bench.items, free)),
+        items: withLoopSamples(settleDrops(snap.bench.items, free).items),
         spills: snap.bench.spills,
       });
       apply(r, r.events);
@@ -925,7 +928,7 @@ export function createLabStore(bench: BenchDoc = newBench()): LabStore {
     duplicateSelected() {
       if (!snap.selection.length) return;
       const r = duplicateItems(snap.bench.items, snap.selection);
-      commit(r.items, r.ids);
+      commit(settleIds(r.items, r.ids).items, r.ids);
     },
     copySelected() {
       if (!snap.selection.length) return;
@@ -935,7 +938,7 @@ export function createLabStore(bench: BenchDoc = newBench()): LabStore {
     paste() {
       if (!clip) return;
       const r = pasteItems(snap.bench.items, clip);
-      commit(r.items, r.ids);
+      commit(settleIds(r.items, r.ids).items, r.ids);
     },
     setLocked(ids, locked) {
       const want = new Set(ids);
@@ -951,14 +954,23 @@ export function createLabStore(bench: BenchDoc = newBench()): LabStore {
         if (i.rel.t === "on" && i.rel.target === id) return { ...i, rel: { ...i.rel, dx: -i.rel.dx } };
         return i;
       });
-      commit(turned);
+      // (turned round, its clamps' arms reach the other way: if that crosses something, the stand moves aside; with no room,
+      // it is not turned)
+      const moving = new Set([id, ...descendants(turned, id)]);
+      if (!clashes(turned, moving).length) return commit(turned);
+      const r = settleIds(turned, [id]);
+      if (!r.back.length) commit(r.items);
     },
     setClampHeight(id, h) {
       const it = snap.bench.items.find((i) => i.id === id);
       if (!it || it.rel.t !== "mounted" || it.locked || !Number.isFinite(h)) return;
       const nh = clampH(h);
       if (nh === it.rel.h) return;
-      commit(snap.bench.items.map((i) => (i.id === id && i.rel.t === "mounted" ? { ...i, rel: { ...i.rel, h: nh } } : i)));
+      // slid along its rod: it stops where it (and what it holds) crosses nothing
+      const stand = layout(snap.bench.items).get(it.rel.stand);
+      if (!stand) return;
+      const r = settleDrops(snap.bench.items, [{ id, x: stand.x, b: stand.b + nh, slideOn: it.rel.stand }]);
+      if (!r.back.length) commit(r.items);
     },
     undo() {
       const prev = past.pop();

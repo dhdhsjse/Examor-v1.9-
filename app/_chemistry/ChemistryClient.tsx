@@ -9,6 +9,6 @@ const ChemistryApp = dynamic(() => import("./ChemistryApp"), {
   loading: () => <div className="h-screen" style={{ background: "#faf8f3" }} />,
 });
 
-export default function ChemistryClient() {
-  return <ChemistryApp />;
+export default function ChemistryClient({ mode = "2d" }: { mode?: "2d" | "3d" }) {
+  return <ChemistryApp mode={mode} />;
 }

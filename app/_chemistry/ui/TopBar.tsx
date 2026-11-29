@@ -2,6 +2,8 @@
 
 import {
   ArrowLeft,
+  Box,
+  Camera,
   ChartLine,
   ChevronDown,
   Eraser,
@@ -16,6 +18,7 @@ import {
   FolderOpen,
   Globe,
   History,
+  Layers2,
   Library,
   Maximize,
   Moon,
@@ -40,6 +43,9 @@ import { EXPORT_EVENT } from "./DataDrawer";
 import { useFileState } from "../core/labFiles";
 import { ui, useUi } from "./uiState";
 import type { Theme } from "./theme";
+import { openInOther, useMode } from "./mode";
+import { quality, useQuality } from "./quality";
+import { PHOTO_EVENT } from "./Bench";
 
 /** Examor Lab · Chemistry, the menus, the bench's name and year, the theme and the language. */
 export function TopBar({ snap, theme, onTheme, onFit }: { snap: LabSnapshot; theme: Theme; onTheme: () => void; onFit: () => void }) {
@@ -48,6 +54,8 @@ export function TopBar({ snap, theme, onTheme, onFit }: { snap: LabSnapshot; the
   const shown = usePanels();
   const full = useFullscreen();
   const { bench } = snap;
+  const mode = useMode();
+  const q = useQuality();
 
   const file: MenuEntry[] = [
     {
@@ -190,30 +198,43 @@ export function TopBar({ snap, theme, onTheme, onFit }: { snap: LabSnapshot; the
       onSelect: () => ui.set({ particles: !uiNow.particles }),
     },
     "-",
+    // the same bench taken to the other lab (3D ⇄ 2D)
     {
-      id: "look-flat",
-      label: t("look.flat"),
-      checked: bench.look === "flat",
-      onSelect: () => actions.setLook("flat"),
+      id: "open-other",
+      label: t(mode === "3d" ? "view.open2d" : "view.open3d"),
+      icon: mode === "3d" ? Layers2 : Box,
+      onSelect: () => void openInOther(mode, snap.bench, snap.clock),
     },
-    {
-      id: "look-hand",
-      label: t("look.hand"),
-      checked: bench.look === "hand",
-      onSelect: () => actions.setLook("hand"),
-    },
-    {
-      id: "look-exam",
-      label: t("look.exam"),
-      checked: bench.look === "exam",
-      onSelect: () => actions.setLook("exam"),
-    },
+    // the drawing looks: the 2D lab's diagram only
+    ...(mode === "3d"
+      ? []
+      : ([
+          "-",
+          { id: "look-flat", label: t("look.flat"), checked: bench.look === "flat", onSelect: () => actions.setLook("flat") },
+          { id: "look-hand", label: t("look.hand"), checked: bench.look === "hand", onSelect: () => actions.setLook("hand") },
+          { id: "look-exam", label: t("look.exam"), checked: bench.look === "exam", onSelect: () => actions.setLook("exam") },
+        ] as MenuEntry[])),
     "-",
+    ...(mode === "3d"
+      ? ([
+          { id: "low-quality", label: t("view.lowQuality"), checked: q === "low", onSelect: () => quality.set(q === "low" ? "high" : "low") },
+          "-",
+        ] as MenuEntry[])
+      : []),
     { id: "fit", label: t("view.fit"), icon: Maximize, onSelect: onFit },
   ];
   // the graph of the Data Drawer: it does the work (it knows the channel shown and the tools)
   const ask = (how: string) => () => window.dispatchEvent(new CustomEvent(EXPORT_EVENT, { detail: how }));
+  const photo = (how: string) => () => window.dispatchEvent(new CustomEvent(PHOTO_EVENT, { detail: how }));
   const exp: MenuEntry[] = [
+    // (the 3D lab: a photo of the bench)
+    ...(mode === "3d"
+      ? ([
+          { id: "export-photo", label: t("export.photo"), icon: Camera, onSelect: photo("png") },
+          { id: "export-photo-library", label: t("export.photoLibrary"), icon: Library, onSelect: photo("library") },
+          "-",
+        ] as MenuEntry[])
+      : []),
     { id: "export-png", label: t("export.png"), icon: FileImage, onSelect: ask("png") },
     { id: "export-svg", label: t("export.svg"), icon: ChartLine, onSelect: ask("svg") },
     { id: "export-copy", label: t("export.copy"), icon: ClipboardCopy, onSelect: ask("copy") },
@@ -245,6 +266,9 @@ export function TopBar({ snap, theme, onTheme, onFit }: { snap: LabSnapshot; the
           </div>
           <span className="text-[15px] font-extrabold tracking-tight">{t("app.name")}</span>
           <span className="rounded-full bg-(--c-green) px-2 py-0.5 text-[11px] font-bold text-(--c-green-ink)">{t("app.chemistry")}</span>
+          <span className="rounded-full border border-(--c-edge) px-2 py-0.5 text-[11px] font-bold text-(--c-soft)" data-testid="lab-mode">
+            {t(mode === "3d" ? "app.mode3d" : "app.mode2d")}
+          </span>
         </div>
         <Menu label={t("menu.file")} entries={file} testid="menu-file" />
         <Menu label={t("menu.edit")} entries={edit} testid="menu-edit" />

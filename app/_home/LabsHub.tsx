@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import "./home.css";
 import "./labArt.css";
-import { ChemArt, Elec2dArt, ElecArt, follow, MechArt, unfollow, VideoArt } from "./labArt";
+import { Chem3dArt, ChemArt, Elec2dArt, ElecArt, follow, MechArt, unfollow, VideoArt } from "./labArt";
 import { LabLoading } from "./LabLoading";
 import { Arrow, BackArrow, rise } from "./parts";
 import type { Strings } from "./strings";
@@ -15,15 +15,16 @@ import { WindowButtons } from "./WindowButtons";
 // app/_chemistry, and the video lessons in app/_lessons). To add a lab, add a tile to its subject here.
 export default function LabsHub() {
   const { ready, s, dir, lang } = useHomeLang();
-  const [choosing, setChoosing] = useState(false);
-  // the 3D bench clicked: the lab's page takes a few seconds to come, a loading screen fills them
-  const [opening, setOpening] = useState(false);
+  // a lab with two versions (3D, 2D) clicked: which one
+  const [choosing, setChoosing] = useState<"elec" | "chem" | null>(null);
+  // a 3D lab chosen: its page takes a few seconds to come, a loading screen (with this text) fills them
+  const [opening, setOpening] = useState<string | null>(null);
   useEffect(() => {
     // back from the lab, the hub may come back as it was left (the browser's page cache): without the loading screen
     const back = (e: PageTransitionEvent) => {
       if (e.persisted) {
-        setOpening(false);
-        setChoosing(false);
+        setOpening(null);
+        setChoosing(null);
       }
     };
     window.addEventListener("pageshow", back);
@@ -52,14 +53,15 @@ export default function LabsHub() {
             <div className="hub-grid" style={{ "--n": 2 } as React.CSSProperties}>
               <Tile href="/lab" color="#2f6fe0" title={s.mechTitle} open={s.open} art={<MechArt />} />
               {/* Electricity has two benches (3D, and 2D to come): the tile asks which one */}
-              <Tile onClick={() => setChoosing(true)} color="#d98a0b" title={s.elecTitle} tag={s.elecTag} open={s.choose} art={<ElecArt />} />
+              <Tile onClick={() => setChoosing("elec")} color="#d98a0b" title={s.elecTitle} tag={s.elecTag} open={s.choose} art={<ElecArt />} />
             </div>
           </section>
 
           <section className="hub-section home-rise" style={rise(4)}>
             <h2>{s.chemistry}</h2>
             <div className="hub-grid">
-              <Tile href="/chemistry" color="#119b78" title={s.chemTitle} open={s.open} art={<ChemArt />} />
+              {/* Chemistry too: the 3D lab or the 2D one (diagrams) */}
+              <Tile onClick={() => setChoosing("chem")} color="#119b78" title={s.chemTitle} open={s.chooseLab} art={<ChemArt />} />
             </div>
           </section>
         </div>
@@ -71,14 +73,59 @@ export default function LabsHub() {
           </div>
         </section>
       </main>
-      {choosing && <ElecChooser s={s} onClose={() => setChoosing(false)} onOpen={() => setOpening(true)} />}
-      {opening && <LabLoading text={s.elecOpening} />}
+      {choosing === "elec" && (
+        <LabChooser
+          id="elec-choose"
+          title={s.elecChoose}
+          color="#d98a0b"
+          s={s}
+          onClose={() => setChoosing(null)}
+          onOpen={setOpening}
+          options={[
+            { href: "/electricity", title: s.elec3dTitle, art: <ElecArt />, loading: s.elecOpening },
+            { href: "/circuits", title: s.elec2dTitle, art: <Elec2dArt /> },
+          ]}
+        />
+      )}
+      {choosing === "chem" && (
+        <LabChooser
+          id="chem-choose"
+          title={s.chemChoose}
+          color="#119b78"
+          s={s}
+          onClose={() => setChoosing(null)}
+          onOpen={setOpening}
+          options={[
+            { href: "/chemistry/3d", title: s.chem3dTitle, art: <Chem3dArt />, loading: s.chemOpening },
+            { href: "/chemistry", title: s.chem2dTitle, art: <ChemArt /> },
+          ]}
+        />
+      )}
+      {opening && <LabLoading text={opening} />}
     </div>
   );
 }
 
-// Which electricity bench: the 3D one, or the 2D diagrams (/circuits: drawn there, then converted to the 3D bench).
-function ElecChooser({ s, onClose, onOpen }: { s: Strings; onClose: () => void; onOpen: () => void }) {
+interface Choice {
+  href: string;
+  title: string;
+  art: React.ReactNode;
+  /** opening it shows the loading screen with this text (the 3D labs take a few seconds to come) */
+  loading?: string;
+}
+
+// Which version of a lab: its 3D one or its 2D one (Electricity: the 3D bench or the 2D circuits; Chemistry: the 3D lab
+// or the 2D lab with its diagrams). One window for every lab that has two.
+function LabChooser(p: {
+  id: string;
+  title: string;
+  color: string;
+  s: Strings;
+  options: Choice[];
+  onClose: () => void;
+  onOpen: (loading: string) => void;
+}) {
+  const { onClose } = p;
   const first = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     first.current?.focus();
@@ -88,46 +135,42 @@ function ElecChooser({ s, onClose, onOpen }: { s: Strings; onClose: () => void; 
   }, [onClose]);
   return (
     <div className="hub-scrim" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="elec-choose" className="hub-sheet" style={{ "--c": "#d98a0b" } as React.CSSProperties}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={p.id}
+        className="hub-sheet"
+        style={{ "--c": p.color } as React.CSSProperties}
+        data-testid={p.id}
+      >
         <div className="hub-sheet-head">
-          <h2 id="elec-choose">{s.elecChoose}</h2>
-          <button type="button" className="hub-x" aria-label={s.close} onClick={onClose}>
+          <h2 id={p.id}>{p.title}</h2>
+          <button type="button" className="hub-x" aria-label={p.s.close} onClick={onClose}>
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
               <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
           </button>
         </div>
         <div className="hub-options">
-          <a
-            ref={first}
-            href="/electricity"
-            className="hub-option"
-            // a plain click opens the lab here (a new tab or window leaves this page as it is)
-            onClick={(e) => e.button === 0 && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && onOpen()}
-          >
-            <span className="hub-option-art">
-              <ElecArt />
-            </span>
-            <span className="hub-option-text">
-              <strong>{s.elec3dTitle}</strong>
-            </span>
-            <span className="hub-open">
-              {s.open}
-              <Arrow size={14} />
-            </span>
-          </a>
-          <a href="/circuits" className="hub-option">
-            <span className="hub-option-art">
-              <Elec2dArt />
-            </span>
-            <span className="hub-option-text">
-              <strong>{s.elec2dTitle}</strong>
-            </span>
-            <span className="hub-open">
-              {s.open}
-              <Arrow size={14} />
-            </span>
-          </a>
+          {p.options.map((o, k) => (
+            <a
+              key={o.href}
+              ref={k === 0 ? first : undefined}
+              href={o.href}
+              className="hub-option"
+              // a plain click opens the lab here (a new tab or window leaves this page as it is)
+              onClick={(e) => o.loading && e.button === 0 && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && p.onOpen(o.loading)}
+            >
+              <span className="hub-option-art">{o.art}</span>
+              <span className="hub-option-text">
+                <strong>{o.title}</strong>
+              </span>
+              <span className="hub-open">
+                {p.s.open}
+                <Arrow size={14} />
+              </span>
+            </a>
+          ))}
         </div>
       </div>
     </div>
@@ -156,7 +199,15 @@ function Tile(p: { href?: string; onClick?: () => void; color: string; title: st
       {inner}
     </a>
   ) : (
-    <button type="button" onClick={p.onClick} aria-haspopup="dialog" className="hub-card" style={style} onPointerMove={follow} onPointerLeave={unfollow}>
+    <button
+      type="button"
+      onClick={p.onClick}
+      aria-haspopup="dialog"
+      className="hub-card"
+      style={style}
+      onPointerMove={follow}
+      onPointerLeave={unfollow}
+    >
       {inner}
     </button>
   );
