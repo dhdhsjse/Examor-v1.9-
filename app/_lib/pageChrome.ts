@@ -1,5 +1,5 @@
 import { DEFAULT_MARGINS } from "./a4";
-import { blockHeight } from "./blockLayout";
+import { blockHeight, writtenLang } from "./blockLayout";
 import { chromeTextField, headerInset, headerInsetIn, defaultFooterId, defaultHeaderId, footerById, headerById, headerTemplateForStyle } from "./onboarding/headerFooterLibrary";
 import { encodeStyle, parseRich, plainText } from "./richText";
 import { scopePages } from "./onboarding/pageScope";
@@ -93,7 +93,9 @@ export function buildChrome(doc: ExamDoc, i: number, kind: ChromeKind, t: T, c =
     pageCount: doc.pages.length,
     margins: page.margins ?? DEFAULT_MARGINS,
     pageSize: pageSize(page),
-    lang: doc.meta.lang,
+    // (the language the exam is written in: an exam typed in Arabic but left in French gets Arabic headers and footers)
+    lang: writtenLang(doc),
+    paperLang: doc.meta.lang,
     now: new Date(),
     examTitle: doc.meta.title,
     t,

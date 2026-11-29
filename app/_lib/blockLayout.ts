@@ -135,6 +135,27 @@ function typedLang(b: Block): Lang {
   return lang;
 }
 
+// The language an exam is written in: on an exam left in French, Arabic when most of the letters typed in its questions and texts are
+// Arabic (its headers and footers are then Arabic too, pageChrome.ts). Nothing typed yet: the exam's.
+const writtenLangs = new WeakMap<Block[], Lang>();
+export function writtenLang(doc: { meta: ExamMeta; blocks: Block[] }): Lang {
+  if (doc.meta.lang !== "fr") return doc.meta.lang;
+  let lang = writtenLangs.get(doc.blocks);
+  if (!lang) {
+    let arabic = 0;
+    let latin = 0;
+    for (const b of doc.blocks) {
+      if (b.meta?.role) continue; // (not the header and footer themselves)
+      const text = writtenTexts(b).map((s) => plainText(s)).join(" ");
+      arabic += text.match(ARABIC)?.length ?? 0;
+      latin += text.match(LATIN)?.length ?? 0;
+    }
+    lang = arabic > latin ? "ar" : "fr";
+    writtenLangs.set(doc.blocks, lang);
+  }
+  return lang;
+}
+
 // The language a block is written in: its writing direction (Properties) when it has one, a header's own language, else the exam's.
 // On "Auto", a block typed in Arabic on an exam in French is written in Arabic (right to left, صحيح / خطأ, أ ب ج). (Not the other way
 // round: a question of an Arabic exam that is only a formula, "f(x) = 2x + 1", stays Arabic.)

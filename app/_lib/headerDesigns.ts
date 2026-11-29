@@ -63,6 +63,9 @@ export interface HeaderDesign {
   height: number;
   extra?: Extra[];
   defaults?: "motto" | "algeria" | "primary"; // own default texts: the Basmala, the top lines of an Algerian exam (and of a primary school)
+  // The language it is drawn in, whatever the exam's, until its texts are typed in another one (the Algerian designs: Arabic headers,
+  // also on an exam left in French)
+  lang?: Lang;
   draw: (k: Kit, c: DesignCtx) => void;
 }
 
@@ -889,7 +892,7 @@ export const HEADER_DESIGNS: HeaderDesign[] = [
     k.text([c.title, c.f.subject].filter(Boolean).join(` ${t.inSubject} `), W * 0.08 + 10, 113, W * 0.84 - 20, 17, { bold: true, align: "center" });
     k.text(`${t.name} : ${DOTS}${DOTS}      ${t.class} : ${DOTS_S}`, 0, 152, W * 0.7, 13);
     k.text(k.scoreText, W * 0.7, 152, W * 0.3, 13, { bold: true, align: "end" });
-  }, { extra: ["republic", "authority", "directorate"], defaults: "algeria" }),
+  }, { extra: ["republic", "authority", "directorate"], defaults: "algeria", lang: "ar" }),
   // The header of an Algerian primary school exam: the Republic and the Ministry in the middle, the school, the district and the level at the
   // start, the school year and the student's name (a dashed line to write it on) at the end, then "<exam> in <subject>" in a rounded frame.
   d("exam-primary-dz", "Primary school exam (Algeria)", "exam", "#1f2937", 158, (k, c) => {
@@ -912,7 +915,7 @@ export const HEADER_DESIGNS: HeaderDesign[] = [
     const inSubject = t.inSubject.replace(/\s*:$/, "");
     const framed = inSubject.length > 1 && plainText(c.title).includes(inSubject) ? c.title : [c.title, c.f.subject].filter(Boolean).join(` ${inSubject} `);
     k.text(framed, W * 0.14 + 12, 122, W * 0.72 - 24, 17, { bold: true, align: "center" });
-  }, { extra: ["republic", "authority", "district"], defaults: "primary" }),
+  }, { extra: ["republic", "authority", "district"], defaults: "primary", lang: "ar" }),
   // The header of the Algerian national exams (BAC, BEM), for a school exam too: the Republic in the middle, the Ministry and the directorate
   // side by side, the exam and its session, the level, then "<subject>" and the duration between two rules.
   d("exam-bac", "BAC style (Algeria)", "exam", "#1f2937", 152, (k, c) => {
@@ -931,7 +934,7 @@ export const HEADER_DESIGNS: HeaderDesign[] = [
     k.line([0, 118, W, 118], { color: k.A, sw: 1.4 });
     k.text(`${t.name} : ${DOTS}${DOTS}      ${t.class} : ${DOTS_S}`, 0, 130, W * 0.7, 13);
     k.text(k.scoreText, W * 0.7, 130, W * 0.3, 13, { bold: true, align: "end" });
-  }, { extra: ["republic", "authority", "directorate"], defaults: "algeria" }),
+  }, { extra: ["republic", "authority", "directorate"], defaults: "algeria", lang: "ar" }),
   d("exam-basmala", "With Basmala", "exam", "#065f46", 166, (k, c) => {
     const W = k.W;
     const t = c.t;
@@ -972,7 +975,7 @@ export const HEADER_DESIGNS: HeaderDesign[] = [
     k.text(`${t.class} : ${DOTS_S}      ${t.number} : ${DOTS_S}`, 10, y + 116, W * 0.74 - 20, 13);
     k.text(t.score, W * 0.74, y + 90, W * 0.26, 12, { bold: true, align: "center" });
     k.text(k.scoreValue, W * 0.74, y + 114, W * 0.26, 15, { bold: true, align: "center", ltr: true });
-  }, { extra: ["republic", "authority", "directorate"], defaults: "algeria" }),
+  }, { extra: ["republic", "authority", "directorate"], defaults: "algeria", lang: "ar" }),
   d("exam-compact", "Compact exam", "exam", "#1f2937", 82, (k, c) => {
     const W = k.W;
     const t = c.t;

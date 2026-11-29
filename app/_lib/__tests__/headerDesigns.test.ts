@@ -6,7 +6,8 @@ import { headerTemplates } from "../onboarding/headerFooterLibrary";
 import { BORDER_STYLES, DEFAULT_BORDER, borderBox, borderReach } from "../pageBorder";
 import { buildChrome } from "../pageChrome";
 import { AR, FR } from "../uiStrings";
-import type { ExamDoc, HeaderBlock, Lang, PageBorder } from "../types";
+import { createBlock } from "../blocks";
+import type { Block, ExamDoc, HeaderBlock, Lang, PageBorder } from "../types";
 
 const t = ((s: string) => s) as never;
 
@@ -127,8 +128,18 @@ describe("header designs", () => {
     const named = buildChrome(doc("ar"), 0, "header", t, { enabled: true, templateId: "header.exam-primary-dz", data: { title: "اختبار الفصل الأول في مادة الرياضيات" } }).find((b): b is HeaderBlock => b.type === "header")!;
     const framed = opsOf(named, "ar").ops.flatMap((o) => (o.k === "text" && o.text.startsWith("اختبار") ? [o.text] : []));
     expect(framed).toEqual(["اختبار الفصل الأول في مادة الرياضيات"]);
-    // the Algerian designs bring their top lines in French too
-    const fr = opsOf(headerOf(doc("fr"), "exam-bac"), "fr").ops.flatMap((o) => (o.k === "text" ? [o.text] : []));
+    // the Algerian designs are Arabic headers on an exam left in French too, with nothing typed
+    for (const id of ["exam-arabic-official", "exam-bac", "exam-primary-dz", "exam-arabic-table"]) {
+      const h = headerOf(doc("fr"), id);
+      expect(h.lang, id).toBe("ar");
+      expect(h.fields.school, id).toMatch(/^(ثانوية|ابتدائية) \.\.\.$/);
+      const texts = opsOf(h, "ar").ops.flatMap((o) => (o.k === "text" ? [o.text] : []));
+      expect(texts, id).toEqual(expect.arrayContaining(["الجمهورية الجزائرية الديمقراطية الشعبية", "وزارة التربية الوطنية"]));
+    }
+    // typed in French, they are French, with their top lines in French
+    const typedFr = buildChrome(doc("fr"), 0, "header", t, { enabled: true, templateId: "header.exam-bac", data: { school: "Lycée Ibn Khaldoun" } }).find((b): b is HeaderBlock => b.type === "header")!;
+    expect(typedFr.lang).toBeUndefined();
+    const fr = opsOf(typedFr, "fr").ops.flatMap((o) => (o.k === "text" ? [o.text] : []));
     expect(fr).toEqual(expect.arrayContaining(["République Algérienne Démocratique et Populaire", "Ministère de l'Éducation Nationale"]));
   });
 
@@ -143,8 +154,23 @@ describe("header designs", () => {
     }
     const fr = buildChrome(doc("ar"), 0, "header", t, { enabled: true, templateId: "header.algerian", data: { school: "Lycée Ibn Khaldoun", title: "Composition du premier trimestre" } }).find((b): b is HeaderBlock => b.type === "header")!;
     expect(fr.lang).toBe("fr");
-    // nothing typed: the exam's language
-    expect(headerOf(doc("fr"), "exam-bac").lang).toBeUndefined();
+    // nothing typed: the design's own language (Arabic for the Algerian ones), else the exam's
+    expect(headerOf(doc("fr"), "exam-bac").lang).toBe("ar");
+    expect(headerOf(doc("fr"), "classic-ruled-band").lang).toBeUndefined();
+  });
+
+  it("draws every header in the language the exam is written in, when it is left in French", () => {
+    const withText = (text: string): ExamDoc => {
+      const d = doc("fr");
+      return { ...d, blocks: [createBlock("text", "fr", d.pages[0].id, { text }) as Block] };
+    };
+    for (const id of ["classic-ruled-band", "exam-standard", "exam-ministry"]) {
+      const ar = headerOf(withText("اقرأ النص جيدا ثم أجب عن الأسئلة التالية"), id);
+      expect(ar.lang, id).toBe("ar");
+      expect(ar.fields.title, id).toBe("اختبار الفصل الأول");
+      // (written in French: French)
+      expect(headerOf(withText("Lisez le texte puis répondez aux questions"), id).lang, id).toBeUndefined();
+    }
   });
 
   it("has a French and an Arabic name for every design and family", () => {

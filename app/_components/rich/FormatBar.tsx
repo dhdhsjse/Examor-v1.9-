@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, Plus } from "lucide-react";
+import { KeepInView } from "./KeepInView";
 import { useEffect, useState, type ReactNode } from "react";
 import { DEFAULT_FONT, FILL_COLORS, FONT_CHOICES, TEXT_COLORS, fontStack, installedFonts } from "@/app/_lib/fonts";
 import type { RunStyle, StylePatch } from "@/app/_lib/richText";
@@ -110,110 +111,113 @@ export default function FormatBar({ style, baseFont, baseSize, onApply, onToggle
   const [hlPen, setHlPen] = usePen("highlight", "#fef08a");
   const keep = (e: React.MouseEvent) => e.preventDefault(); // keep the text selection
 
+  // (always fully in sight: moved back inside the page area when its text is near an edge)
   return (
-    <div className="flex items-center gap-0.5 rounded-lg border border-line bg-white p-1 shadow-[0_8px_24px_-8px_rgba(16,24,40,0.35)]" dir="ltr">
-      <FontSelect
-        value={style.font}
-        onChange={(font) => onApply({ font: font ?? null })}
-        defaultLabel={baseFont ?? DEFAULT_FONT}
-        className="h-7 w-24 truncate rounded-md border border-line bg-white px-1 text-[11px] text-ink outline-none focus:border-accent"
-      />
-      <Sep />
-      <button type="button" className={btn()} onMouseDown={keep} onClick={() => onApply({ size: Math.max(8, size - 1) })} title={t("Smaller")}>
-        <span className="text-xs font-semibold">A−</span>
-      </button>
-      <span className="w-7 text-center text-xs font-semibold tabular-nums text-ink" title={t("Font size")}>
-        {size}
-      </span>
-      <button type="button" className={btn()} onMouseDown={keep} onClick={() => onApply({ size: Math.min(72, size + 1) })} title={t("Bigger")}>
-        <span className="text-[13px] font-semibold">A+</span>
-      </button>
-      <Sep />
-      <button type="button" className={btn(style.b)} onMouseDown={keep} onClick={() => onToggle("b")} title={`${t("Bold")} (Ctrl+B)`}>
-        <b>B</b>
-      </button>
-      <button type="button" className={btn(style.i)} onMouseDown={keep} onClick={() => onToggle("i")} title={`${t("Italic")} (Ctrl+I)`}>
-        <i className="font-serif">I</i>
-      </button>
-      <button type="button" className={btn(style.u)} onMouseDown={keep} onClick={() => onToggle("u")} title={`${t("Underline")} (Ctrl+U)`}>
-        <u>U</u>
-      </button>
-      <button type="button" className={btn(style.x)} onMouseDown={keep} onClick={() => onToggle("x")} title={t("Strikethrough")}>
-        <s>S</s>
-      </button>
-      <button type="button" className={btn(style.sub)} onMouseDown={keep} onClick={() => onToggle("sub")} title={`${t("Subscript")} (Ctrl+,)`}>
-        <span className="text-[12px] leading-none">
-          x<sub className="text-[8px]">2</sub>
-        </span>
-      </button>
-      <button type="button" className={btn(style.sup)} onMouseDown={keep} onClick={() => onToggle("sup")} title={`${t("Superscript")} (Ctrl+.)`}>
-        <span className="text-[12px] leading-none">
-          x<sup className="text-[8px]">2</sup>
-        </span>
-      </button>
-      <Sep />
-      <ColorSplit
-        open={colors}
-        setOpen={(v) => {
-          setColors(v);
-          setHighlights(false);
-        }}
-        pen={textPen}
-        title={t("Text color")}
-        label={<span className="text-[13px] font-semibold">A</span>}
-        keep={keep}
-        on={!!style.color && style.color.toLowerCase() === textPen.toLowerCase()}
-        onPut={(on) => onApply({ color: on ? null : textPen })}
-      >
-        <ColorGrid
-          value={style.color}
-          autoLabel={t("Auto")}
-          onChange={(c) => {
-            if (c) setTextPen(c);
-            onApply({ color: c ?? null });
-            setColors(false);
-          }}
-          onCustom={(c) => {
-            setTextPen(c);
-            onApply({ color: c });
-          }}
+    <KeepInView>
+      <div className="flex items-center gap-0.5 rounded-lg border border-line bg-white p-1 shadow-[0_8px_24px_-8px_rgba(16,24,40,0.35)]" dir="ltr">
+        <FontSelect
+          value={style.font}
+          onChange={(font) => onApply({ font: font ?? null })}
+          defaultLabel={baseFont ?? DEFAULT_FONT}
+          className="h-7 w-24 truncate rounded-md border border-line bg-white px-1 text-[11px] text-ink outline-none focus:border-accent"
         />
-      </ColorSplit>
-      <ColorSplit
-        open={highlights}
-        setOpen={(v) => {
-          setHighlights(v);
-          setColors(false);
-        }}
-        pen={hlPen}
-        title={t("Highlight color")}
-        label={<span className="text-[13px] font-semibold">ab</span>}
-        keep={keep}
-        on={!!style.hl && style.hl.toLowerCase() === hlPen.toLowerCase()}
-        onPut={(on) => onApply({ hl: on ? null : hlPen })}
-      >
-        <ColorGrid
-          value={style.hl}
-          autoLabel={t("None")}
-          colors={FILL_COLORS}
-          onChange={(c) => {
-            if (c) setHlPen(c);
-            onApply({ hl: c ?? null });
+        <Sep />
+        <button type="button" className={btn()} onMouseDown={keep} onClick={() => onApply({ size: Math.max(8, size - 1) })} title={t("Smaller")}>
+          <span className="text-xs font-semibold">A−</span>
+        </button>
+        <span className="w-7 text-center text-xs font-semibold tabular-nums text-ink" title={t("Font size")}>
+          {size}
+        </span>
+        <button type="button" className={btn()} onMouseDown={keep} onClick={() => onApply({ size: Math.min(72, size + 1) })} title={t("Bigger")}>
+          <span className="text-[13px] font-semibold">A+</span>
+        </button>
+        <Sep />
+        <button type="button" className={btn(style.b)} onMouseDown={keep} onClick={() => onToggle("b")} title={`${t("Bold")} (Ctrl+B)`}>
+          <b>B</b>
+        </button>
+        <button type="button" className={btn(style.i)} onMouseDown={keep} onClick={() => onToggle("i")} title={`${t("Italic")} (Ctrl+I)`}>
+          <i className="font-serif">I</i>
+        </button>
+        <button type="button" className={btn(style.u)} onMouseDown={keep} onClick={() => onToggle("u")} title={`${t("Underline")} (Ctrl+U)`}>
+          <u>U</u>
+        </button>
+        <button type="button" className={btn(style.x)} onMouseDown={keep} onClick={() => onToggle("x")} title={t("Strikethrough")}>
+          <s>S</s>
+        </button>
+        <button type="button" className={btn(style.sub)} onMouseDown={keep} onClick={() => onToggle("sub")} title={`${t("Subscript")} (Ctrl+,)`}>
+          <span className="text-[12px] leading-none">
+            x<sub className="text-[8px]">2</sub>
+          </span>
+        </button>
+        <button type="button" className={btn(style.sup)} onMouseDown={keep} onClick={() => onToggle("sup")} title={`${t("Superscript")} (Ctrl+.)`}>
+          <span className="text-[12px] leading-none">
+            x<sup className="text-[8px]">2</sup>
+          </span>
+        </button>
+        <Sep />
+        <ColorSplit
+          open={colors}
+          setOpen={(v) => {
+            setColors(v);
             setHighlights(false);
           }}
-          onCustom={(c) => {
-            setHlPen(c);
-            onApply({ hl: c });
+          pen={textPen}
+          title={t("Text color")}
+          label={<span className="text-[13px] font-semibold">A</span>}
+          keep={keep}
+          on={!!style.color && style.color.toLowerCase() === textPen.toLowerCase()}
+          onPut={(on) => onApply({ color: on ? null : textPen })}
+        >
+          <ColorGrid
+            value={style.color}
+            autoLabel={t("Auto")}
+            onChange={(c) => {
+              if (c) setTextPen(c);
+              onApply({ color: c ?? null });
+              setColors(false);
+            }}
+            onCustom={(c) => {
+              setTextPen(c);
+              onApply({ color: c });
+            }}
+          />
+        </ColorSplit>
+        <ColorSplit
+          open={highlights}
+          setOpen={(v) => {
+            setHighlights(v);
+            setColors(false);
           }}
-        />
-      </ColorSplit>
-      <Sep />
-      <button type="button" className={btn()} onMouseDown={keep} onClick={() => onApply("clear")} title={t("Clear formatting")}>
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-          <path d="M4 3h9M8.5 3 6 13M3 14l10-10" />
-        </svg>
-      </button>
-    </div>
+          pen={hlPen}
+          title={t("Highlight color")}
+          label={<span className="text-[13px] font-semibold">ab</span>}
+          keep={keep}
+          on={!!style.hl && style.hl.toLowerCase() === hlPen.toLowerCase()}
+          onPut={(on) => onApply({ hl: on ? null : hlPen })}
+        >
+          <ColorGrid
+            value={style.hl}
+            autoLabel={t("None")}
+            colors={FILL_COLORS}
+            onChange={(c) => {
+              if (c) setHlPen(c);
+              onApply({ hl: c ?? null });
+              setHighlights(false);
+            }}
+            onCustom={(c) => {
+              setHlPen(c);
+              onApply({ hl: c });
+            }}
+          />
+        </ColorSplit>
+        <Sep />
+        <button type="button" className={btn()} onMouseDown={keep} onClick={() => onApply("clear")} title={t("Clear formatting")}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+            <path d="M4 3h9M8.5 3 6 13M3 14l10-10" />
+          </svg>
+        </button>
+      </div>
+    </KeepInView>
   );
 }
 

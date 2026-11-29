@@ -27,6 +27,7 @@ import {
 import { editRegions, fieldKey, fieldPatch, fieldValue, type EditField } from "@/app/_lib/editRegions";
 import { figureDef } from "@/app/_lib/figures";
 import { newId } from "@/app/_lib/id";
+import { blankLike } from "@/app/_lib/newExam";
 import { preloadImages, readImageFile } from "@/app/_lib/images";
 import { sizingAfterResize } from "@/app/_lib/blockLayout";
 import { insertSnippet, snippetFor } from "@/app/_lib/textSnippets";
@@ -748,6 +749,23 @@ export default function Editor({ start }: { start: Start }) {
     }
   };
 
+  // A new exam from `template` (the current one is kept in its history first, and stays in My exams).
+  const startExam = (template: Template, keep = true) => {
+    if (keep) keepCopy(tr("Before starting a new exam"));
+    exam.newFromTemplate(template);
+    setFile(null); // (a new exam: not in a file yet)
+    setEditing(null);
+    setSession((s) => s + 1);
+  };
+  // File → New exam (Ctrl+N): an empty exam with the page design of the one shown (its header and footer, page, language: newExam.ts).
+  const newBlankExam = () => {
+    keepCopy(tr("Before starting a new exam"));
+    exam.replaceDoc(blankLike(fullDoc, tr), { quiet: true });
+    setFile(null); // (a new exam: not in a file yet)
+    setEditing(null);
+    setSession((s) => s + 1);
+  };
+
   const open = async () => {
     let picked: Awaited<ReturnType<typeof openExamFile>>;
     try {
@@ -1036,6 +1054,11 @@ export default function Editor({ start }: { start: Start }) {
         setPreview(true);
         return;
       }
+      if (mod && !e.shiftKey && !e.altKey && key === "n") {
+        e.preventDefault();
+        if (!picker.open && !sheetWizard.open && !preview && !history && !myExams && !studio) newBlankExam();
+        return;
+      }
       // Ctrl+F and Ctrl+H: Find and replace (also while typing: the browser's own search would not know the page).
       if (mod && !e.altKey && (key === "f" || key === "h")) {
         e.preventDefault();
@@ -1192,6 +1215,7 @@ export default function Editor({ start }: { start: Start }) {
     resetPageChrome: exam.resetPageChrome,
     adoptHeader: exam.adoptHeader,
     newExam: () => setPicker({ open: true, mustPick: false }),
+    newBlankExam,
     applyDoc: (next, keepOld) => {
       if (keepOld) keepCopy(tr("Before changing the page layout"));
       // (made from the document shown: the correction sheet's own page layout while it is shown, never the whole file)
@@ -1281,11 +1305,7 @@ export default function Editor({ start }: { start: Start }) {
     openPicker: () => setPicker({ open: true, mustPick: false }),
     closePicker: () => setPicker({ open: false, mustPick: false }),
     pickTemplate: (template: Template) => {
-      if (!picker.mustPick) keepCopy(tr("Before starting a new exam"));
-      exam.newFromTemplate(template);
-      setFile(null); // (a new exam: not in a file yet)
-      setEditing(null);
-      setSession((s) => s + 1);
+      startExam(template, !picker.mustPick);
       setPicker({ open: false, mustPick: false });
     },
     preview,
