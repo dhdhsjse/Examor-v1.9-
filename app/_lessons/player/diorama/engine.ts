@@ -2,11 +2,14 @@ import * as THREE from "three";
 import type { DioramaModel } from "../../core/types";
 import { cloudSheet, rng } from "../clouds";
 import { buildBaghdad, type Model } from "./cities/baghdad-762";
+import { Post, cloudShade, withCloudShade } from "./post";
 
-// The diorama's drawing (the parts are in parts/, the cities in cities/; see README.md): one WebGL renderer and one canvas kept for the whole lesson (like the map's), a warm morning sky, the sun
-// and its shadows, a field of clouds the camera can fly through, and the model. It draws a frame only when asked (the scene asks
-// while its time runs, or when it is scrubbed). It watches its own speed and, on a slow computer, lowers its resolution, then turns
-// the shadows off, so the motion stays smooth; the scene's `stats` show what it chose.
+// The diorama's drawing (the parts are in parts/, the cities in cities/; see README.md): one WebGL renderer and one canvas kept for
+// the whole lesson (like the map's), a warm sky, the sun and its shadows, cloud shadows sweeping over the land, a field of clouds the
+// camera can fly through, and the model; then the finish that makes it read as a model on a table (post.ts: occlusion, the
+// tilt-shift blur, bloom, the grade). It draws a frame only when asked (the scene asks while its time runs, or when it is scrubbed).
+// It watches its own speed and, on a slow computer, gives things up step by step (LEVELS) so the motion stays smooth; the scene's
+// `stats` show what it chose. Its speed budget and the rules that keep it there: PERFORMANCE.md (`npm run check:diorama`).
 
 /** what the camera does: looks at (x, z), from `dist` metres, leaning back `tilt` degrees from straight down, facing `turn` (degrees
  * clockwise from north), through a lens of `fov` degrees */
@@ -19,11 +22,15 @@ export interface Aim {
   fov: number;
 }
 
-const SUN_AZ = (118 * Math.PI) / 180; // a morning sun over the Tigris
-const SUN_EL = (30 * Math.PI) / 180;
+// the sun behind the usual camera (which mostly faces north-east), so the facades we look at are lit, not grey against the light
+const SUN_AZ = (212 * Math.PI) / 180;
+const SUN_EL = (36 * Math.PI) / 180;
 const SUN = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL));
 const FOG = new THREE.Color("#dccfb4");
-const MAX_DPR = 1.5;
+// at most 1.25 screen pixels for one of the page's: on a laptop at 150% the model is drawn at 1600 × 900 and stretched to its
+// 1920 × 1080 (under the tilt-shift's blur it does not show), a third fewer pixels than in full; drawing all of them would not fit
+// the frame on a modest laptop's graphics (PERFORMANCE.md, rule 9)
+const MAX_DPR = 1.25;
 
 type Engine = {
   renderer: THREE.WebGLRenderer;
@@ -32,10 +39,15 @@ type Engine = {
   camera: THREE.PerspectiveCamera;
   sun: THREE.DirectionalLight;
   clouds: Clouds;
+  post: Post;
   models: Map<DioramaModel, Model>;
   shown: DioramaModel | null;
   level: number;
   frame: number;
+  /** the shadows' strength from the camera's height (0 high up, where a house's shadow is smaller than a pixel) */
+  shadowFade: number;
+  /** the shadow map was not redrawn while the shadows were off: redraw it as they come back */
+  shadowStale: boolean;
   size: [number, number];
   speed: { last: number; sum: number; n: number; fps: number };
 };
@@ -46,22 +58,25 @@ let E: Engine | null | undefined;
 export function engine(): Engine | null {
   if (E !== undefined) return E;
   try {
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", alpha: false, stencil: false });
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    // no antialiasing here: the scene is drawn into a picture (post.ts), whose final pass smooths the edges and makes the frame
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", alpha: false, stencil: false, depth: false });
+    renderer.info.autoReset = false; // counted over all the steps of a frame (stats)
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.shadowMap.autoUpdate = false; // redrawn every frame or every few (the speed watch decides)
+    renderer.shadowMap.autoUpdate = false; // redrawn only when the shadows' frame moves (aim)
     renderer.setClearColor(FOG);
     const canvas = renderer.domElement;
     canvas.className = "ls-dio-canvas";
 
     const scene = new THREE.Scene();
-    scene.background = FOG;
+    // no background colour: the sky dome covers every pixel nothing else does, so the picture's colour is never cleared (only its
+    // depth), a whole picture of memory written less each frame
+    scene.background = null;
     scene.fog = new THREE.Fog(FOG, 2000, 12000);
     scene.add(sky());
-    scene.add(new THREE.HemisphereLight("#c8dcef", "#9a8160", 1.25));
-    const sun = new THREE.DirectionalLight("#ffe2b8", 2.9);
+    // a low sky fill with a warm bounce from the ground, so the shadows stay blue and clean; a hard, warm sun
+    scene.add(new THREE.HemisphereLight("#b9d2ec", "#a8875c", 1.05));
+    const sun = new THREE.DirectionalLight("#ffe0b0", 3.3);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0004;
@@ -70,33 +85,127 @@ export function engine(): Engine | null {
     sun.shadow.camera.far = 9000;
     scene.add(sun, sun.target);
     const camera = new THREE.PerspectiveCamera(40, 16 / 9, 1, 40000);
+    // the clouds are not in the scene: post.ts draws them at half size over it (they are soft; drawn in full, a few hundred big
+    // see-through puffs over the whole picture were the dearest thing in the fall through them)
     const clouds = new Clouds();
-    scene.add(clouds.mesh);
-    E = { renderer, canvas, scene, camera, sun, clouds, models: new Map(), shown: null, level: 1, frame: 0, size: [0, 0], speed: { last: 0, sum: 0, n: 0, fps: 0 } };
+    E = { renderer, canvas, scene, camera, sun, clouds, post: new Post(), models: new Map(), shown: null, level: 0, frame: 0, shadowFade: 1, shadowStale: true, size: [0, 0], speed: { last: 0, sum: 0, n: 0, fps: 0 } };
   } catch {
     E = null;
   }
   return E;
 }
 
-/** build a model (once) and get it onto the graphics card, so the scene that shows it opens without waiting */
-export function prepare(model: DioramaModel) {
+/** build a model (once, now: the scene can show it at once) and get it ready on the graphics card (in the background, in short
+ * steps, so the page never freezes long): its textures sent one at a time, every shader compiled without blocking, then one hidden
+ * frame drawn, shadows and finish included, so the scene's first real frame has nothing left to prepare (PERFORMANCE.md, rules 4–5).
+ * The promise resolves when it is all ready. */
+export function prepare(model: DioramaModel): Promise<void> {
   const e = engine();
-  if (!e || e.models.has(model)) return;
-  const m = buildBaghdad(SUN);
+  if (!e) return Promise.resolve();
+  const known = ready.get(model);
+  if (known) return known;
+  const m = step("build", () => buildBaghdad(SUN));
   e.models.set(model, m);
-  m.textures.forEach((t) => e.renderer.initTexture(t));
-  show(model);
-  e.renderer.compile(e.scene, e.camera);
+  m.root.traverse((o) => {
+    if (o instanceof THREE.Mesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(withCloudShade);
+  });
+  const p = warm(e, model, m);
+  ready.set(model, p);
+  return p;
+}
+const ready = new Map<DioramaModel, Promise<void>>();
+/** let the page do its other work, then go on (a message, not setTimeout(0): browsers stretch those to 4 ms after a few) */
+const pause = () =>
+  new Promise<void>((r) => {
+    const c = new MessageChannel();
+    c.port1.onmessage = () => r();
+    c.port2.postMessage(0);
+  });
+
+/** a step of the background work, timed (`npm run check:diorama` reads these to say which step froze the page) */
+function step<T>(name: string, f: () => T): T {
+  const a = performance.now();
+  const v = f();
+  performance.measure(`diorama: ${name}`, { start: a, end: performance.now() });
+  return v;
 }
 
-/** put a model on the stage */
+async function warm(e: Engine, model: DioramaModel, m: Model) {
+  for (let i = 0; m.later.length; i++) {
+    await pause();
+    step(`later ${i}`, () => m.later.shift()?.());
+  }
+  // a painted canvas goes to the card as a picture made off the page's thread: sent as it is, the card would draw all its shapes
+  // (100,000 or more) in one go, freezing the page for seconds. All the pictures first (waiting for them does not block), then
+  // the sending (which would otherwise wait, blocking, behind a picture still being drawn)
+  for (const t of m.textures)
+    if (t.image instanceof HTMLCanvasElement && typeof createImageBitmap === "function") {
+      t.image = await createImageBitmap(t.image, { imageOrientation: "flipY" });
+      t.flipY = false; // done by the picture
+      t.needsUpdate = true;
+    }
+  for (const t of m.textures) {
+    await pause();
+    step(`texture ${(t.image as { width?: number }).width}`, () => e.renderer.initTexture(t));
+  }
+  await pause();
+  const shown = e.shown;
+  show(model);
+  // at the window's size (the scene's, near enough): its pictures are made now, not on its first frame
+  if (!e.size[0]) resize(window.innerWidth, window.innerHeight);
+  aim({ x: 0, z: 0, dist: 2000, tilt: 30, turn: 0, fov: 40 });
+  await e.post.compileAsync(e.renderer, () => [
+    e.renderer.compileAsync(e.scene, e.camera),
+    e.renderer.compileAsync(e.clouds.mesh, e.camera, e.scene),
+    e.renderer.compileAsync(casters(e.scene), e.sun.shadow.camera, e.scene),
+  ]);
+  await pause();
+  // the hidden frame: whatever was not ready yet (the shadows' shaders, buffers) is made now, not as the scene starts
+  const level = e.level;
+  e.level = 0;
+  e.shadowStale = true;
+  step("hidden frame", () => render(0));
+  e.level = level;
+  if (shown && shown !== model) show(shown);
+}
+
+/** what asks for the shadow pass's shaders: the shadow map draws each thing that casts a shadow with three's own depth material
+ * (its side turned round), so one copy per kind of caster with that material asks for the same shaders, to compile them ahead */
+function casters(scene: THREE.Scene) {
+  const out = new THREE.Scene();
+  const seen = new Set<string>();
+  const turned = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide } as const;
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || !o.castShadow || Array.isArray(o.material)) return;
+    const mat = o.material as THREE.Material;
+    const side = mat.shadowSide ?? turned[mat.side];
+    const many = o instanceof THREE.InstancedMesh;
+    const key = `${many}-${many && o.instanceColor !== null}-${side}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const depth = new THREE.MeshDepthMaterial({ side });
+    const copy = many ? new THREE.InstancedMesh(o.geometry, depth, 1) : new THREE.Mesh(o.geometry, depth);
+    if (many && o.instanceColor) (copy as THREE.InstancedMesh).setColorAt(0, new THREE.Color());
+    copy.receiveShadow = o.receiveShadow;
+    copy.frustumCulled = false;
+    out.add(copy);
+  });
+  return out;
+}
+
+/** put a model on the stage (each time a scene opens: its first frames are not counted by the speed watch) */
 export function show(model: DioramaModel) {
   const e = engine();
   if (!e) return null;
-  if (!e.models.has(model)) prepare(model);
+  e.frame = 0;
+  e.speed.sum = e.speed.n = 0;
+  if (!e.models.has(model)) void prepare(model);
+  // shown before its background work is done: what is left is done now
+  const m = e.models.get(model)!;
+  while (m.later.length) m.later.shift()?.();
   if (e.shown !== model) {
     for (const [k, m] of e.models) m.root.visible = k === model;
+    e.shadowStale = true;
     if (!e.models.get(model)!.root.parent) e.scene.add(e.models.get(model)!.root);
     e.clouds.smokeFrom(e.models.get(model)!.smoke);
     e.shown = model;
@@ -110,6 +219,8 @@ export function resize(w: number, h: number) {
   e.size = [w, h];
   e.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_DPR) * LEVELS[e.level].res);
   e.renderer.setSize(w, h, false);
+  const pr = e.renderer.getPixelRatio();
+  e.post.setSize(w * pr, h * pr);
   e.camera.aspect = w / h;
   e.camera.updateProjectionMatrix();
 }
@@ -137,8 +248,11 @@ export function aim(a: Aim) {
   const fog = e.scene.fog as THREE.Fog;
   fog.near = a.dist * 0.75 + 300;
   fog.far = a.dist * 3.4 + 6000;
-  // the shadows cover what the camera sees, sharper the closer it is
-  const reach = THREE.MathUtils.clamp(a.dist * (0.75 + Math.sin(t) * 1.1), 260, 3600);
+  // the shadows cover what the camera sees, sharper the closer it is. Their size goes in steps of 12% and their centre in steps of an
+  // eighth of their size, so the shadow map (everything that casts a shadow stands still) is redrawn only when a step is crossed,
+  // not every frame, and the shadows' edges do not crawl as the camera moves
+  const want = THREE.MathUtils.clamp(a.dist * (0.75 + Math.sin(t) * 1.1), 260, 3600);
+  const reach = Math.pow(1.12, Math.ceil(Math.log(want) / Math.log(1.12)));
   const sc = e.sun.shadow.camera;
   if (sc.right !== reach) {
     sc.left = -reach;
@@ -146,10 +260,19 @@ export function aim(a: Aim) {
     sc.top = reach;
     sc.bottom = -reach;
     sc.updateProjectionMatrix();
+    e.shadowStale = true;
   }
+  // high up, the shadows fade out: a house's shadow is smaller than a pixel there, and redrawing them cost ~9 ms (rule 6)
+  e.shadowFade = 1 - THREE.MathUtils.smoothstep(c.position.y, 2200, 3000);
   const ahead = a.dist * Math.sin(t) * 0.45;
-  e.sun.target.position.set(a.x + fwd.x * ahead, 0, a.z + fwd.z * ahead);
-  e.sun.position.copy(e.sun.target.position).addScaledVector(SUN, 4500);
+  const step = reach / 8;
+  const tx = Math.round((a.x + fwd.x * ahead) / step) * step;
+  const tz = Math.round((a.z + fwd.z * ahead) / step) * step;
+  if (tx !== e.sun.target.position.x || tz !== e.sun.target.position.z) {
+    e.sun.target.position.set(tx, 0, tz);
+    e.sun.position.copy(e.sun.target.position).addScaledVector(SUN, 4500);
+    e.shadowStale = true;
+  }
 }
 
 /** draw a frame at scene time `t` */
@@ -159,10 +282,26 @@ export function render(t: number) {
   const m = e.models.get(e.shown)!;
   const L = LEVELS[e.level];
   m.animate(t);
-  m.lod(e.camera.position, L.near);
-  if (L.shadowEvery && e.frame++ % L.shadowEvery === 0) e.renderer.shadowMap.needsUpdate = true;
+  // the far versions where things look as small as at `near` metres through a 32° lens (a wider lens: nearer)
+  const reach = (L.near * Math.tan(THREE.MathUtils.degToRad(16))) / Math.tan(THREE.MathUtils.degToRad(e.camera.fov / 2));
+  if (m.lod(e.camera.position, reach)) e.shadowStale = true; // what casts shadows changed
+  // the shadows are turned down, never off (turning them off and on would compile the shaders again, mid-flight)
+  // redrawn when the shadows' frame moved a step (aim) or they come back on
+  const shadows = L.shadows && e.shadowFade > 0;
+  e.sun.shadow.intensity = shadows ? e.shadowFade : 0;
+  if (!shadows) e.shadowStale = true;
+  else if (e.shadowStale) {
+    e.renderer.shadowMap.needsUpdate = true;
+    e.shadowStale = false;
+  }
+  e.frame++;
   e.clouds.update(t, e.camera);
-  e.renderer.render(e.scene, e.camera);
+  cloudShade.time.value = t;
+  e.renderer.info.reset();
+  // the tilt-shift band across the middle of the picture (where the camera looks); gentler high up, where the fall through the
+  // clouds should read as real before the city becomes a model
+  const dist = e.camera.position.distanceTo(look);
+  e.post.render(e.renderer, e.scene, e.camera, { center: 0.5, half: 0.13, amount: 0.017 * (1 - 0.7 * THREE.MathUtils.smoothstep(dist, 2600, 5000)), focus: dist }, L, e.clouds.mesh);
   watch(e);
 }
 
@@ -187,46 +326,51 @@ export function stats() {
   if (!e) return "WebGL unavailable";
   const i = e.renderer.info.render;
   const L = LEVELS[e.level];
-  return `${e.speed.fps.toFixed(0)} fps · level ${e.level} · resolution ${Math.round(L.res * 100)}% · shadows ${L.shadowEvery ? `1/${L.shadowEvery} frames` : "off"} · ${Math.round(i.triangles / 1000)}k triangles · ${i.calls} draws`;
+  const fx = [L.ao && "AO", L.dof && "tilt-shift", L.bloom && "bloom"].filter(Boolean).join("+") || "no effects";
+  const sh = !L.shadows ? "off" : e.shadowFade <= 0 ? "off (high up)" : "on";
+  return `${e.speed.fps.toFixed(0)} fps · level ${e.level} · resolution ${Math.round(L.res * 100)}% · shadows ${sh} · ${fx} · ${Math.round(i.triangles / 1000)}k triangles · ${i.calls} draws`;
 }
 
-/** what the speed watch can give up, step by step: resolution (a share of the screen's), how often the shadows are redrawn (0: no
- * shadows), and how far the full models reach before the simple far ones (metres) */
+/** what the speed watch can give up, step by step, the dearest first (measured on a modest laptop with `npm run check:diorama`;
+ * PERFORMANCE.md, rule 8): the occlusion (~2.5 ms at 1080p), then resolution (a share of the screen's; it cuts every step at once), then
+ * bloom, how far the palms stay in full (metres, as through a 32° lens), the shadows, and the tilt-shift blur last: it is what makes
+ * the model look. Only a change of resolution makes the pictures again. */
 const LEVELS = [
-  { res: 1, shadowEvery: 1, near: 1500 },
-  { res: 1, shadowEvery: 2, near: 1300 },
-  { res: 0.85, shadowEvery: 2, near: 1100 },
-  { res: 0.85, shadowEvery: 3, near: 900 },
-  { res: 0.72, shadowEvery: 3, near: 800 },
-  { res: 0.72, shadowEvery: 0, near: 700 },
-  { res: 0.6, shadowEvery: 0, near: 550 },
+  { res: 1, shadows: true, near: 1500, ao: true, dof: true, bloom: true },
+  { res: 1, shadows: true, near: 1500, ao: false, dof: true, bloom: true },
+  { res: 0.85, shadows: true, near: 1300, ao: false, dof: true, bloom: true },
+  { res: 0.85, shadows: true, near: 1100, ao: false, dof: true, bloom: false },
+  { res: 0.72, shadows: true, near: 1000, ao: false, dof: true, bloom: false },
+  { res: 0.72, shadows: false, near: 900, ao: false, dof: true, bloom: false },
+  { res: 0.6, shadows: false, near: 700, ao: false, dof: true, bloom: false },
+  { res: 0.6, shadows: false, near: 550, ao: false, dof: false, bloom: false },
 ] as const;
 
-/** the speed watch: over each 40 frames drawn in a row, too slow (under 42 a second) → one level down; comfortably fast twice in a
- * row → one up */
+/** the speed watch: over each 40 frames drawn in a row, too slow (under 38 a second) → one level down; comfortably fast three times
+ * in a row → one up (slow to change, so the picture does not flicker between levels) */
 let fastRuns = 0;
 function watch(e: Engine) {
   const now = performance.now();
   const dt = now - e.speed.last;
   e.speed.last = now;
   if (dt <= 0 || dt > 250) return; // a pause, not a frame
+  if (e.frame < 30) return; // the first frames of a scene: still settling
   e.speed.sum += dt;
   if (++e.speed.n < 40) return;
   const avg = e.speed.sum / e.speed.n;
   e.speed.fps = 1000 / avg;
   e.speed.sum = e.speed.n = 0;
   const was = e.level;
-  if (avg > 24) {
+  if (avg > 26) {
     fastRuns = 0;
     e.level = Math.min(LEVELS.length - 1, e.level + 1);
-  } else if (avg < 17.4 && ++fastRuns >= 2) {
+  } else if (avg < 17.4 && ++fastRuns >= 3) {
     fastRuns = 0;
     e.level = Math.max(0, e.level - 1);
   }
   if (e.level === was) return;
-  const on = LEVELS[e.level].shadowEvery > 0;
-  if (e.sun.castShadow !== on) e.sun.castShadow = on;
-  resize(...e.size);
+  // only a change of resolution makes the pictures again (a jolt): the other steps are switches
+  if (LEVELS[e.level].res !== LEVELS[was].res) resize(...e.size);
 }
 
 /** a dome of sky: deep blue overhead to a warm haze at the horizon (the fog's colour) */
@@ -260,11 +404,14 @@ function sky() {
     }),
   );
   m.frustumCulled = false;
-  m.renderOrder = -1;
+  // drawn after everything solid (at the very back, depth 1): only the pixels where the sky shows are shaded (rule 2)
+  m.renderOrder = 2;
   return m;
 }
 
-/** Clouds and smoke: soft puffs that always face the camera, sorted far to near each frame (they are see-through); one draw */
+/** Clouds and smoke: soft puffs that always face the camera, sorted far to near each frame (they are see-through); one draw, into
+ * post.ts's half-size picture of the clouds (colours already multiplied by their opacity), each puff fading where it meets the ground
+ * or a building in front of it (the scene's depth) */
 class Clouds {
   mesh: THREE.Mesh;
   private base: { x: number; y: number; z: number; size: number; rot: number; tile: number; tint: number; alpha: number }[] = [];
@@ -314,36 +461,63 @@ class Clouds {
       new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        uniforms: { uMap: { value: tex }, uLight: { value: new THREE.Color("#fff6e8") }, uShade: { value: new THREE.Color("#b8bfcc") } },
+        depthTest: false, // tested against the scene's depth in the shader
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        blendSrcAlpha: THREE.OneFactor,
+        blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+        uniforms: {
+          uMap: { value: tex },
+          uLight: { value: new THREE.Color("#fff6e8") },
+          uShade: { value: new THREE.Color("#b8bfcc") },
+          // set by post.ts as it draws them
+          tDepth: { value: null },
+          uNear: { value: 1 },
+          uFar: { value: 1000 },
+          uRes: { value: new THREE.Vector2(1, 1) },
+        },
         vertexShader: /* glsl */ `
           attribute vec3 iPos;
           attribute float iSize, iRot, iTile, iTint, iAlpha;
           varying vec2 vUv;
-          varying float vAlpha, vTint;
+          varying float vAlpha, vTint, vZ, vSize, vTest;
           void main() {
             vec4 mv = viewMatrix * vec4(iPos, 1.0);
+            // nothing in the model stands higher than ~100 m: a puff whose lowest point and the camera are both above 150 m is in front
+            // of all of it, and does not need to read the scene's depth (the smoke does)
+            vTest = (iPos.y - iSize * 0.71 < 150.0 || cameraPosition.y < 150.0) ? 1.0 : 0.0;
             float c = cos(iRot), s = sin(iRot);
             mv.xy += vec2(c * position.x - s * position.y, s * position.x + c * position.y) * iSize;
             // fade out as the camera comes into it (no hard edge cutting through the picture), and far away
             float d = -mv.z;
             vAlpha = iAlpha * smoothstep(iSize * 0.08, iSize * 0.55, d) * (1.0 - smoothstep(16000.0, 24000.0, d));
             vTint = iTint;
+            vZ = -mv.z;
+            vSize = iSize;
             vUv = vec2((uv.x + mod(iTile, 2.0)) * 0.5, (uv.y + 1.0 - floor(iTile / 2.0)) * 0.5);
             gl_Position = projectionMatrix * mv;
           }`,
         fragmentShader: /* glsl */ `
-          uniform sampler2D uMap;
+          #include <packing>
+          uniform sampler2D uMap, tDepth;
           uniform vec3 uLight, uShade;
+          uniform float uNear, uFar;
+          uniform vec2 uRes;
           varying vec2 vUv;
-          varying float vAlpha, vTint;
+          varying float vAlpha, vTint, vZ, vSize, vTest;
           void main() {
+            if (vAlpha < 0.004) discard;
             vec4 t = texture2D(uMap, vUv);
             float a = t.a * vAlpha;
+            if (vTest > 0.5) {
+              // behind the ground or a building: hidden, with a soft edge where it meets it
+              float scene = -perspectiveDepthToViewZ(texture2D(tDepth, gl_FragCoord.xy / uRes).x, uNear, uFar);
+              a *= clamp((scene - vZ) / max(vSize * 0.15, 1.0), 0.0, 1.0);
+            }
             if (a < 0.004) discard;
             vec3 c = mix(uShade, uLight, clamp(t.r * 1.15 - 0.1, 0.0, 1.0)) * vTint;
-            gl_FragColor = vec4(c, a);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
+            gl_FragColor = vec4(c * a, a);
           }`,
       }),
     );

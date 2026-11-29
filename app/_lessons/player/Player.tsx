@@ -210,10 +210,11 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
     // the painted world's coarse picture, fetched and sent to the graphics card as the lesson opens (while its first scenes play), so
     // the first map scene does not wait for it
     if (lesson.map?.tiles) mapGL()?.picture(lesson.map.tiles.dir + lesson.map.tiles.world.src, true);
-    // a diorama's model is built and sent to the graphics card as the lesson opens too (a second or so of work, done before Start
-    // is pressed rather than in the middle of the lesson)
+    // a diorama's model is built as the lesson opens too (about half a second), then made ready on the graphics card in the
+    // background, in short steps, before its scene comes (diorama/PERFORMANCE.md)
     const models = [...new Set(lesson.scenes.flatMap((s) => (s.type === "diorama" ? [s.model] : [])))];
-    const prep = models.length ? window.setTimeout(() => models.forEach(prepare), 60) : undefined;
+    // (the background part failing only means the scene does that work itself when it opens)
+    const prep = models.length ? window.setTimeout(() => models.forEach((m) => prepare(m).catch((err) => console.warn("diorama: preparing", m, err))), 60) : undefined;
     soundsOn(lesson.settings?.sounds !== false);
     if (lesson.settings?.sounds !== false) preload(lesson.scenes.flatMap((s) => (s.type !== "checkpoint" && s.sounds ? s.sounds.map((x) => x.src) : [])));
     return () => window.clearTimeout(prep);

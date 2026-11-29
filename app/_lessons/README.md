@@ -29,7 +29,9 @@ Follow them in order, every time. They keep every lesson at the same level inste
    and where the checkpoints go. Check it against the subject's rules for pacing and scene choice.
 3. **Build one scene fully**, the hardest or most typical one, in the full style: its caption, timings, sounds.
 4. **Check it** (section 2), then **compare it with the style's reference** (a reference frame, or the rules). If it looks
-   flatter, emptier or stiller than the reference, it isn't done.
+   flatter, emptier or stiller than the reference, it isn't done. A 3D (`diorama`) scene must also be **within its speed budget**:
+   `npm run check:diorama <id>` passes ([`player/diorama/PERFORMANCE.md`](player/diorama/PERFORMANCE.md)); its table goes in the
+   report.
 5. **Show that one scene** to the user and get it approved before building the rest.
 6. **Build the other scenes**, the same way, checking each.
 7. **Watch the whole lesson** from start to end, at normal speed, on a modest laptop: pacing, transitions, captions in time with
@@ -42,6 +44,10 @@ Sounds are always picked by ear by the user (real recordings, CC0 only); never a
 
 - `npx vitest run app/_lessons` opens every lesson in `public/lesson-files/` the way the player does. A file with a mistake is
   refused with a list of what is wrong and where (`scene 4 camera from: "span" must be a number above 0`). It must pass.
+- A lesson with a `diorama` scene: `npm run check:diorama <id>` times every camera pose on the graphics card (a frame within
+  16.7 ms; as the model opens, the page never frozen over 1 s and the model ready within 3 s; the first frame within 150 ms). It
+  must pass on the reference laptop. Over budget, the rules to look at are in
+  [`player/diorama/PERFORMANCE.md`](player/diorama/PERFORMANCE.md).
 - Open the lesson in the app (`/lessons`, the subject's course) and watch it. Screenshots of the important moments are the way to
   compare with a reference frame.
 - An imported file shows the same errors when it is added ("Add a lesson file").
@@ -197,9 +203,14 @@ A camera flying over a 3D model, built in code (`player/diorama/`). Models: `"ba
 | `cards` | as on the map |
 | `stats` | `true` shows the frame rate and the quality chosen (for testing; leave it out of finished lessons) |
 
-The model is built and sent to the graphics card as the lesson opens. The drawing watches its own speed and, on a slow computer,
-steps down (shadows redrawn less often, simpler far palms and houses nearer, fewer pixels, then no shadows), so the motion stays
-smooth. Example: `public/lesson-files/3d-test.json`.
+The model is built as the lesson opens (about half a second), then made ready on the graphics card in the background, in short
+steps (about 3 s): **a diorama scene never comes in the first 4 s of a lesson** (open with a title or a map scene). The picture gets
+a finish that makes the city read as a model on a table: a sharp band across the middle with blur above and below (tilt-shift),
+soft occlusion, cloud shadows, glow, a grade (`player/diorama/post.ts`). The drawing watches its own speed and, on a computer slower
+than the reference, steps down (no occlusion, fewer pixels, no glow, simpler far palms nearer, no shadows, the blur last), so the
+motion stays smooth. Example: `public/lesson-files/3d-test.json`.
+That step-down is only a safety net: every diorama scene must meet its speed budget at full quality
+([`player/diorama/PERFORMANCE.md`](player/diorama/PERFORMANCE.md), checked by `npm run check:diorama`).
 
 ---
 
@@ -211,7 +222,8 @@ smooth. Example: `public/lesson-files/3d-test.json`.
 - `player/scenes.tsx` — the title, timeline and compare scenes; `player/MapView.tsx` — the map scene; `player/DioramaView.tsx` —
   the diorama scene, drawn by `player/diorama/` (`engine.ts`: one three.js renderer kept for the lesson, sky, sun, clouds, the speed
   watch; `core/` and `parts/`: the building pieces, one folder per kind and one file per style; `cities/`: the models; its
-  `README.md` lists every part).
+  `README.md` lists every part). Before changing anything there, read its `PERFORMANCE.md`, and run `npm run check:diorama` before
+  and after the change.
 - `player/mapgl.ts` — the map's drawing, on the graphics card (WebGL 2): one canvas kept for the whole lesson, redrawn only on
   frames where something on the map changed. The camera's tilt, turn and drift move the canvas as a whole (CSS), which costs nothing.
   Text is drawn once by the browser into small pictures (`player/maplabels.ts`), so Arabic is shaped right. The world's coarse

@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import { rng } from "../../clouds";
-import { distTo, ribbon, smooth, type V2 } from "../core/lines";
+import { distanceGrid } from "../core/distance";
+import { ribbon, smooth, type V2 } from "../core/lines";
 import { Builder, Many, place, type Lod } from "../core/place";
-import { domeFar, unitBox, unitDome, unitVault } from "../parts/basic";
+import { unitBox, unitDome, unitVault } from "../parts/basic";
 import { boat } from "../parts/boats/river-boat";
 import { courtHouse } from "../parts/houses/mudbrick";
 import { palm, palmFar } from "../parts/trees/date-palm";
-import { roundTree, treeFar } from "../parts/trees/round";
+import { roundTree } from "../parts/trees/round";
 import { ringWall } from "../parts/walls/ring";
 import { waterMaterial } from "../parts/water/river";
 
@@ -25,11 +26,15 @@ export interface Model {
   anchors: Record<string, THREE.Vector3>;
   /** the living parts at scene time `t` (seconds): water, boats, birds, smoke */
   animate(t: number): void;
-  /** the near/far versions, switched by the distance from the camera (`reach`: metres where far begins) */
-  lod(cam: THREE.Vector3, reach: number): void;
+  /** the near/far versions, switched by the distance from the camera, height included (`reach`: metres where far begins); true when
+   * what casts shadows changed (the shadow map must be redrawn) */
+  lod(cam: THREE.Vector3, reach: number): boolean;
   /** smoke plumes: where they rise (the engine draws them with the clouds) */
   smoke: THREE.Vector3[];
   textures: THREE.Texture[];
+  /** work that can wait until after the build (painting the ground): the engine does one step at a time, between the page's other
+   * work, before it sends the textures (PERFORMANCE.md, rule 4) */
+  later: (() => void)[];
 }
 
 const TAU = Math.PI * 2;
@@ -103,33 +108,14 @@ function noise(seed: number) {
 const N1 = noise(7);
 const N2 = noise(19);
 
-/** a distance known everywhere, read from a grid made the first time it is asked (exact distances to long lines are slow) */
+/** a distance known everywhere, read from grids made the first time it is asked (a fine one over the detailed ground, a coarse one
+ * out to the horizon; core/distance.ts) */
 function gridded(lines: readonly (readonly V2[])[]) {
-  const make = (half: number, cell: number) => {
-    // only the lines' parts near enough to matter
-    const reach = half + 4000;
-    const parts = lines.map((l) => l.filter(([x, z]) => Math.abs(x) < reach && Math.abs(z) < reach)).filter((l) => l.length > 1);
-    const f = (x: number, z: number) => Math.min(...parts.map((l) => distTo(l, x, z)));
-    const n = Math.ceil((2 * half) / cell) + 1;
-    const v = new Float32Array(n * n);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) v[j * n + i] = f(-half + i * cell, -half + j * cell);
-    return (x: number, z: number) => {
-      const gx = Math.max(0, Math.min(n - 1.001, (x + half) / cell));
-      const gz = Math.max(0, Math.min(n - 1.001, (z + half) / cell));
-      const i = Math.floor(gx);
-      const j = Math.floor(gz);
-      const u = gx - i;
-      const w = gz - j;
-      const a = v[j * n + i] + (v[j * n + i + 1] - v[j * n + i]) * u;
-      const b = v[(j + 1) * n + i] + (v[(j + 1) * n + i + 1] - v[(j + 1) * n + i]) * u;
-      return a + (b - a) * w;
-    };
-  };
   let near: ((x: number, z: number) => number) | null = null;
   let far: ((x: number, z: number) => number) | null = null;
   return (x: number, z: number) => {
-    if (Math.abs(x) < CITY_HALF && Math.abs(z) < CITY_HALF) return (near ??= make(CITY_HALF, 40))(x, z);
-    return (far ??= make(FAR_HALF, 300))(x, z);
+    if (Math.abs(x) < CITY_HALF && Math.abs(z) < CITY_HALF) return (near ??= distanceGrid(lines, CITY_HALF, 40))(x, z);
+    return (far ??= distanceGrid(lines, FAR_HALF, 300))(x, z);
   };
 }
 const dRiver = gridded([TIGRIS]);
@@ -157,10 +143,14 @@ function suburbAt(x: number, z: number) {
 
 // ---- the ground: painted once in a canvas ----
 
-function paintGround(N: number, half: number, fine: boolean) {
-  const c = document.createElement("canvas");
-  c.width = c.height = N;
-  const g = c.getContext("2d")!;
+/** painted in steps (it pauses every few thousand shapes: each step is one short task; PERFORMANCE.md, rule 4), on a canvas kept in
+ * the computer's memory, so each step's drawing is done in that step (drawn by the graphics card, the shapes would all be drawn at
+ * once when the picture is sent: a freeze of a second or more) */
+function* paintGround(c: HTMLCanvasElement, half: number, fine: boolean) {
+  const N = c.width;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  let shapes = 0;
+  const STEP = 6000;
   const r = rng(fine ? 3 : 4);
   const s = N / (2 * half);
   g.setTransform(s, 0, 0, s, N / 2, N / 2); // world metres from here on
@@ -170,6 +160,7 @@ function paintGround(N: number, half: number, fine: boolean) {
   g.fillStyle = "#c4ab7e";
   g.fillRect(-half, -half, 2 * half, 2 * half);
   for (let i = 0; i < (fine ? 26000 : 9000); i++) {
+    if (++shapes % STEP === 0) yield;
     const x = (r() * 2 - 1) * half;
     const z = (r() * 2 - 1) * half;
     const n = N2(x / 900, z / 900);
@@ -190,6 +181,7 @@ function paintGround(N: number, half: number, fine: boolean) {
   const FIELD = ["#7b8f4c", "#8b9a52", "#6d8545", "#a8a160", "#9c8a5c", "#b4a46a", "#7f9450", "#5f7a40"];
   for (let i = -half / fw - 6; i < half / fw + 6; i++)
     for (let j = -half / fd - 6; j < half / fd + 6; j++) {
+      if (++shapes % STEP === 0) yield;
       const lx = i * fw;
       const lz = j * fd;
       const x = lx * ca - lz * sa;
@@ -225,6 +217,7 @@ function paintGround(N: number, half: number, fine: boolean) {
 
   // the groves' shade under the palms (and far away, where no palm is drawn, the groves themselves)
   for (let i = 0; i < (fine ? 60000 : 30000); i++) {
+    if (++shapes % STEP === 0) yield;
     const x = (r() * 2 - 1) * half;
     const z = (r() * 2 - 1) * half;
     const v = groveAt(x, z);
@@ -267,6 +260,7 @@ function paintGround(N: number, half: number, fine: boolean) {
 
   // the suburbs' ground
   for (let i = 0; i < (fine ? 30000 : 8000); i++) {
+    if (++shapes % STEP === 0) yield;
     const x = (r() * 2 - 1) * half;
     const z = (r() * 2 - 1) * half;
     const v = suburbAt(x, z);
@@ -275,11 +269,10 @@ function paintGround(N: number, half: number, fine: boolean) {
     g.fillRect(x, z, fine ? 10 : 60, fine ? 10 : 60);
   }
 
-  if (fine) paintCity(g, r, px);
-  return c;
+  if (fine) yield* paintCity(g, r, px);
 }
 
-function paintCity(g: CanvasRenderingContext2D, r: () => number, px: number) {
+function* paintCity(g: CanvasRenderingContext2D, r: () => number, px: number) {
   const disc = (rad: number, color: string) => {
     g.fillStyle = color;
     g.beginPath();
@@ -347,6 +340,7 @@ function paintCity(g: CanvasRenderingContext2D, r: () => number, px: number) {
   }
   // grain over all of it
   for (let i = 0; i < 40000; i++) {
+    if (i % 6000 === 0) yield;
     const rad = Math.sqrt(r()) * (R.moatOut + 10);
     const [x, z] = polar(rad, r() * TAU);
     g.fillStyle = r() < 0.5 ? "rgba(90,70,40,0.07)" : "rgba(255,245,220,0.07)";
@@ -371,20 +365,35 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
   const leafy = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 
   // ground: the near ground in detail, a coarse one out to the horizon under it
-  const tex = (c: HTMLCanvasElement) => {
+  const later: (() => void)[] = [];
+  /** a ground texture, painted later (one step of `later`) */
+  const tex = (N: number, half: number, fine: boolean, anisotropy: number) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = N;
     const t = new THREE.CanvasTexture(c);
+    const paint = paintGround(c, half, fine);
+    const next = () => {
+      if (!paint.next().done) later.unshift(next); // not finished: its next step comes first
+      else t.needsUpdate = true;
+    };
+    later.push(next);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
+    // sharper costs: 4 ~0.8 ms and 8 ~3 ms a frame on a modest laptop in wide views (PERFORMANCE.md, rule 3); the far ground, under
+    // the haze, none at all
+    t.anisotropy = anisotropy;
     textures.push(t);
     return t;
   };
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(FAR_HALF * 2, FAR_HALF * 2).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: tex(paintGround(1024, FAR_HALF, false)) }));
+  // the far ground has a hole where the near one is: drawn under it, it would cost a whole screen of pixels for nothing (rule 2)
+  const far = new THREE.Mesh(frame(FAR_HALF, CITY_HALF - 40), new THREE.MeshLambertMaterial({ map: tex(1024, FAR_HALF, false, 1) }));
   far.position.y = -2;
+  far.renderOrder = 0.5; // the ground after the buildings and trees: what they cover of it is never shaded
   far.receiveShadow = false;
   root.add(far);
-  const nearMat = new THREE.MeshLambertMaterial({ map: tex(paintGround(4096, CITY_HALF, true)), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const nearMat = new THREE.MeshLambertMaterial({ map: tex(4096, CITY_HALF, true, 2), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const near = new THREE.Mesh(new THREE.PlaneGeometry(CITY_HALF * 2, CITY_HALF * 2).rotateX(-Math.PI / 2), nearMat);
   near.receiveShadow = true;
+  near.renderOrder = 0.5;
   root.add(near);
 
   // water
@@ -428,15 +437,18 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
     }
   });
   const houses = new Many(unitBox());
-  // battlements on the main wall's outer edge and the outer wall
+  // battlements on the main wall's outer edge and the outer wall: too small to cast a shadow worth its cost, and gone from afar,
+  // where they are under a pixel (rule 6, 7); the same for the stair heads on the roofs
+  const crenels = new Many(unitBox(), "none");
+  const roofs = new Many(unitBox(), "none");
   between(R.mainWall[1], 19, (a0, a1) => {
     const n = Math.floor(((a1 - a0) * R.mainWall[1]) / 4.5);
     for (let i = 0; i < n; i++) {
       const a = a0 + ((a1 - a0) * (i + 0.5)) / n;
       const [x, z] = polar(R.mainWall[1] - 1, a);
-      houses.push(place(x, z, 2.2, 2.4, 1.6, a, 22), WALL);
+      crenels.push(place(x, z, 2.2, 2.4, 1.6, a, 22), WALL);
       const [ix, iz] = polar(R.mainWall[0] + 1, a);
-      if (i % 2 === 0) houses.push(place(ix, iz, 2, 1.6, 1.4, a, 22), WALL);
+      if (i % 2 === 0) crenels.push(place(ix, iz, 2, 1.6, 1.4, a, 22), WALL);
     }
   });
   between(R.outerWall[1], 12, (a0, a1) => {
@@ -444,7 +456,7 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
     for (let i = 0; i < n; i++) {
       const a = a0 + ((a1 - a0) * (i + 0.5)) / n;
       const [x, z] = polar(R.outerWall[1] - 1, a);
-      houses.push(place(x, z, 2, 2, 1.4, a, 10), WALL_DARK);
+      crenels.push(place(x, z, 2, 2, 1.4, a, 10), WALL_DARK);
     }
   });
 
@@ -492,9 +504,11 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
   }
 
   // ---- the houses of the ring ----
-  const courts = new Many(courtHouse(), unitBox());
-  const domes = new Many(unitDome(10), domeFar());
-  const trees = new Many(roundTree(), treeFar());
+  // only the palms have a far version: there are 10,000 of them at 44 triangles; the court houses, domes and trees are a few
+  // thousand under 50 triangles, cheap enough in full at any distance (and a court house's court still shows from far away)
+  const courts = new Many(courtHouse());
+  const domes = new Many(unitDome(10));
+  const trees = new Many(roundTree());
   const palms = new Many(palm(), palmFar());
   const BRICK = ["#d3b98f", "#cdb084", "#c7a676", "#dcc6a0", "#c19e70", "#d7bd93", "#e2d3b4", "#c9ab80", "#bd9a6c"];
   const brick = () => {
@@ -516,7 +530,7 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
       const cx = (r() < 0.5 ? -1 : 1) * (w / 2 - 2);
       const cz = (r() < 0.5 ? -1 : 1) * (d / 2 - 2);
       const p = new THREE.Vector3(cx, 0, cz).applyAxisAngle(new THREE.Vector3(0, 1, 0), -az);
-      houses.push(place(x + p.x, z + p.z, 3, 2.6 + r() * 1.5, 3, az, h), brick().multiplyScalar(1.04));
+      roofs.push(place(x + p.x, z + p.z, 3, 2.6 + r() * 1.5, 3, az, h), brick().multiplyScalar(1.04));
     } else if (roof < 0.39 && !big) {
       domes.push(place(x, z, Math.min(w, d) * 0.55, Math.min(w, d) * 0.35, Math.min(w, d) * 0.55, 0, h), r() < 0.2 ? "#5fa894" : "#e6dcc6");
     }
@@ -748,7 +762,9 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
   add(new THREE.Mesh(B.geometry(), solid));
   add(new THREE.Mesh(G.geometry(), glazed));
   const lods: Lod[] = [];
-  houses.meshes(solid, root, lods);
+  houses.meshes(solid, root, lods, true, 2);
+  crenels.meshes(solid, root, lods, false);
+  roofs.meshes(solid, root, lods);
   courts.meshes(solid, root, lods);
   domes.meshes(solid, root, lods);
   vaults.meshes(solid, root, lods);
@@ -760,7 +776,8 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
   // boats on the river, going down with the stream or poling up it
   const BOATS = 46;
   const sailing = new THREE.InstancedMesh(boatGeo, solid, BOATS);
-  sailing.castShadow = true;
+  // no shadow: the water does not show shadows, and what moves would make the shadow map redraw every frame
+  sailing.castShadow = false;
   sailing.frustumCulled = false;
   const trip = Array.from({ length: BOATS }, () => ({ s: r(), v: (r() < 0.6 ? 1 : -1) * (1.2 + r() * 2.6), lane: (r() - 0.5) * 0.62, size: 10 + r() * 9 }));
   trip.forEach((_, i) => sailing.setColorAt(i, new THREE.Color().setHSL(0.08, 0.35, 0.3 + r() * 0.15)));
@@ -822,18 +839,65 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
   };
   animate(0);
 
+  // the distance counts the camera's height: from high up a house is a pixel or two, and the far versions are enough (the whole city
+  // in full from 5 km up was half a million triangles)
   const lod = (cam: THREE.Vector3, reach: number) => {
-    const far = reach + Math.max(0, cam.y - 300) * 0.3;
+    const r2 = reach * reach;
+    let changed = false;
     for (const l of lods) {
-      const near = Math.hypot(cam.x - l.at.x, cam.z - l.at.z) < far;
-      l.hi.visible = near;
-      l.lo.visible = !near;
+      const d2 = (cam.x - l.at.x) ** 2 + cam.y ** 2 + (cam.z - l.at.z) ** 2;
+      if (l.lo) {
+        const near = d2 < r2;
+        if (l.hi.visible !== near && l.hi.castShadow) changed = true;
+        l.hi.visible = near;
+        l.lo.visible = !near;
+      }
+      if (l.shadowsWithin) {
+        const cast = d2 < r2 * l.shadowsWithin ** 2;
+        if (l.hi.castShadow !== cast) {
+          l.hi.castShadow = cast;
+          changed = true;
+        }
+      }
     }
+    return changed;
   };
-  return { root, anchors, animate, lod, smoke, textures };
+  return { root, anchors, animate, lod, smoke, textures, later };
 }
 
 const xz3 = ([x, z]: V2, y: number): [number, number, number] => [x, y, z];
+
+/** flat ground: the square ±`half` with a square hole ±`hole` in it, facing up, its texture across the whole square */
+function frame(half: number, hole: number) {
+  const ring = [
+    [-half, -half],
+    [half, -half],
+    [half, half],
+    [-half, half],
+    [-hole, -hole],
+    [hole, -hole],
+    [hole, hole],
+    [-hole, hole],
+  ];
+  const pos: number[] = [];
+  const uv: number[] = [];
+  for (const [x, z] of ring) {
+    pos.push(x, 0, z);
+    uv.push((x + half) / (2 * half), (half - z) / (2 * half)); // as a PlaneGeometry laid flat: north at the top of the picture
+  }
+  // four strips between the edges, each two triangles wound to face up (+y)
+  const idx: number[] = [];
+  for (let k = 0; k < 4; k++) {
+    const [o0, o1, i0, i1] = [k, (k + 1) % 4, 4 + k, 4 + ((k + 1) % 4)];
+    idx.push(o0, i0, o1, o1, i0, i1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(new Array(8).fill([0, 1, 0]).flat(), 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
 
 // the avenues' arcades run between the ring streets
 const AVENUE_SPANS: [number, number][] = [];

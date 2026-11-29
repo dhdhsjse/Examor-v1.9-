@@ -17,7 +17,10 @@ Falling out of the clouds onto a living city, then flying through it like a dron
    `"clouds"`) and falls (`"ease": "arrive"`) until the whole city shows: one flight, no cut.
 2. **Never still.** A camera move every 3–4 s; the water, boats, birds and smoke move all the time.
 3. **One plate at a time**, two at most, each on the thing the caption names, gone before the next.
-4. **Warm and real:** sandstone, mud brick, green glazed domes, palms; a low morning sun with long shadows; haze in the distance.
+4. **Warm and real:** sandstone, mud brick, green glazed domes, palms; a hard sun with long shadows; haze in the distance.
+6. **A model on a table** (lemo-opuscar's tilt-shift style): the player adds a sharp band across the middle with blur above and
+   below, soft occlusion, cloud shadows sweeping over the land, a little glow and a vignette, and a freshly painted grade. Frame
+   so the subject sits in the middle band.
 5. **No flat ground:** fields, groves, roads and banks painted round the city; the frame never shows plain empty colour.
 
 ## 1. Scenes
@@ -32,9 +35,10 @@ The model's own colours (no lesson colours on the buildings); the sides' colours
 ## 3. Motion
 
 - **Fall:** from `dist` about 5000 (above the clouds) to the whole city (about 2300), `fov` from 54 down to 42.
-- **Push in / sweep:** `dist` 500–900, `tilt` 35–55, `turn` changing 50–90° over a move.
-- **Whip** (1.5–1.8 s, `fov` a little wider) to a second place, then a slow move there.
-- **Rise:** back to `dist` 2500–3200, `tilt` 40–46, to place the city in its land and river.
+- **Lens:** below the clouds, a long lens: `fov` 30–36 (a wide lens kills the miniature look). Pitch `tilt` 45–55.
+- **Push in / sweep:** `dist` 700–1200, `tilt` 45–55, `turn` changing 50–90° over a move.
+- **Whip** (1.5–1.8 s, `fov` 36) to a second place, then a slow move there.
+- **Rise:** back to `dist` 3000–3600, `tilt` 45–50, to place the city in its land and river.
 
 ## 4. Text
 
@@ -44,6 +48,8 @@ Plates: a short name (a building, a gate, a river), and a kicker for what it bel
 
 - Turn the camera to face what the plate names, so the plate's stem stands in the middle of the picture.
 - Keep `stats: true` while testing on a modest laptop; remove it once the lesson is done.
+- A flight is only done when `npm run check:diorama <id>` passes (the rules: `player/diorama/PERFORMANCE.md`). A pose over
+  budget is fixed in the model or the engine, not by flying somewhere easier.
 
 ## Not built yet
 

@@ -49,20 +49,24 @@ export function place(x: number, z: number, sx: number, sy: number, sz: number, 
 /** a part drawn in two versions: the full one near the camera, a simpler one far away (switched each frame by the engine) */
 export interface Lod {
   hi: THREE.Object3D;
-  lo: THREE.Object3D;
+  /** the far version (an empty group when there is none); null: the full one at any distance */
+  lo: THREE.Object3D | null;
   at: THREE.Vector3;
+  /** the full version casts a shadow only within this many times the distance where the far one begins */
+  shadowsWithin?: number;
 }
 
 const CHUNK = 600; // metres: copies are grouped by squares this big, so the ones out of view are skipped whole
 
 /** many copies of one model: placements and colours given one by one, then made into instanced meshes, one per square of ground
- * (so what is out of view is not drawn), each with a simpler far version when `lo` is given */
+ * (so what is out of view is not drawn), each with a simpler far version when `lo` is given, or none at all far away (`"none"`:
+ * small things, like battlements, that are under a pixel from afar) */
 export class Many {
   private ms: THREE.Matrix4[] = [];
   private cs: THREE.Color[] = [];
   constructor(
     private geo: THREE.BufferGeometry,
-    private lo?: THREE.BufferGeometry,
+    private lo?: THREE.BufferGeometry | "none",
   ) {}
   push(m: THREE.Matrix4, c: THREE.ColorRepresentation) {
     this.ms.push(m);
@@ -71,7 +75,9 @@ export class Many {
   get count() {
     return this.ms.length;
   }
-  meshes(mat: THREE.Material, root: THREE.Object3D, lods: Lod[], shadows = true) {
+  /** `shadowsWithin`: they cast shadows only within that many times the distance where far versions begin (thousands of small
+   * shadows from far away are a few pixels each, and redrawing them all is the shadow map's dearest part; PERFORMANCE.md, rule 6) */
+  meshes(mat: THREE.Material, root: THREE.Object3D, lods: Lod[], shadows = true, shadowsWithin?: number) {
     const cells = new Map<string, number[]>();
     const p = new THREE.Vector3();
     this.ms.forEach((m, i) => {
@@ -81,9 +87,15 @@ export class Many {
       if (list) list.push(i);
       else cells.set(k, [i]);
     });
-    const make = (geo: THREE.BufferGeometry, ids: number[]) => {
+    // each square's mesh stands at the middle of its copies (not at the world's centre), so the renderer can draw the squares
+    // nearest first, and what they hide behind them is never shaded (PERFORMANCE.md, rule 2)
+    const back = new THREE.Matrix4();
+    const local = new THREE.Matrix4();
+    const make = (geo: THREE.BufferGeometry, ids: number[], at: THREE.Vector3) => {
       const im = new THREE.InstancedMesh(geo, mat, ids.length);
-      ids.forEach((id, j) => (im.setMatrixAt(j, this.ms[id]), im.setColorAt(j, this.cs[id])));
+      back.makeTranslation(-at.x, 0, -at.z);
+      ids.forEach((id, j) => (im.setMatrixAt(j, local.multiplyMatrices(back, this.ms[id])), im.setColorAt(j, this.cs[id])));
+      im.position.set(at.x, 0, at.z);
       im.castShadow = shadows;
       im.receiveShadow = true;
       im.instanceMatrix.needsUpdate = true;
@@ -91,16 +103,19 @@ export class Many {
       im.computeBoundingSphere();
       return im;
     };
-    for (const [k, ids] of cells) {
-      const hi = make(this.geo, ids);
+    for (const ids of cells.values()) {
+      const at = new THREE.Vector3();
+      ids.forEach((id) => at.add(p.setFromMatrixPosition(this.ms[id])));
+      at.divideScalar(ids.length).setY(0);
+      const hi = make(this.geo, ids, at);
       root.add(hi);
       if (this.lo) {
-        const lo = make(this.lo, ids);
+        const lo = this.lo === "none" ? new THREE.Group() : make(this.lo, ids, at);
+        lo.castShadow = false; // far away, a shadow is not worth its cost (PERFORMANCE.md, rule 6)
         lo.visible = false;
         root.add(lo);
-        const [cx, cz] = k.split(",").map(Number);
-        lods.push({ hi, lo, at: new THREE.Vector3((cx + 0.5) * CHUNK, 0, (cz + 0.5) * CHUNK) });
-      }
+        lods.push({ hi, lo, at, shadowsWithin });
+      } else if (shadows && shadowsWithin) lods.push({ hi, lo: null, at, shadowsWithin });
     }
   }
 }
