@@ -5,7 +5,7 @@ shared rules first: [`README.md`](README.md). Fields: [`../../README.md`](../../
 
 Before designing: load the lemo-opuscar skill and read its styles that fit (see step 1 of [`../../README.md`](../../README.md)).
 
-Built example: `public/lesson-files/3d-test.json` (the Round City of Baghdad, 762). A first test, waiting for review.
+Lessons to look at: [`references.md`](references.md).
 
 ## The feel in one line
 
@@ -17,11 +17,12 @@ Falling out of the clouds onto a living city, then flying through it like a dron
    `"clouds"`) and falls (`"ease": "arrive"`) until the whole city shows: one flight, no cut.
 2. **Never still.** A camera move every 3–4 s; the water, boats, birds and smoke move all the time.
 3. **One plate at a time**, two at most, each on the thing the caption names, gone before the next.
-4. **Warm and real:** sandstone, mud brick, green glazed domes, palms; a hard sun with long shadows; haze in the distance.
+4. **Warm and real:** the place's own materials and plants for its period (from sources, not guessed); a hard sun with long
+   shadows; haze in the distance.
+5. **No flat ground:** fields, groves, roads and banks painted round the city; the frame never shows plain empty colour.
 6. **A model on a table** (lemo-opuscar's tilt-shift style): the player adds a sharp band across the middle with blur above and
    below, soft occlusion, cloud shadows sweeping over the land, a little glow and a vignette, and a freshly painted grade. Frame
    so the subject sits in the middle band.
-5. **No flat ground:** fields, groves, roads and banks painted round the city; the frame never shows plain empty colour.
 
 ## 1. Scenes
 
@@ -31,6 +32,15 @@ One diorama scene of 15–22 s after a map scene. A typical flight: the fall to 
 ## 2. Picture
 
 The model's own colours (no lesson colours on the buildings); the sides' colours belong to the map. Glazed domes shine.
+
+- **Evening, dawn:** the model brings its own light (`light` in its city file). Cheat the sun round so both faces the camera sees are
+  lit: a low sun from one side left the far bank of a valley dark blue, read as a lake. Warm, but not orange: an orange haze over
+  ochre ground made the whole picture one flat colour.
+- **Mountains:** the ground is a height grid, lit by its slopes; it does not cast shadows on itself (at a low sun it was acne and a
+  black valley). Steep relief (cliffs over 150 m, ridges of 400 m and more) or it reads as flat from the helicopter's height.
+- **Small villages:** smoke from 2–3 hearths at most (more, at village scale, were white pillars).
+- **From a relief** (the region's real land) the scene can fall on into the model: the relief leaves into the clouds (`outro`
+  `"clouds"`), the model opens in them. The two look different (real land, a painted model): the white between them is the bridge.
 
 ## 3. Motion
 
@@ -49,7 +59,7 @@ Plates: a short name (a building, a gate, a river), and a kicker for what it bel
 - Turn the camera to face what the plate names, so the plate's stem stands in the middle of the picture.
 - Keep `stats: true` while testing on a modest laptop; remove it once the lesson is done.
 - A flight is only done when `npm run check:diorama <id>` passes (the rules: `player/diorama/PERFORMANCE.md`). A pose over
-  budget is fixed in the model or the engine, not by flying somewhere easier.
+  budget is fixed in the model or the engine, not by flying somewhere easier: `--parts --pose <the pose>` says what costs there.
 
 ## Not built yet
 

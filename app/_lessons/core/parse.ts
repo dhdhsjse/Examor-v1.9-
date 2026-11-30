@@ -1,5 +1,5 @@
 import { problems } from "./progress";
-import { DIORAMAS, SUBJECTS, type Lesson, type LonLat } from "./types";
+import { DIORAMA_PATHS, DIORAMAS, SUBJECTS, type Lesson, type LonLat } from "./types";
 
 // A lesson file read from anywhere (the app's own files, or one the user imports) is only played once it is known to be a lesson:
 // every field of the right kind, then its content consistent (core/progress.ts `problems`). The errors say where, for whoever wrote it.
@@ -86,6 +86,8 @@ export function parseLesson(raw: unknown): Parsed {
       const M = L.map;
       if (M.look !== undefined && M.look !== "parchment" && M.look !== "atlas") bad("map", '"look" must be "parchment" or "atlas"');
       str(M, "haze", "map", true);
+      if (M.world !== undefined && (typeof M.world !== "string" || !/^[a-z0-9-]+$/.test(M.world)))
+        bad("map", '"world" must be the name of a shared world map, like "earth"');
       if (M.tiles !== undefined) {
         const T = M.tiles;
         if (!isObj(T) || typeof T.dir !== "string" || !isObj(T.world) || typeof T.world.src !== "string" || !Array.isArray(T.levels))
@@ -97,6 +99,7 @@ export function parseLesson(raw: unknown): Parsed {
             num(l, "deg", lw, false);
             strList(l, "tiles", lw, false);
           });
+        if (isObj(T)) str(T, "credit", "map tiles", true);
       }
       objList(M, "labels", "map", (l, lw) => {
         str(l, "text", lw);
@@ -263,7 +266,7 @@ export function parseLesson(raw: unknown): Parsed {
           }
           if (s.intro !== undefined && s.intro !== "rise" && s.intro !== "clouds") bad(w, '"intro" must be "rise" or "clouds"');
           if (s.outro !== undefined) {
-            if (!isObj(s.outro) || s.outro.kind !== "dive") bad(w, '"outro" must be { kind: "dive", at? }');
+            if (!isObj(s.outro) || (s.outro.kind !== "dive" && s.outro.kind !== "clouds")) bad(w, '"outro" must be { kind: "dive" or "clouds", at? }');
             else num(s.outro, "at", `${w} outro`);
           }
           bool(s, "stats", w);
@@ -274,6 +277,22 @@ export function parseLesson(raw: unknown): Parsed {
             str(l, "kicker", lw, true);
             num(l, "at", lw);
             num(l, "until", lw);
+          });
+          const paths: readonly string[] = (DIORAMA_PATHS as Record<string, readonly string[]>)[s.model as string] ?? [];
+          objList(s, "lines", w, (l, lw) => {
+            str(l, "path", lw);
+            if (anchors && typeof l.path === "string" && !paths.includes(l.path))
+              bad(lw, paths.length ? `"path" must be one of ${paths.join(", ")}` : `"path": the model "${s.model}" has no lines`);
+            num(l, "at", lw);
+            num(l, "duration", lw);
+            color(l, lw);
+          });
+          objList(s, "pulses", w, (p, pw) => {
+            str(p, "anchor", pw);
+            if (anchors && typeof p.anchor === "string" && !anchors.includes(p.anchor)) bad(pw, `"anchor" must be one of ${anchors.join(", ")}`);
+            num(p, "at", pw);
+            num(p, "count", pw);
+            color(p, pw);
           });
           objList(s, "cards", w, (c, cw) => {
             num(c, "at", cw, false);

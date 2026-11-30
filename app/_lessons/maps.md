@@ -8,7 +8,8 @@ habits a subject uses is in its style (`styles/<subject>/`).
 |---|---|
 | write a map scene | section 1 |
 | set up the lesson's map | sections 2 and 4 |
-| know what the painted world is | section 3 |
+| know what the world under the map is | section 3 |
+| show one region close up in 3D, on its real land | section 6 |
 | (re)make the shared pictures | section 5 |
 
 ---
@@ -69,7 +70,7 @@ camera. Map → another type: end the map scene with `"outro": { "kind": "dive" 
 and `"hold": 0`, then the diorama scene with `"intro": "clouds"`, its camera starting high and falling (`"ease": "arrive"`).
 
 **Smoothness.** The map is drawn on the graphics card and stays smooth with many regions, lines and moves. What costs most is the
-camera sweeping fast, close up and tilted, over the painted world (new tiles stream in): keep such sweeps short.
+camera sweeping fast, close up and tilted, over the world's tiles (new tiles stream in): keep such sweeps short.
 
 ---
 
@@ -80,7 +81,7 @@ A lesson has one `map`; its map scenes show parts of it. Points are always `[lon
 ```json
 "map": {
   "look": "atlas",
-  "tiles": { "dir": "maps/painted/", "world": { "src": "world.jpg", "ppd": 8 }, "levels": [ … ] },
+  "world": "earth",
   "haze": "maps/haze.webp",
   "labels": [ { "text": "Red Sea", "at": [38, 20], "size": 1.2, "rotate": -55, "kind": "sea" } ],
   "water": [],
@@ -103,23 +104,26 @@ A lesson has one `map`; its map scenes show parts of it. Points are always `[lon
 | `regions` | areas that can be shown or revealed. `shape`: one outline (a list of points) or several (a list of outlines: a country and its islands, a group of countries). `from`: where it spreads from. `color`. `label` (`text`, `at`). `hatch`: drawn in stripes. |
 | `places` | named points: `name`, `at` |
 | `look` | `"atlas"` (dark blue sea, light labels) or `"parchment"` (default: pale land on a dark sea, dark labels) |
-| `tiles` | the **painted world**: a terrain picture under everything (below). With it, regions tint the terrain instead of covering it. |
+| `world` | the shared world map under everything, by name: `"earth"` (section 3). With it, regions tint the land instead of covering it. The player reads that map's own index when the lesson loads, so a new picture of the world reaches every lesson at once. (Older lessons copied the index into a `tiles` field; it still works.) |
 | `haze` | a picture of haze drifting over the map (`maps/haze.webp`, made by `scripts/gen-lesson-haze.py`) |
 | `labels` | names printed on the map itself (oceans, continents), which grow and shrink with it: `text`, `at`, `size` (degrees of latitude, default 3), `rotate` (degrees), `kind` (`"sea"`: italic blue-white; `"land"`, default) |
-| `water` | seas, lakes and gulfs as outlines, drawn over the regions so their coasts come out right (required; `[]` on a painted map) |
-| `land` | the land as outlines, when there is no painted world (else a pale block stands for the land) |
-| `borders` | lines between countries (not drawn on a painted world: they are in its picture) |
+| `water` | seas, lakes and gulfs as outlines, drawn over the regions so their coasts come out right (required; `[]` with `world`) |
+| `land` | the land as outlines, when there is no `world` (else a pale block stands for the land) |
+| `borders` | lines between countries (not drawn over a `world`: they are in its picture) |
 | `islands` | outlines drawn over the water |
 | `rivers` | lines |
 
 Which look and which extras to use is decided by the subject's style (`styles/<subject>/`).
 
-## 3. The painted world
+## 3. The Earth
 
-`public/lesson-files/maps/painted/` is a painting of the whole world (every country a muted colour of its own, the relief showing
-through, a glowing sea), made **once** and shared by every lesson: a coarse picture of the world plus two levels of sharper tiles, of
-which the player fetches only those the camera needs. Point a lesson at it with the `tiles` field written by the map script (next);
-don't write it by hand.
+`public/lesson-files/maps/earth/` is the real world, made **once** and shared by every lesson: Sentinel-2 cloudless imagery for the
+land, its relief shaded from real elevation (lit from the north-west, as map makers do), the sea shaded by its real depth (navy far
+out, teal over the shelves), today's borders as faint light lines for orientation. The same sources and colours as the 3D reliefs
+(section 6), so a map scene and a relief look like one place. A coarse picture of the world plus two levels of sharper tiles (20 and
+48 pixels a degree), of which the player fetches only those the camera needs. A lesson names it (`"world": "earth"`);
+remaking it (the script below) changes every lesson's map at once. Its credit line (the imagery's licence asks for it) is shown in a corner of every map
+scene that uses it.
 
 ## 4. Making a map with real countries
 
@@ -131,8 +135,12 @@ node scripts/gen-lesson-map.mjs scripts/lesson-maps/<lesson>.mjs public/lesson-f
 
 The spec (copy `scripts/lesson-maps/cold-war.mjs`) names each region as a **group of countries** (ISO 3166 numeric codes, e.g.
 `"818"` Egypt, `"840"` the USA; `"276W"` / `"276E"` West and East Germany), with its colour, start point and label, plus the places,
-the map labels, `tiles` and `haze`. The script merges each group into one outline, simplifies it, and writes the lesson's whole `map`
-(it replaces the old one; the scenes are kept). Run it again after changing the spec. Without `tiles` in the spec it also writes
+the map labels, `world` and `haze`. A region smaller than a country (a province, a military zone) is cut out of it by `clip`, a
+convex outline drawn by hand (`[lon, lat]` points; regions that share corner points meet without a gap). A lesson that comes close to
+one country (`span` under ~8) gives that country's outline as `rings` instead of `countries`, from Natural Earth 1:10m (the
+1:110m coast is visibly off up close). The script merges each group into one outline, simplifies it, and writes the lesson's whole
+`map`
+(it replaces the old one; the scenes are kept). Run it again after changing the spec. Without `world` in the spec it also writes
 `land` and `borders`, for a flat map.
 
 ---
@@ -142,5 +150,37 @@ the map labels, `tiles` and `haze`. The script merges each group into one outlin
 | Script | Does | When |
 |---|---|---|
 | `scripts/gen-lesson-map.mjs` | writes a lesson's `map` from a spec (section 4) | each new map lesson, each change to its regions |
-| `scripts/gen-lesson-tiles.py` | paints the world into `maps/painted/` (Natural Earth relief and countries; needs Python with numpy, scipy, Pillow) | once; only to change the painting itself |
+| `scripts/gen-lesson-earth.py` | makes the Earth's tiles in `maps/earth/` (section 3; needs Python with numpy, scipy, Pillow, and the borders from `node scripts/gen-lesson-map.mjs --countries <file>`) | once; only to change the world itself |
 | `scripts/gen-lesson-haze.py` | makes `maps/haze.webp` | once |
+| `scripts/gen-lesson-relief.py` | makes a relief's data (section 6) | each new relief |
+
+---
+
+## 6. Relief: one region in 3D, on its real land
+
+The Earth's tiles stop at 48 pixels a degree: up close (`span` under ~8) they get soft, and the land is flat. Where a lesson
+comes close to one region and its land matters (mountains, valleys, a coast), the scene can be a `diorama` on a **relief** instead:
+the region's real elevation and real satellite imagery, the heights exaggerated (×3) and lit by a low sun whose shadows are baked
+into the picture (so nothing shimmers in flight), the sea shaded by its real depth. Over it, only the lesson's data glows: a zone's
+edge drawn on (`lines`), rings on a place (`pulses`), name plates (`labels`), cards. It is a map, not a model on a table: its
+tilt-shift is gentle, the cloud layer thin and open over the place the camera comes down to. A relief scene usually opens high up
+(the land and the sea round the region), falls to the region as its edge is drawn, then pushes in on one place; it can leave into
+the clouds, into a 3D model of a village or city there (`"outro": { "kind": "clouds" }`).
+
+**Making one: data only.** A spec, `app/_lessons/core/reliefs/<name>.json` (copy `aures.json`): the centre (`origin`), the scale
+(`unit`: metres of land for one metre of the model, 50), the exaggeration, the sun, two levels (a **wide** one, the land around,
+~800 km, imagery zoom 9; a **fine** one where the camera comes close, ~160 km, imagery zoom 11), its `places` (`[lon, lat]`: what
+labels and pulses name) and its `paths` (lines: a zone's edge, copied from the lesson's map spec so the two agree). Add it to
+`core/reliefs.ts` (one import), then
+
+```
+python -I scripts/gen-lesson-relief.py <name>
+```
+
+downloads the tiles once (cached; each URL logged) and writes `public/lesson-files/maps/relief/<name>/`: each level's picture
+(`.webp`) and heights (`.bin`), and `meta.json`; about 2.5 MB. A lesson shows it as the model `"<name>-relief"`. Cameras are in the
+model's metres (×50 for the land: `dist` 7000 is 350 km away). It must pass `npm run check:diorama` like any model.
+
+**Sources and credit.** Elevation and sea depth: AWS Terrain Tiles (free, with credit). Imagery: Sentinel-2 cloudless **2016** by EOX
+(CC BY 4.0; later years are non-commercial: never use them). The credit line is shown in a corner of the scene (the model's
+`credit`). Not usable: Google, Bing, Esri, Mapbox or Maxar imagery, or any picture made by an image generator.

@@ -1,6 +1,8 @@
 // Cloud puffs, painted once in a canvas: a soft cumulus of many round blobs, white on top and a little grey-blue under. The map scene
-// rushes them past the camera as it dives into a diorama (MapView, outro "clouds"), and the diorama flies through a field of them
-// (diorama/engine.ts), so the two sides of the handover are the same clouds.
+// (or a diorama scene over a relief) rushes them past the camera as it dives into a diorama (outro "clouds": `cloudDive`), and the diorama flies through a
+// field of them (diorama/engine.ts), so the two sides of the handover are the same clouds.
+
+import type gsap from "gsap";
 
 const SIZE = 256;
 let sheet: HTMLCanvasElement | null = null;
@@ -69,4 +71,36 @@ export function cloudUrls(): string[] {
     return c.toDataURL("image/png");
   });
   return urls;
+}
+
+/** the puffs a scene dives through as it leaves into the clouds (outro "clouds"): where each starts (% of the stage), where it flies
+ * (share of the stage's width, outward), and when (seconds after the dive starts). Drawn as `.ls-cloudpuff` elements in a
+ * `.ls-cloudfly` layer, with a `.ls-cloudwash` over them */
+export const CLOUD_SPOTS = [
+  { left: 50, top: 50, dx: 0.02, dy: 0.01, delay: 0.55 },
+  { left: 38, top: 44, dx: -0.42, dy: -0.18, delay: 0.1 },
+  { left: 62, top: 42, dx: 0.44, dy: -0.2, delay: 0.2 },
+  { left: 42, top: 60, dx: -0.36, dy: 0.26, delay: 0.32 },
+  { left: 60, top: 58, dx: 0.4, dy: 0.24, delay: 0.42 },
+  { left: 50, top: 36, dx: 0.04, dy: -0.32, delay: 0.5 },
+  { left: 30, top: 54, dx: -0.5, dy: 0.06, delay: 0.62 },
+  { left: 70, top: 50, dx: 0.52, dy: 0.02, delay: 0.7 },
+  { left: 52, top: 64, dx: 0.06, dy: 0.34, delay: 0.8 },
+] as const;
+
+/** into the clouds, from `o` (the scene moves its own camera on): puffs rush past outward, and it ends in white, out of which the
+ * diorama scene after it opens */
+export function cloudDive(tl: gsap.core.Timeline, stage: HTMLElement, o: number, width: () => number) {
+  const u = cloudUrls();
+  stage.querySelectorAll<HTMLElement>(".ls-cloudpuff").forEach((el, i) => {
+    const s = CLOUD_SPOTS[i];
+    el.style.backgroundImage = `url("${u[i % u.length]}")`;
+    tl.fromTo(
+      el,
+      { autoAlpha: 0, scale: 0.3, x: 0, y: 0 },
+      { autoAlpha: 1, scale: 3.4, x: () => s.dx * width(), y: () => s.dy * width(), duration: 1.25, ease: "power2.in" },
+      o + s.delay,
+    );
+  });
+  tl.to(".ls-cloudwash", { autoAlpha: 1, duration: 0.55, ease: "power1.in" }, o + 1.05);
 }

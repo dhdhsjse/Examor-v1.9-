@@ -4,7 +4,10 @@
 // The spec (see scripts/lesson-maps/cold-war.mjs) names regions as groups of countries (ISO 3166 numeric codes); a group is merged
 // into one outline (the borders inside it dropped), simplified, and written into the lesson's map with the spec's places. The land
 // (every country but Antarctica, merged) and the borders between countries are written too, for the "atlas" look.
-// Germany can be cut along the inner German border (1949–1990): "276W" and "276E".
+// Germany can be cut along the inner German border (1949–1990): "276W" and "276E". A region can also be cut out of its countries by
+// `clip`, a convex outline (lon, lat) drawn by hand: a province, a military zone (see scripts/lesson-maps/1-november.mjs). For a lesson
+// that comes close to one country, `rings` gives that region's outlines directly (a finer coast: Natural Earth 1:10m) instead of
+// `countries`.
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
@@ -151,6 +154,32 @@ function borders() {
   return [...uses].filter(([, n]) => n > 1).flatMap(([i]) => splitAt180(arcs[i].map(([x, y]) => [x * UNIT, y * UNIT])));
 }
 
+// ---- clipping (Sutherland–Hodgman: any ring against a convex outline) ----
+function clipConvex(ring, clip) {
+  const sgn = Math.sign(clip.reduce((s, [x, y], i) => { const [x2, y2] = clip[(i + 1) % clip.length]; return s + x * y2 - x2 * y; }, 0));
+  const inside = (p, a, b) => sgn * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) >= 0;
+  const cross = (p, q, a, b) => {
+    const [x1, y1] = p, [x2, y2] = q, [x3, y3] = a, [x4, y4] = b;
+    const d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+    const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / d;
+    return [x1 + t * (x2 - x1), y1 + t * (y2 - y1)];
+  };
+  let out = ring;
+  for (let i = 0; i < clip.length && out.length; i++) {
+    const a = clip[i], b = clip[(i + 1) % clip.length];
+    const input = out;
+    out = [];
+    input.forEach((q, k) => {
+      const p = input[(k - 1 + input.length) % input.length];
+      if (inside(q, a, b)) {
+        if (!inside(p, a, b)) out.push(cross(p, q, a, b));
+        out.push(q);
+      } else if (inside(p, a, b)) out.push(cross(p, q, a, b));
+    });
+  }
+  return out.length >= 3 ? [...out, out[0]] : [];
+}
+
 // ---- simplifying ----
 function simplify(pts, tol) {
   if (pts.length <= 3) return pts;
@@ -212,20 +241,22 @@ const L = spec.land ?? {};
 const allIds = Object.keys(COUNTRIES).filter((id) => id !== "010");
 const map = {
   look: spec.look ?? "atlas",
-  // the painted world as tiles (scripts/gen-lesson-tiles.py): its index, read from public/lesson-files/<dir>
-  ...(spec.tiles && { tiles: { dir: spec.tiles, ...JSON.parse(readFileSync(new URL(`../public/lesson-files/${spec.tiles}index.json`, import.meta.url), "utf8")) } }),
+  // the shared world map under everything, by name (the player reads its tiles from public/lesson-files/maps/<world>/index.json)
+  ...(spec.world && { world: spec.world }),
   ...(spec.labels && { labels: spec.labels }),
   ...(spec.haze && { haze: spec.haze }),
   water: [],
-  ...(!spec.tiles && { land: tidy(mergeCountries(allIds), L.tolerance ?? 0.2, L.minArea ?? 0.4) }),
-  borders: spec.tiles ? [] : borders().map((b) => simplify(b, L.borderTolerance ?? 0.25).map(round)).filter((b) => b.length >= 2),
+  ...(!spec.world && { land: tidy(mergeCountries(allIds), L.tolerance ?? 0.2, L.minArea ?? 0.4) }),
+  borders: spec.world ? [] : borders().map((b) => simplify(b, L.borderTolerance ?? 0.25).map(round)).filter((b) => b.length >= 2),
   regions: {},
   places: spec.places,
 };
 for (const [k, r] of Object.entries(spec.regions)) {
-  const { countries, tolerance, minArea, ...rest } = r;
-  const shape = tidy(ringsOf(countries), tolerance ?? 0.12, minArea ?? 0.15);
-  if (!shape.length) throw new Error(`region "${k}": no outline for ${countries.join(", ")}`);
+  const { countries, rings: given, clip, tolerance, minArea, ...rest } = r;
+  const whole = given ?? ringsOf(countries);
+  const rings = clip ? whole.map((ring) => clipConvex(ring, clip)).filter((ring) => ring.length) : whole;
+  const shape = tidy(rings, tolerance ?? 0.12, minArea ?? 0.15);
+  if (!shape.length) throw new Error(`region "${k}": no outline for ${countries?.join(", ") ?? "its rings"}`);
   map.regions[k] = { shape, ...rest };
 }
 

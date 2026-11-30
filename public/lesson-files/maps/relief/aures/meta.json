@@ -1,0 +1,39 @@
+{
+ "levels": [
+  {
+   "name": "wide",
+   "box": [
+    1.5,
+    32.0,
+    10.5,
+    38.0
+   ],
+   "px": [
+    2048,
+    1661
+   ],
+   "grid": [
+    320,
+    260
+   ]
+  },
+  {
+   "name": "fine",
+   "box": [
+    5.6,
+    34.75,
+    7.4,
+    35.85
+   ],
+   "px": [
+    2048,
+    1528
+   ],
+   "grid": [
+    400,
+    299
+   ]
+  }
+ ],
+ "credit": "Sentinel-2 cloudless 2016 by EOX (CC BY 4.0) \u00b7 AWS Terrain Tiles"
+}

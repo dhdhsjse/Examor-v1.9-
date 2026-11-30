@@ -12,7 +12,7 @@ import { DioramaView } from "./DioramaView";
 import { mapGL } from "./mapgl";
 import { MapView } from "./MapView";
 import { CompareView, TimelineView, TitleView } from "./scenes";
-import { cueAll, preload, quietly, soundsOn } from "./sfx";
+import { cueAll, hold, preload, quietly, soundsOn, stopAll } from "./sfx";
 
 // The lesson player: plays the scenes one after the other and pauses on each checkpoint's question. The strip under the picture is
 // both the progress and a scrubber: click or drag anywhere on it, inside a scene too (←/→ move 5 s). How free the student is comes
@@ -206,8 +206,17 @@ export function Player({ lesson, t, uiDir, onClose }: { lesson: Lesson; t: T; ui
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.at, nonce]);
 
+  // a scene's effects end with it, and all sound ends when the lesson closes
   useEffect(() => {
-    // the painted world's coarse picture, fetched and sent to the graphics card as the lesson opens (while its first scenes play), so
+    stopAll();
+  }, [p.at, nonce]);
+  useEffect(() => () => stopAll(), []);
+  useEffect(() => {
+    hold(!playing);
+  }, [playing]);
+
+  useEffect(() => {
+    // the world's coarse picture (map.tiles), fetched and sent to the graphics card as the lesson opens (while its first scenes play), so
     // the first map scene does not wait for it
     if (lesson.map?.tiles) mapGL()?.picture(lesson.map.tiles.dir + lesson.map.tiles.world.src, true);
     // a diorama's model is built as the lesson opens too (about half a second), then made ready on the graphics card in the

@@ -1,111 +1,113 @@
-// The page side of `npm run check:diorama` (scripts/check-diorama-perf.mts bundles it, opens it in a headless browser and reads
-// `window.__DIORAMA_RESULT__`). For each model: prepares it the way the player does as the lesson opens (the build, then the
-// background work), noting the page's longest freeze; draws the scene's first frame; then times a frame at each camera pose given,
-// at full quality (level 0), on this computer's graphics card, and splits it into its steps with the card's own timers (GPU time,
-// not disturbed by the waiting). Uses only the engine's exports.
+// The page side of `npm run check:diorama` (scripts/check-diorama-perf.mts bundles it as `window.<name>`, opens it in a headless
+// browser and calls these one by one). With `--compare`, two copies are loaded in the same page: the engine as it is now and as it
+// was before (a snapshot or a git commit), each with its own canvas, measured in turns, so heat and other apps weigh on both alike.
+// Uses the engine's exports, and its objects as they are at run time (`engine()`'s fields), never its files' insides.
+import * as THREE from "three";
 import type { DioramaModel } from "../../app/_lessons/core/types";
 import { aim, engine, prepare, render, resize, show, type Aim } from "../../app/_lessons/player/diorama/engine";
 
-export interface ProbeJob {
-  model: DioramaModel;
-  poses: { name: string; aim: Aim }[];
+export interface Opening {
+  /** the build (the page is frozen while it runs) */
+  build: number;
+  /** the longest freeze of the page while the model is made ready (the build included) */
+  longestFreeze: number;
+  /** the engine's timed steps of the opening (ms), the longest first */
+  steps: [string, number][];
+  /** from the start until the model is ready on the card (the page is free most of that time) */
+  ready: number;
+  /** the scene's first frame (whatever was not made ready stalls it) */
+  firstFrame: number;
 }
-export interface ProbePose {
+/** a part of the model (meshes of one name: "houses", "palms", "ground"…) and what it costs */
+export interface Part {
   name: string;
-  /** a whole frame, everything on (ms): frames drawn one after the other, as the page does (the CPU preparing the next while the
-   * card draws this one), the time of each */
-  frame: number;
-  /** the page's own time to prepare a frame (JavaScript and three.js sending the drawing calls; ms, median) */
-  cpu: number;
-  /** the card's time for each step of the frame (ms, median): scene, shadows, clouds, ao, blur, bloom, final */
-  gpu: Record<string, number> | null;
-  draws: number;
+  /** the card's time it adds to a frame (ms; drawn, its shadows, what it hides) */
+  cost: number;
+  /** how far apart the measures were (ms): a cost under it is not told apart from nothing */
+  noise: number;
+  /** copies drawn (instances; 0 for a single mesh) and triangles, at this pose */
+  copies: number;
   triangles: number;
-}
-export interface ProbeResult {
-  gpu: string;
-  size: [number, number];
-  /** the screen's pixels for one of the page's (the device pixel ratio) */
-  dpr: number;
-  /** the pixels drawn (the canvas) */
-  canvas: [number, number];
-  models: {
-    model: DioramaModel;
-    /** the build (the page is frozen while it runs) */
-    build: number;
-    /** the longest freeze of the page while the model is made ready (the build included) */
-    longestFreeze: number;
-    /** the engine's timed steps of the opening (ms), the longest first */
-    steps: [string, number][];
-    /** from the start until the model is ready on the card (the page is free most of that time) */
-    ready: number;
-    firstFrame: number;
-    poses: ProbePose[];
-  }[];
-  error?: string;
-}
-
-declare global {
-  interface Window {
-    __DIORAMA_JOBS__: ProbeJob[];
-    __DIORAMA_SIZE__: [number, number];
-    __DIORAMA_RESULT__?: ProbeResult;
-  }
 }
 
 const now = () => performance.now();
 const median = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1];
-const round = (x: number) => Math.round(x * 10) / 10;
+const round = (x: number) => Math.round(x * 100) / 100;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function run(): Promise<ProbeResult> {
-  const [W, H] = window.__DIORAMA_SIZE__;
-  const dpr = window.devicePixelRatio || 1;
-  const e = engine();
-  if (!e) return { gpu: "none", size: [W, H], dpr, canvas: [0, 0], models: [], error: "WebGL unavailable" };
+type Engine = NonNullable<ReturnType<typeof engine>>;
+let e: Engine;
+let gl: WebGL2RenderingContext;
+let model: DioramaModel;
+let tq: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null = null;
+const px = new Uint8Array(4);
+
+/** waiting for the card to finish (reading a pixel back), so a time is the card's too. From the screen: reading a half-float picture
+ * this way fails at once, without waiting, and the work looks free */
+function finish() {
+  e.renderer.setRenderTarget(null);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+}
+
+/** a frame at full quality, the worst kind: the shadow map redrawn (it is, each time the camera crosses a step) */
+function full() {
+  e.level = 0;
+  e.shadowStale = true;
+  render(5);
+}
+
+// ---- the card's timers ----
+
+// around each drawing call of a frame (the steps follow post.ts: the scene, the clouds, occlusion, the blur's two steps, bloom's
+// three, the final pass), and around the shadow map's redraw inside the scene's. Only on while `steps` runs: on, they weigh on the
+// other measures (the page and the card stop working side by side)
+const STEPS = ["scene", "clouds", "ao", "blur", "blur", "bloom", "bloom", "bloom", "final"];
+let spans: { q: WebGLQuery; label: string }[] = [];
+let open: string | null = null;
+let timing = false;
+let call = 0;
+function begin(label: string | null) {
+  if (!tq || !timing) return;
+  if (open !== null) gl.endQuery(tq.TIME_ELAPSED_EXT);
+  open = label;
+  if (label === null) return;
+  const q = gl.createQuery()!;
+  gl.beginQuery(tq.TIME_ELAPSED_EXT, q);
+  spans.push({ q, label });
+}
+async function results(qs: WebGLQuery[]) {
+  for (let k = 0; k < 100 && !qs.every((q) => gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)); k++) await wait(4);
+  const disjoint = gl.getParameter(tq!.GPU_DISJOINT_EXT); // the card's clock jumped: not valid
+  const v = qs.map((q) => gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6);
+  qs.forEach((q) => gl.deleteQuery(q));
+  return disjoint ? null : v;
+}
+/** the card's time of `f`, over `n` calls in a row (ms each) */
+async function gpuTime(f: () => void, n = 6) {
+  if (!tq) return NaN;
+  f();
+  finish();
+  const q = gl.createQuery()!;
+  gl.beginQuery(tq.TIME_ELAPSED_EXT, q);
+  for (let i = 0; i < n; i++) f();
+  gl.endQuery(tq.TIME_ELAPSED_EXT);
+  finish();
+  const v = await results([q]);
+  return v ? v[0] / n : NaN;
+}
+
+// ---- the API ----
+
+/** the engine made, its canvas on the page, the timers ready; what the card is */
+export function init(size: [number, number]) {
+  const made = engine();
+  if (!made) throw new Error("WebGL unavailable");
+  e = made;
+  e.canvas.style.cssText = "position:absolute;left:0;top:0";
   document.body.appendChild(e.canvas);
-  const gl = e.renderer.getContext() as WebGL2RenderingContext; // three draws with WebGL 2
+  gl = e.renderer.getContext() as WebGL2RenderingContext; // three draws with WebGL 2
+  tq = gl.getExtension("EXT_disjoint_timer_query_webgl2");
   const info = gl.getExtension("WEBGL_debug_renderer_info");
-  const gpu = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-  const px = new Uint8Array(4);
-  // waiting for the graphics card to finish (reading a pixel back), so the time is the card's too, not only the CPU's. Read from the
-  // screen: reading a half-float picture this way fails at once, without waiting
-  const finish = () => {
-    e.renderer.setRenderTarget(null);
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  };
-  /** frames one after the other, waited for once at the end: the time of each, in the best of 5 runs (other apps and heat only
-   * ever slow a run down: the best is what this computer can do) */
-  const each = (f: () => void, n = 16) => {
-    f();
-    f();
-    finish();
-    let best = Infinity;
-    for (let k = 0; k < 5; k++) {
-      const a = now();
-      for (let i = 0; i < n; i++) f();
-      finish();
-      best = Math.min(best, (now() - a) / n);
-    }
-    return best;
-  };
-
-  // the card's timers, around each drawing call of a frame (the steps follow post.ts: the scene, occlusion, the blur's two steps,
-  // bloom's three, the final pass), and around the shadow map's redraw inside the scene's
-  const tq = gl.getExtension("EXT_disjoint_timer_query_webgl2") as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
-  const STEPS = ["scene", "clouds", "ao", "blur", "blur", "bloom", "bloom", "bloom", "final"];
-  let spans: { q: WebGLQuery; label: string }[] = [];
-  let open: string | null = null;
-  let timing = false; // only while gpuSteps runs: the timers must not weigh on the other measures
-  const begin = (label: string | null) => {
-    if (!tq || !timing) return;
-    if (open !== null) gl.endQuery(tq.TIME_ELAPSED_EXT);
-    open = label;
-    if (label === null) return;
-    const q = gl.createQuery()!;
-    gl.beginQuery(tq.TIME_ELAPSED_EXT, q);
-    spans.push({ q, label });
-  };
-  let call = 0;
   const draw = e.renderer.render.bind(e.renderer);
   e.renderer.render = (scene, camera) => {
     begin(STEPS[call++] ?? "other");
@@ -119,92 +121,200 @@ async function run(): Promise<ProbeResult> {
     shadowDraw(...args);
     begin(was);
   };
-  /** the card's time of each step over `n` frames (median), or null without timers */
-  const gpuSteps = async (frame: () => void, n = 12) => {
-    if (!tq) return null;
-    const per: Record<string, number[]> = {};
-    for (let i = 0; i < n; i++) {
-      spans = [];
-      call = 0;
-      timing = true;
-      frame();
-      begin(null);
-      timing = false;
-      finish();
-      const mine = spans;
-      spans = [];
-      // the results come a moment later
-      for (let k = 0; k < 50 && !mine.every((s) => gl.getQueryParameter(s.q, gl.QUERY_RESULT_AVAILABLE)); k++) await new Promise((r) => setTimeout(r, 4));
-      if (gl.getParameter(tq.GPU_DISJOINT_EXT)) continue; // the card's clock jumped: not a valid frame
-      const sum: Record<string, number> = {};
-      for (const s of mine) {
-        sum[s.label] = (sum[s.label] ?? 0) + gl.getQueryParameter(s.q, gl.QUERY_RESULT) / 1e6;
-        gl.deleteQuery(s.q);
-      }
-      for (const [k, v] of Object.entries(sum)) (per[k] ??= []).push(v);
-    }
-    return Object.fromEntries(Object.entries(per).map(([k, v]) => [k, round(median(v))]));
-  };
+  sizeWanted = size;
+  return { gpu: String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)), dpr: window.devicePixelRatio || 1, timers: !!tq };
+}
+let sizeWanted: [number, number] = [1280, 720];
 
-  const models: ProbeResult["models"] = [];
-  for (const job of window.__DIORAMA_JOBS__) {
-    // as the lesson opens: the model built, then made ready on the card in the background
-    const freezes: number[] = [];
-    const watch = new PerformanceObserver((l) => l.getEntries().forEach((x) => freezes.push(x.duration)));
-    watch.observe({ type: "longtask" });
-    let a = now();
-    open = null;
-    performance.clearMeasures();
-    const done = prepare(job.model);
-    const build = now() - a;
-    await done;
-    const ready = now() - a;
-    await new Promise((r) => setTimeout(r, 100)); // the last long tasks reported
-    watch.disconnect();
-    const steps = performance
-      .getEntriesByType("measure")
-      .filter((m) => m.name.startsWith("diorama: "))
-      .map((m) => [m.name.slice(9), Math.round(m.duration)] as [string, number])
-      .sort((a, b) => b[1] - a[1]);
-
-    show(job.model);
-    e.level = 0;
-    resize(W, H);
-    aim(job.poses[0].aim);
-    // the scene's first frame: whatever was not made ready in prepare stalls here
-    a = now();
-    render(0);
-    finish();
-    const first = now() - a;
-
-    const poses: ProbePose[] = [];
-    for (const p of job.poses) {
-      aim(p.aim);
-      const full = () => {
-        e.level = 0; // full quality, every frame (the speed watch would step down on a slow card)
-        e.shadowStale = true; // the worst frame: the shadow map redrawn (it is, each time the camera crosses a step)
-        render(5);
-      };
-      const frame = each(full);
-      const cpus: number[] = [];
-      for (let i = 0; i < 12; i++) {
-        finish();
-        const a = now();
-        full();
-        cpus.push(now() - a);
-      }
-      const cpu = round(median(cpus));
-      const draws = e.renderer.info.render.calls;
-      const triangles = e.renderer.info.render.triangles;
-      const gpu = await gpuSteps(full);
-      poses.push({ name: p.name, frame: round(frame), cpu, gpu, draws, triangles });
-    }
-    models.push({ model: job.model, steps, build: Math.round(build), longestFreeze: Math.round(Math.max(build, ...freezes)), ready: Math.round(ready), firstFrame: Math.round(first), poses });
-  }
-  return { gpu, size: [W, H], dpr, canvas: [e.canvas.width, e.canvas.height], models };
+/** the model made ready as the lesson does (the build, then the background work), then the scene's first frame at `first` */
+export async function openModel(m: DioramaModel, first: Aim): Promise<Opening> {
+  model = m;
+  const freezes: number[] = [];
+  const watch = new PerformanceObserver((l) => l.getEntries().forEach((x) => freezes.push(x.duration)));
+  watch.observe({ type: "longtask" });
+  performance.clearMeasures();
+  let a = now();
+  const done = prepare(m);
+  const build = now() - a;
+  await done;
+  const ready = now() - a;
+  await wait(100); // the last long tasks reported
+  watch.disconnect();
+  const steps = performance
+    .getEntriesByType("measure")
+    .filter((x) => x.name.startsWith("diorama: "))
+    .map((x) => [x.name.slice(9), Math.round(x.duration)] as [string, number])
+    .sort((x, y) => y[1] - x[1]);
+  show(m);
+  e.level = 0;
+  resize(...sizeWanted);
+  aim(first);
+  a = now();
+  render(0);
+  finish();
+  const firstFrame = now() - a;
+  return { build: Math.round(build), longestFreeze: Math.round(Math.max(build, ...freezes)), steps, ready: Math.round(ready), firstFrame: Math.round(firstFrame) };
 }
 
-run().then(
-  (r) => (window.__DIORAMA_RESULT__ = r),
-  (err) => (window.__DIORAMA_RESULT__ = { gpu: "?", size: window.__DIORAMA_SIZE__, dpr: window.devicePixelRatio, canvas: [0, 0], models: [], error: String(err instanceof Error ? err.stack : err) }),
-);
+/** the pixels drawn */
+export function canvas(): [number, number] {
+  return [e.canvas.width, e.canvas.height];
+}
+
+/** a frame's time at `a` (ms): frames drawn one after the other, as the page does (the page preparing the next while the card draws
+ * this one), waited for once at the end; the best of `runs` runs of `n` (other apps and heat only ever slow a run down) */
+export function frame(a: Aim, runs = 5, n = 16) {
+  aim(a);
+  full();
+  full();
+  finish();
+  let best = Infinity;
+  for (let k = 0; k < runs; k++) {
+    const t = now();
+    for (let i = 0; i < n; i++) full();
+    finish();
+    best = Math.min(best, (now() - t) / n);
+  }
+  return round(best);
+}
+
+/** the page's own time to prepare a frame at `a` (JavaScript and three.js sending the calls; ms, median), and what it drew */
+export function page(a: Aim) {
+  aim(a);
+  const ts: number[] = [];
+  for (let i = 0; i < 12; i++) {
+    finish();
+    const t = now();
+    full();
+    ts.push(now() - t);
+  }
+  return { cpu: round(median(ts)), draws: e.renderer.info.render.calls, triangles: e.renderer.info.render.triangles };
+}
+
+/** the card's time for each step of a frame at `a` (ms, median of `n` frames), or null without timers */
+export async function steps(a: Aim, n = 12) {
+  if (!tq) return null;
+  aim(a);
+  full();
+  finish();
+  const per: Record<string, number[]> = {};
+  for (let i = 0; i < n; i++) {
+    spans = [];
+    call = 0;
+    timing = true;
+    full();
+    begin(null);
+    timing = false;
+    finish();
+    const mine = spans;
+    spans = [];
+    const v = await results(mine.map((s) => s.q));
+    if (!v) continue;
+    const sum: Record<string, number> = {};
+    mine.forEach((s, k) => (sum[s.label] = (sum[s.label] ?? 0) + v[k]));
+    for (const [k, x] of Object.entries(sum)) (per[k] ??= []).push(x);
+  }
+  return Object.fromEntries(Object.entries(per).map(([k, v]) => [k, round(median(v))]));
+}
+
+/** what each part of the model costs at `a`: the card's time of a whole frame with it and without it, in turns (3 pairs, the
+ * median difference), the dearest first */
+export async function parts(a: Aim): Promise<Part[]> {
+  if (!tq) return [];
+  aim(a);
+  full();
+  const m = e.models.get(model)!;
+  const groups = new Map<string, THREE.Object3D[]>();
+  const add = (o: THREE.Object3D) => {
+    const name = o.name || "unnamed";
+    const list = groups.get(name) ?? [];
+    list.push(o);
+    groups.set(name, list);
+  };
+  m.root.children.forEach(add);
+  e.scene.children.forEach((o) => o.name && add(o)); // the sky
+  add(e.clouds.mesh);
+  // what is seen now stays as it is (the far versions are not switched while parts are hidden)
+  const lod = m.lod;
+  m.lod = () => false;
+  const out: Part[] = [];
+  try {
+    for (const [name, list] of groups) {
+      const shown = list.filter((o) => o.visible);
+      if (!shown.length) continue;
+      let copies = 0;
+      let triangles = 0;
+      for (const o of shown)
+        o.traverseVisible((x) => {
+          if (!(x instanceof THREE.Mesh)) return;
+          const g = x.geometry as THREE.BufferGeometry;
+          const tri = (g.index ? g.index.count : g.attributes.position.count) / 3;
+          const n = x instanceof THREE.InstancedMesh ? x.count : 1;
+          if (x instanceof THREE.InstancedMesh) copies += n;
+          triangles += tri * n;
+        });
+      const diffs: number[] = [];
+      for (let k = 0; k < 3; k++) {
+        const all = await gpuTime(full, 8);
+        shown.forEach((o) => (o.visible = false));
+        const without = await gpuTime(full, 8);
+        shown.forEach((o) => (o.visible = true));
+        diffs.push(all - without);
+      }
+      // how far apart the three were: a cost within that is not told apart from nothing
+      const noise = Math.max(...diffs) - Math.min(...diffs);
+      out.push({ name, cost: round(median(diffs)), noise: round(noise), copies, triangles: Math.round(triangles) });
+    }
+  } finally {
+    m.lod = lod;
+  }
+  return out.sort((x, y) => y.cost - x.cost);
+}
+
+/** the picture at `a` (a JPEG data URL), as the lesson shows it */
+export function shot(a: Aim) {
+  aim(a);
+  full();
+  full();
+  return e.canvas.toDataURL("image/jpeg", 0.85);
+}
+
+/** how fast the card is right now: the card's time of a fixed piece of work (a picture-sized pass reading a texture many times; ms).
+ * The same work every run, so a slower result means a hot or busy card, not slower code */
+let gauge: { mesh: THREE.Mesh; cam: THREE.Camera; target: THREE.WebGLRenderTarget } | null = null;
+export async function calibrate() {
+  if (!gauge) {
+    const data = new Uint8Array(512 * 512 * 4);
+    for (let i = 0; i < data.length; i++) data[i] = (i * 2654435761) >>> 24;
+    const tex = new THREE.DataTexture(data, 512, 512);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.magFilter = tex.minFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { t: { value: tex } },
+      vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+      fragmentShader: `
+        uniform sampler2D t;
+        varying vec2 vUv;
+        void main() {
+          vec4 c = vec4(0.0);
+          for (int i = 0; i < 24; i++) c += texture2D(t, vUv * (1.0 + float(i) * 0.37) + float(i) * 0.11);
+          gl_FragColor = c / 24.0;
+        }`,
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.frustumCulled = false;
+    gauge = { mesh, cam: new THREE.OrthographicCamera(), target: new THREE.WebGLRenderTarget(1600, 900) };
+  }
+  const { mesh, cam, target } = gauge;
+  const pass = () => {
+    e.renderer.setRenderTarget(target);
+    e.renderer.render(mesh, cam);
+  };
+  const v: number[] = [];
+  for (let k = 0; k < 3; k++) v.push(await gpuTime(pass, 10));
+  return round(Math.min(...v));
+}

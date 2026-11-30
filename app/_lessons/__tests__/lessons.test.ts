@@ -232,9 +232,9 @@ describe("drawing lines on the map", () => {
   });
 });
 
-describe("the painted world's tiles", () => {
+describe("the Earth's tiles", () => {
   const tiles: NonNullable<MapData["tiles"]> = {
-    dir: "maps/painted/",
+    dir: "maps/earth/",
     world: { src: "world.jpg", ppd: 8 },
     levels: [
       { z: 1, ppd: 20, deg: 30, tiles: ["0_60", "-30_60", "0_30", "150_60", "-180_60"] },

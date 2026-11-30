@@ -4,18 +4,22 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useRef } from "react";
 import type { DioramaCamera, DioramaScene } from "../core/types";
-import { aim, anchor, engine, project, render, resize, show, stats, type Aim } from "./diorama/engine";
+import { CLOUD_SPOTS, cloudDive } from "./clouds";
+import { aim, anchor, credit, engine, glowLine, glowRing, project, render, resize, show, stats, type Aim } from "./diorama/engine";
 import type { OnTimeline } from "./scenes";
 
 gsap.registerPlugin(useGSAP);
 
 // The diorama scene: a camera flying over a 3D model (a city), directed like the map's: it pushes in, sweeps round, whips. It can open
 // in the clouds a map scene dived into (intro "clouds"), so the flight goes on from the map into the model. Name plates stand on
-// points of the model on thin stems; cards beside it as on the map. The drawing is diorama/engine.ts; this builds the timeline and
-// asks for a frame each time the scene's time moves.
+// points of the model on thin stems; cards beside it as on the map. Over a relief (a region's real land), glowing lines along its
+// named paths and pulses on its points. It can leave into the clouds, into another diorama scene. The drawing is diorama/engine.ts;
+// this builds the timeline and asks for a frame each time the scene's time moves.
 
 const EASES = { smooth: "power3.inOut", whip: "expo.inOut", gentle: "sine.inOut", arrive: "power3.out" } as const;
 const FOV = 40;
+const FIRE = "#ffa53a";
+const easeOut = (x: number) => 1 - (1 - x) ** 3;
 
 export function DioramaView({ scene, dir, onTimeline }: { scene: DioramaScene; dir: "ltr" | "rtl"; onTimeline: OnTimeline }) {
   const root = useRef<HTMLDivElement>(null);
@@ -73,19 +77,34 @@ export function DioramaView({ scene, dir, onTimeline }: { scene: DioramaScene; d
         if (c.until !== undefined) tl.to(`[data-card="${i}"]`, { autoAlpha: 0, x: x / 2, duration: 0.5, ease: "power2.in" }, c.until);
       });
 
-      if (scene.outro) {
+      if (scene.outro?.kind === "clouds") {
+        // on down, faster and faster, through clouds rushing past, into white: the diorama scene after it opens in the same white
+        const o = scene.outro.at ?? tl.duration() + 0.2;
+        tl.to(cam, { d: "-=1.4", tilt: "+=10", duration: 1.7, ease: "power2.in", onUpdate: mark, onReverseComplete: mark }, o);
+        cloudDive(tl, stage, o, () => stage.getBoundingClientRect().width || 1600);
+        tl.to(".ls-cards, .ls-dlabels, .ls-dcredit", { autoAlpha: 0, duration: 0.5, ease: "power1.in" }, o);
+      } else if (scene.outro) {
         const o = scene.outro.at ?? tl.duration() + 0.3;
         tl.to(cam, { d: "-=0.8", tilt: "+=12", duration: 1.1, ease: "power3.in", onUpdate: mark, onReverseComplete: mark }, o);
         tl.to(".ls-outro", { autoAlpha: 1, duration: 0.9, ease: "power2.in" }, o + 0.2);
-        tl.to(".ls-cards, .ls-dlabels", { autoAlpha: 0, duration: 0.5, ease: "power1.in" }, o);
+        tl.to(".ls-cards, .ls-dlabels, .ls-dcredit", { autoAlpha: 0, duration: 0.5, ease: "power1.in" }, o);
       }
       // never still: a slow turn and a little closer over the whole scene, under the directed moves
       const length = Math.max(tl.duration(), 6);
       tl.to(drift, { d: 1, duration: length, ease: "none", onUpdate: mark }, 0);
 
+      // the glowing layer is drawn from the scene's time (no tweens): each line drawn from its start, each pulse's rings spreading
+      // one after the other; the timeline only has to last long enough for them
+      const lines = (scene.lines ?? []).map((l) => ({ ...l, at: l.at ?? 0, duration: l.duration ?? 2, color: l.color ?? FIRE }));
+      const pulses = (scene.pulses ?? []).slice(0, 3).map((p) => ({ ...p, at: p.at ?? 0, count: Math.min(3, p.count ?? 2), color: p.color ?? FIRE }));
+      for (const p of pulses) tl.set({}, {}, p.at + 2.6);
+      for (const l of lines) tl.set({}, {}, l.at + l.duration);
+
       if (e) {
         show(scene.model);
         host.current!.appendChild(e.canvas);
+        const cr = stage.querySelector<HTMLElement>(".ls-dcredit");
+        if (cr) cr.textContent = credit();
         let high = 0; // a plate closer than this to the top hangs below its point instead
         const size = () => {
           const r = stage.getBoundingClientRect();
@@ -114,6 +133,14 @@ export function DioramaView({ scene, dir, onTimeline }: { scene: DioramaScene; d
           now.turn = cam.turn + drift.d * 4;
           now.fov = cam.fov;
           aim(now);
+          for (const l of lines) glowLine(l.path, easeOut(Math.min(1, Math.max(0, (t - l.at) / l.duration))), l.color);
+          pulses.forEach((p, i) => {
+            const at = anchor(p.anchor);
+            if (!at) return;
+            const phases = Array.from({ length: p.count }, (_, k) => (t - p.at - k * 0.55) / 1.8);
+            // the rings stay the same size on the screen, whatever the height
+            glowRing(i, at, now.dist * 0.16, phases, p.color);
+          });
           render(t);
           for (const l of labels) {
             const p = l.at && project(l.at);
@@ -165,7 +192,17 @@ export function DioramaView({ scene, dir, onTimeline }: { scene: DioramaScene; d
           </div>
         ))}
       </div>
-      <div className="ls-cloudwash" />
+      <div className="ls-dcredit" dir="ltr" />
+      {scene.outro?.kind === "clouds" ? (
+        <div className="ls-cloudfly">
+          {CLOUD_SPOTS.map((s, i) => (
+            <div key={i} className="ls-cloudpuff" style={{ left: `${s.left}%`, top: `${s.top}%` }} />
+          ))}
+          <div className="ls-cloudwash" />
+        </div>
+      ) : (
+        <div className="ls-cloudwash" />
+      )}
       <div className="ls-outro" />
       {scene.stats && <div ref={statsEl} className="ls-dstats" dir="ltr" />}
     </div>

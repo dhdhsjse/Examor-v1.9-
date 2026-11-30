@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { useRef } from "react";
 import { linePoints, partOf, project, reachOf, ringsOf, scaleOf, tilesInView, VIEW_W } from "../core/geo";
 import type { Camera, CameraMove, MapData, MapScene } from "../core/types";
-import { cloudUrls } from "./clouds";
+import { CLOUD_SPOTS, cloudDive } from "./clouds";
 import { fontsOf, fontsReady, makeLabel, type Label, type LabelStyle, type Run } from "./maplabels";
 import { mapGL, rgba, type InkState, type StrokeGeo } from "./mapgl";
 
@@ -22,19 +22,6 @@ type OnTimeline = (tl: gsap.core.Timeline) => void;
 type P = [number, number];
 
 const EASES = { smooth: "power3.inOut", whip: "expo.inOut", gentle: "sine.inOut", arrive: "power3.out" } as const;
-// the puffs a map scene dives through (outro "clouds"): where each starts (% of the stage), where it flies (share of the stage's
-// width, outward), and when (seconds after the dive starts)
-const CLOUD_SPOTS = [
-  { left: 50, top: 50, dx: 0.02, dy: 0.01, delay: 0.55 },
-  { left: 38, top: 44, dx: -0.42, dy: -0.18, delay: 0.1 },
-  { left: 62, top: 42, dx: 0.44, dy: -0.2, delay: 0.2 },
-  { left: 42, top: 60, dx: -0.36, dy: 0.26, delay: 0.32 },
-  { left: 60, top: 58, dx: 0.4, dy: 0.24, delay: 0.42 },
-  { left: 50, top: 36, dx: 0.04, dy: -0.32, delay: 0.5 },
-  { left: 30, top: 54, dx: -0.5, dy: 0.06, delay: 0.62 },
-  { left: 70, top: 50, dx: 0.52, dy: 0.02, delay: 0.7 },
-  { left: 52, top: 64, dx: 0.06, dy: 0.34, delay: 0.8 },
-] as const;
 // an arrowhead, in stage units, pointing along +x (two triangles: it is notched at the back)
 const ARROWHEAD = new Float32Array([-3, -8, 13, 0, 1, 0, 1, 0, 13, 0, -3, 8]);
 // a pointer's stem: a 2-unit wide bar from y 0 to y 1 (stretched to its length)
@@ -65,7 +52,7 @@ const LOOKS = {
     ring: { color: "#fff", alpha: 0.5 },
   },
 } as const;
-/** on the painted world: regions tint the terrain, and the labels are light on it */
+/** on the Earth's tiles (map.tiles): regions tint the land, and the labels are light on it */
 const PAINTED = {
   regionAlpha: 0.85,
   borders: { color: "rgba(20, 16, 10, 0.45)", width: 0.9 },
@@ -261,7 +248,7 @@ export function MapView({ scene, map, dir, onTimeline }: { scene: MapScene; map:
           }
         };
 
-        // the painted world: its coarse picture first (it shows under everything, and wherever there is no tile: open sea), then the
+        // the Earth (map.tiles): its coarse picture first (it shows under everything, and wherever there is no tile: open sea), then the
         // tiles along the whole camera path, fetched as the scene opens (each move in steps, in log(span))
         if (map.tiles) {
           gl.picture(map.tiles.dir + map.tiles.world.src, true);
@@ -418,7 +405,7 @@ export function MapView({ scene, map, dir, onTimeline }: { scene: MapScene; map:
             if (made) gl.text(made.label.tex, at, [made.label.w * made.size, made.label.h * made.size], made.label.anchor, { offset: [0, down * 62 + (p.below ? 30 : -12) + s.y], alpha: s.txt });
           });
         };
-        // the painted world: the scene stays covered (dark, as it rises from) until the world's picture is drawn, so a first showing,
+        // the Earth (map.tiles): the scene stays covered (dark, as it rises from) until the world's picture is drawn, so a first showing,
         // with nothing loaded yet, never shows holes where the tiles will be. The lesson preloads it (Player), so this is rarely seen.
         const cover = wait.current;
         const worldUrl = map.tiles ? map.tiles.dir + map.tiles.world.src : "";
@@ -534,20 +521,8 @@ export function MapView({ scene, map, dir, onTimeline }: { scene: MapScene; map:
       // diorama scene after it opens in the same clouds)
       if (scene.outro?.kind === "clouds") {
         const o = scene.outro.at ?? tl.duration() + 0.2;
-        const urls = cloudUrls();
-        const w = () => stage.getBoundingClientRect().width || VIEW_W;
         tl.to(cam, { z: "-=2.3", tilt: "+=14", duration: 1.7, ease: "power2.in", onUpdate: applyCam, onReverseComplete: applyCam }, o);
-        stage.querySelectorAll<HTMLElement>(".ls-cloudpuff").forEach((el, i) => {
-          const s = CLOUD_SPOTS[i];
-          el.style.backgroundImage = `url("${urls[i % urls.length]}")`;
-          tl.fromTo(
-            el,
-            { autoAlpha: 0, scale: 0.3, x: 0, y: 0 },
-            { autoAlpha: 1, scale: 3.4, x: () => s.dx * w(), y: () => s.dy * w(), duration: 1.25, ease: "power2.in" },
-            o + s.delay,
-          );
-        });
-        tl.to(".ls-cloudwash", { autoAlpha: 1, duration: 0.55, ease: "power1.in" }, o + 1.05);
+        cloudDive(tl, stage, o, () => stage.getBoundingClientRect().width || VIEW_W);
         tl.to(".ls-cards", { autoAlpha: 0, duration: 0.5, ease: "power1.in" }, o);
       }
 
@@ -580,6 +555,11 @@ export function MapView({ scene, map, dir, onTimeline }: { scene: MapScene; map:
             <div key={i} className="ls-cloudpuff" style={{ left: `${s.left}%`, top: `${s.top}%` }} />
           ))}
           <div className="ls-cloudwash" />
+        </div>
+      )}
+      {map.tiles?.credit && (
+        <div className="ls-dcredit" dir="ltr">
+          {map.tiles.credit}
         </div>
       )}
       <div className="ls-outro" />

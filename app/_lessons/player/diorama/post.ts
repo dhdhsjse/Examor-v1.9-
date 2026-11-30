@@ -417,7 +417,8 @@ const clearWas = new THREE.Color();
 /** Shadows of clouds sweeping over the model: every lit material darkens its sunlight under a drifting pattern of soft blobs */
 export const cloudShade = { time: { value: 0 }, map: { value: null as THREE.Texture | null } };
 
-function cloudShadeMap() {
+/** the clouds' shadow pattern (made once): materials that are not lit (a relief's baked picture) read it themselves */
+export function cloudShadeMap() {
   const N = 256;
   const c = document.createElement("canvas");
   c.width = c.height = N;

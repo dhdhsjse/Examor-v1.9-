@@ -1,17 +1,18 @@
 # History — atlas
 
-The map style of history lessons: the painted world as the stage, a camera directed like a film, regions spreading in ink. For
+The map style of history lessons: the real Earth as the stage, a camera directed like a film, regions spreading in ink. For
 every map scene of a history lesson. Read history's shared rules first: [`README.md`](README.md). Fields: [`../../maps.md`](../../maps.md).
 
-Built example: the map scenes of `public/lesson-files/cold-war.json`.
+Lessons to look at: [`references.md`](references.md).
 
 ## The feel in one line
 
-Flying over a painted atlas that comes alive: the camera never stops, and colour floods across the land as the story is told.
+Flying over the real Earth as over an atlas that comes alive: the camera never stops, and colour floods across the land as the
+story is told.
 
 ## Rules
 
-1. **The map is the painted world** (`map.tiles`) in the `atlas` look, with `haze` and ocean and continent `labels`. Never flat
+1. **The map is the Earth** (`"world": "earth"`) in the `atlas` look, with `haze` and ocean and continent `labels`. Never flat
    colour shapes on a plain sea, never one small picture stretched until it blurs.
 2. **Never still.** Something new every 1–2 s (a move, a region, a place, a card); a bigger camera move every 3–5 s.
 3. **One journey.** Map scenes join without a cut: the camera carries us from one to the next.
@@ -26,15 +27,20 @@ next scene (a compare, a timeline, a title).
 
 ## 2. Picture
 
-**The painted world** (`public/lesson-files/maps/painted/`): every country painted in its own muted colour with the relief showing
-through, painterly texture and grain, a mid-blue sea with depth and a soft glow along the coasts, fine borders, sharp from the whole
-world down to a city. Its patchwork follows today's borders as decoration; the lesson's strong colours (the sides, see the shared
-rules) carry the history.
+**The Earth** (`public/lesson-files/maps/earth/`, [`../../maps.md`](../../maps.md) section 3): real land with its relief, the sea
+shaded by its depth, today's borders faint for orientation. The land's own colours are quiet (desert, forest, rock); the lesson's
+strong colours (the sides, see the shared rules) carry the history.
 
-- Regions **tint** the painting; it always shows through.
+- Regions **tint** the land; it always shows through.
 - **Occupied or controlled** land: the side's colour with `"hatch": true`, never a new colour.
 - **Highlight one place or bloc:** `focus` with `keep`, so the rest fades back.
-- **Labels:** region labels short (the country or bloc); place names only for places the narration names.
+- **Labels:** region labels short (the country or bloc); place names only for places the narration names. Two pointers or labels
+  closer than their own width: one goes `below`.
+- **Close up (one country, `span` under ~8):** the map gets soft there; where the land itself matters, use a relief scene
+  ([`relief.md`](relief.md)). No solid region filling the frame (the picture becomes one flat colour and pulses on it
+  vanish): show a country's inner divisions as light lines (`lines`, `#a99f8c`), and fill them only on the pull-out.
+- **Night:** `focus` with `keep` naming regions not shown dims the whole world (moonlit relief); events in a fire colour
+  (`#ffa53a`) over it. Land whose own colour is close to a side's (red desert next to a red side): dim it, or the two are confused.
 
 ## 3. Motion
 
@@ -62,7 +68,7 @@ border runs ahead and flares, then settles. A reveal takes 2–3 s (`duration`).
 
 ## 5. Writing tips
 
-- **The map:** a spec in `scripts/lesson-maps/<lesson>.mjs` (copy `cold-war.mjs`: `look: "atlas"`, `tiles: "maps/painted/"`,
+- **The map:** a spec in `scripts/lesson-maps/<lesson>.mjs` (copy `cold-war.mjs`: `look: "atlas"`, `world: "earth"`,
   `haze: "maps/haze.webp"`, ocean and continent `labels`, regions as groups of countries, places), then the map script
   ([`../../maps.md`](../../maps.md), section 4). A region at a past date that is not made of today's countries (an empire in 650)
   needs its own outline.

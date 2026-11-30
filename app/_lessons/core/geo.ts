@@ -1,7 +1,7 @@
 import type { Camera, LonLat, MapData, Shape } from "./types";
 
 // The map's geometry: longitude and latitude to the map's own units (a plain equirectangular projection, squeezed east–west by the
-// cosine of a middle latitude so the Middle East keeps its shape), the camera's scale onto the 1600 × 900 stage, and the painted
+// cosine of a middle latitude so the Middle East keeps its shape), the camera's scale onto the 1600 × 900 stage, and the Earth's
 // world's tiles a camera needs. The drawing itself is player/mapgl.ts.
 
 export const VIEW_W = 1600;
@@ -67,7 +67,7 @@ export function partOf(pts: readonly [number, number][], f: number): { end: [num
   return { end, angle };
 }
 
-/** a tile of the painted world: its level, and its square in degrees */
+/** a tile of the Earth (map.tiles): its level, and its square in degrees */
 export interface TileRef {
   key: string;
   z: number;
@@ -79,7 +79,7 @@ export interface TileRef {
 type Tiles = NonNullable<MapData["tiles"]>;
 const tileNames = new WeakMap<Tiles, Set<string>[]>();
 
-/** The painted world's tiles this camera needs: for each level sharper than the one under it is enough for this zoom (it needs more
+/** The Earth's tiles this camera needs: for each level sharper than the one under it is enough for this zoom (it needs more
  * pixels a degree the more the camera leans back), the tiles over the part of the world in view, with room for a leaning, turning
  * camera. Coarse levels first, so the sharper tiles are drawn over them. */
 export function tilesInView(tiles: Tiles, c: Camera, tilt = 0): TileRef[] {

@@ -8,6 +8,9 @@ import type gsap from "gsap";
 const loaded = new Map<string, HTMLAudioElement>();
 let on = true;
 let hushed = false;
+// the copies sounding now, so closing the lesson, leaving the scene, seeking or pausing can reach them
+const active = new Set<HTMLAudioElement>();
+let paused = false;
 
 export function soundsOn(value: boolean) {
   on = value;
@@ -32,6 +35,7 @@ export function preload(srcs: readonly string[]) {
 /** run `jump` (a seek) with every sound it passes over kept silent */
 export function quietly(jump: () => void) {
   hushed = true;
+  stopAll();
   try {
     jump();
   } finally {
@@ -46,7 +50,32 @@ export function play(src: string, volume = 0.6) {
   // a copy, so the same sound can overlap itself
   const c = a.cloneNode() as HTMLAudioElement;
   c.volume = Math.max(0, Math.min(1, volume));
-  c.play().catch(() => {});
+  const done = () => {
+    active.delete(c);
+    c.removeAttribute("src");
+  };
+  c.onended = c.onerror = done;
+  active.add(c);
+  if (!paused) c.play().catch(done);
+}
+
+/** silence every sound effect now sounding (a scene left, a seek, the lesson closed) */
+export function stopAll() {
+  for (const c of active) {
+    c.onended = c.onerror = null;
+    c.pause();
+    c.removeAttribute("src");
+  }
+  active.clear();
+}
+
+/** pause or resume the sound effects with the lesson */
+export function hold(value: boolean) {
+  paused = value;
+  for (const c of active) {
+    if (value) c.pause();
+    else c.play().catch(() => active.delete(c));
+  }
 }
 
 /** the scene's sounds on its timeline */

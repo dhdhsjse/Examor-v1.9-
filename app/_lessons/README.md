@@ -22,9 +22,10 @@ depends on its subject and lives in that subject's styles: see [`styles/`](style
 
 Follow them in order, every time. They keep every lesson at the same level instead of depending on the day.
 
-1. **Read the subject's styles** (`styles/<subject>/`: its `README.md`, then the style each scene will use). None yet: write them
-   first ([`styles/README.md`](styles/README.md)). **Then load the lemo-opuscar skill** and read its styles that fit the scene
-   (look, light, motion); the outline names which ones were read. Never skip this, for any scene type, 2D or 3D.
+1. **Read the subject's styles** (`styles/<subject>/`: its `README.md`, the style each scene will use, and the key frames its
+   `references.md` points at). None yet: write them first ([`styles/README.md`](styles/README.md)). **Then load the lemo-opuscar
+   skill** and read its styles that fit the scene (look, light, motion); the outline names which ones were read. Never skip this,
+   for any scene type, 2D or 3D.
 2. **Write the outline** as plain text: the scenes in order, one line each (type, the style it uses, what it shows, the caption),
    and where the checkpoints go. Check it against the subject's rules for pacing and scene choice.
 3. **Build one scene fully**, the hardest or most typical one, in the full style: its caption, timings, sounds.
@@ -37,17 +38,25 @@ Follow them in order, every time. They keep every lesson at the same level inste
 7. **Watch the whole lesson** from start to end, at normal speed, on a modest laptop: pacing, transitions, captions in time with
    what happens, no scene waiting with nothing moving.
 8. **Run the checks** (section 2) once more and add the file to `public/lesson-files/index.json`.
+9. **After the user approves it,** add it to the subject's `references.md`, and turn what the review taught into rules in the
+   styles (editing them, not adding to them: [`styles/README.md`](styles/README.md), "Keeping styles steady").
 
-Sounds are always picked by ear by the user (real recordings, CC0 only); never add a sound nobody has listened to.
+**Sounds** (every subject; how many and where: the subject's styles): real recordings only, CC0 or public domain, never generated
+(they were rejected as wrong-sounding). The user picks them by ear; when the user hands the choice over, choose by listening with
+earshot (`rank` against what the moment needs, `find` for the trim, `realness`: "real or pro-produced"; `describe` an ambience, so a
+wind that reads as rain is caught), and read the licence on each sound's own page. Sources: Freesound's search page filtered to
+CC0 (its previews are public; the Openverse API refuses scripts), Wikimedia Commons. A lesson's sounds go in
+`public/lesson-files/sounds/<lesson>/` with a `SOURCES.md` (file, recording, author, page).
 
 ## 2. Checking a lesson
 
 - `npx vitest run app/_lessons` opens every lesson in `public/lesson-files/` the way the player does. A file with a mistake is
   refused with a list of what is wrong and where (`scene 4 camera from: "span" must be a number above 0`). It must pass.
 - A lesson with a `diorama` scene: `npm run check:diorama <id>` times every camera pose on the graphics card (a frame within
-  16.7 ms; as the model opens, the page never frozen over 1 s and the model ready within 3 s; the first frame within 150 ms). It
-  must pass on the reference laptop. Over budget, the rules to look at are in
-  [`player/diorama/PERFORMANCE.md`](player/diorama/PERFORMANCE.md).
+  16.7 ms; as the model opens, the page never frozen over 1 s and the model ready within 4 s; the first frame within 150 ms). It
+  must pass on the reference laptop. Over budget: `npm run check:diorama -- --parts --pose <the pose>` says what costs there, and
+  the rules are in [`player/diorama/PERFORMANCE.md`](player/diorama/PERFORMANCE.md). When the check says the laptop is hot or busy
+  (its "gauge"), let it cool and run it again before changing anything.
 - Open the lesson in the app (`/lessons`, the subject's course) and watch it. Screenshots of the important moments are the way to
   compare with a reference frame.
 - An imported file shows the same errors when it is added ("Add a lesson file").
@@ -117,7 +126,7 @@ Every scene has an `id` (unique in the lesson) and a `type`. **Times are seconds
 | `timeline` | dates on a line, drawn from start to end | a sequence of events or steps |
 | `compare` | two columns side by side | two systems, two people, two methods, said and meant |
 | `map` | a camera moving over the lesson's map | anything that happens in places ([`maps.md`](maps.md)) |
-| `diorama` | a camera flying over a 3D model (a city) | showing a place as it was: its walls, buildings, river |
+| `diorama` | a camera flying over a 3D model: a city, or a relief (a region's real land) | showing a place as it was: its walls, buildings, river; one region close up where its land matters |
 | `checkpoint` | a question | checking what was just seen |
 
 All scenes but checkpoints can also have:
@@ -182,8 +191,10 @@ The camera moving over the lesson's map. Everything about map scenes and the map
 
 ### `diorama`
 
-A camera flying over a 3D model, built in code (`player/diorama/`). Models: `"baghdad-762"` (the Round City, with its named points
-`palace`, `dome`, `mosque`, `court`, `khurasan-gate`, `basra-gate`, `kufa-gate`, `sham-gate`, `walls`, `tigris`, `bridge`, `karkh`).
+A camera flying over a 3D model (`player/diorama/`; what each model is: its `README.md`): a city or village built in code
+(`"baghdad-762"`, `"aures-1954"`; their named points in `core/types.ts`, `CITIES`), or a relief, a region on its real land made from
+data (`"<name>-relief"` for each spec in `core/reliefs/`, whose `places` are its named points and `paths` its lines;
+[`maps.md`](maps.md), section 6).
 
 ```json
 { "id": "city", "type": "diorama", "model": "baghdad-762", "intro": "clouds",
@@ -198,17 +209,19 @@ A camera flying over a 3D model, built in code (`player/diorama/`). Models: `"ba
 | `model` | which model |
 | `camera` | like a map scene's, but each pose is `look` (`[east, south]`, metres from the model's centre), `dist` (metres from that point), `tilt` (0 = straight down, up to 80), `turn` (the way it faces, degrees clockwise from north), `fov` (the lens, default 40; wider feels faster) |
 | `intro` | `"rise"` (default, out of the dark) or `"clouds"` (out of the white a map scene's `"clouds"` outro ended in) |
-| `outro` | `{ "kind": "dive" }`, as on the map |
+| `outro` | `{ "kind": "dive" }` or `{ "kind": "clouds" }` (into the clouds, into a diorama scene with `"intro": "clouds"`; give this one `"hold": 0`), as on the map |
 | `labels` | a name plate on a stem over a named point: `anchor`, `text`, `kicker`, `at`, `until`. Near the top of the picture it hangs below its point. |
+| `lines` | a glowing line drawn along a named line of the model (a zone's edge, a route): `path`, `at`, `duration` (default 2), `color` (default fire orange) |
+| `pulses` | rings spreading on the ground from a named point, the same size on the screen at any height: `anchor`, `at`, `count` (1–3, default 2), `color`; at most three in a scene |
 | `cards` | as on the map |
 | `stats` | `true` shows the frame rate and the quality chosen (for testing; leave it out of finished lessons) |
 
 The model is built as the lesson opens (about half a second), then made ready on the graphics card in the background, in short
-steps (about 3 s): **a diorama scene never comes in the first 4 s of a lesson** (open with a title or a map scene). The picture gets
+steps (about 3 s): **a diorama scene never comes in the first 5 s of a lesson** (open with a title or a map scene). The picture gets
 a finish that makes the city read as a model on a table: a sharp band across the middle with blur above and below (tilt-shift),
 soft occlusion, cloud shadows, glow, a grade (`player/diorama/post.ts`). The drawing watches its own speed and, on a computer slower
 than the reference, steps down (no occlusion, fewer pixels, no glow, simpler far palms nearer, no shadows, the blur last), so the
-motion stays smooth. Example: `public/lesson-files/3d-test.json`.
+motion stays smooth. Examples: the subject's `references.md`.
 That step-down is only a safety net: every diorama scene must meet its speed budget at full quality
 ([`player/diorama/PERFORMANCE.md`](player/diorama/PERFORMANCE.md), checked by `npm run check:diorama`).
 
@@ -222,8 +235,9 @@ That step-down is only a safety net: every diorama scene must meet its speed bud
 - `player/scenes.tsx` — the title, timeline and compare scenes; `player/MapView.tsx` — the map scene; `player/DioramaView.tsx` —
   the diorama scene, drawn by `player/diorama/` (`engine.ts`: one three.js renderer kept for the lesson, sky, sun, clouds, the speed
   watch; `core/` and `parts/`: the building pieces, one folder per kind and one file per style; `cities/`: the models; its
-  `README.md` lists every part). Before changing anything there, read its `PERFORMANCE.md`, and run `npm run check:diorama` before
-  and after the change.
+  `README.md` lists every part). Before changing anything there, read its `PERFORMANCE.md`; save the code as it is
+  (`npm run check:diorama -- --snapshot`), and after the change compare (`-- --compare --quick`, and `--shots` when it may show),
+  then run the full check (PERFORMANCE.md, "Working on speed").
 - `player/mapgl.ts` — the map's drawing, on the graphics card (WebGL 2): one canvas kept for the whole lesson, redrawn only on
   frames where something on the map changed. The camera's tilt, turn and drift move the canvas as a whole (CSS), which costs nothing.
   Text is drawn once by the browser into small pictures (`player/maplabels.ts`), so Arabic is shaped right. The world's coarse

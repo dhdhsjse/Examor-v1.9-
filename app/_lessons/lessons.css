@@ -503,6 +503,19 @@
   background: #ffd23f;
   border: 0.15cqw solid #10141a;
 }
+/* the sources of a relief's data (its imagery's licence asks for it), small in a top corner */
+.ls-dcredit {
+  position: absolute;
+  top: 0.8cqw;
+  right: 1cqw;
+  color: rgba(255, 255, 255, 0.62);
+  font: 500 0.72cqw/1.2 system-ui, sans-serif;
+  text-shadow: 0 0 0.3cqw rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.ls-dcredit:empty {
+  display: none;
+}
 .ls-dstats {
   position: absolute;
   top: 1cqw;

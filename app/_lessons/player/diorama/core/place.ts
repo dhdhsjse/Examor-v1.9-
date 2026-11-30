@@ -60,11 +60,13 @@ const CHUNK = 600; // metres: copies are grouped by squares this big, so the one
 
 /** many copies of one model: placements and colours given one by one, then made into instanced meshes, one per square of ground
  * (so what is out of view is not drawn), each with a simpler far version when `lo` is given, or none at all far away (`"none"`:
- * small things, like battlements, that are under a pixel from afar) */
+ * small things, like battlements, that are under a pixel from afar). `name` names its meshes (`check:diorama --parts` reports each
+ * name's cost) */
 export class Many {
   private ms: THREE.Matrix4[] = [];
   private cs: THREE.Color[] = [];
   constructor(
+    private name: string,
     private geo: THREE.BufferGeometry,
     private lo?: THREE.BufferGeometry | "none",
   ) {}
@@ -96,6 +98,7 @@ export class Many {
       back.makeTranslation(-at.x, 0, -at.z);
       ids.forEach((id, j) => (im.setMatrixAt(j, local.multiplyMatrices(back, this.ms[id])), im.setColorAt(j, this.cs[id])));
       im.position.set(at.x, 0, at.z);
+      im.name = this.name;
       im.castShadow = shadows;
       im.receiveShadow = true;
       im.instanceMatrix.needsUpdate = true;
@@ -111,6 +114,7 @@ export class Many {
       root.add(hi);
       if (this.lo) {
         const lo = this.lo === "none" ? new THREE.Group() : make(this.lo, ids, at);
+        lo.name = this.name;
         lo.castShadow = false; // far away, a shadow is not worth its cost (PERFORMANCE.md, rule 6)
         lo.visible = false;
         root.add(lo);

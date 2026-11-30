@@ -1,7 +1,11 @@
 import * as THREE from "three";
+import type { ReliefName } from "../../core/reliefs";
 import type { DioramaModel } from "../../core/types";
 import { cloudSheet, rng } from "../clouds";
-import { buildBaghdad, type Model } from "./cities/baghdad-762";
+import { buildAures } from "./cities/aures-1954";
+import { buildRelief } from "./cities/relief";
+import { buildBaghdad, type Light, type Model } from "./cities/baghdad-762";
+import { GlowLine, GlowRing } from "./core/glow";
 import { Post, cloudShade, withCloudShade } from "./post";
 
 // The diorama's drawing (the parts are in parts/, the cities in cities/; see README.md): one WebGL renderer and one canvas kept for
@@ -27,6 +31,18 @@ const SUN_AZ = (212 * Math.PI) / 180;
 const SUN_EL = (36 * Math.PI) / 180;
 const SUN = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL));
 const FOG = new THREE.Color("#dccfb4");
+/** the light a model has unless it brings its own (Model.light): a hard, warm midday sun, a blue sky fill, a warm haze */
+const DAY: Light = { sun: SUN, sunColor: "#ffe0b0", sunIntensity: 3.3, sky: "#b9d2ec", ground: "#a8875c", fill: 1.05, haze: FOG, top: "#6f9cc4" };
+/** the cities, each built by its file (cities/); a new city is added here and to CITIES (core/types.ts). Reliefs are data
+ * (core/reliefs/): one builder makes them all */
+const CITIES: Record<Exclude<DioramaModel, `${string}-relief`>, () => Model> = {
+  "baghdad-762": () => buildBaghdad(SUN),
+  "aures-1954": () => buildAures(),
+};
+const build = (model: DioramaModel) =>
+  model.endsWith("-relief") ? buildRelief(model.slice(0, -"-relief".length) as ReliefName) : CITIES[model as keyof typeof CITIES]();
+/** pulses that can spread at once (each up to three rings) */
+const RINGS = 3;
 // at most 1.25 screen pixels for one of the page's: on a laptop at 150% the model is drawn at 1600 × 900 and stretched to its
 // 1920 × 1080 (under the tilt-shift's blur it does not show), a third fewer pixels than in full; drawing all of them would not fit
 // the frame on a modest laptop's graphics (PERFORMANCE.md, rule 9)
@@ -38,9 +54,15 @@ type Engine = {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   sun: THREE.DirectionalLight;
+  /** where the sun is (towards it) for the model shown */
+  sunDir: THREE.Vector3;
+  hemi: THREE.HemisphereLight;
+  sky: THREE.ShaderMaterial;
   clouds: Clouds;
   post: Post;
   models: Map<DioramaModel, Model>;
+  /** each model's glowing layer: a line per path, and the rings of the pulses (made as it is prepared) */
+  glow: Map<DioramaModel, { lines: Map<string, GlowLine>; rings: GlowRing[] }>;
   shown: DioramaModel | null;
   level: number;
   frame: number;
@@ -73,10 +95,13 @@ export function engine(): Engine | null {
     // depth), a whole picture of memory written less each frame
     scene.background = null;
     scene.fog = new THREE.Fog(FOG, 2000, 12000);
-    scene.add(sky());
-    // a low sky fill with a warm bounce from the ground, so the shadows stay blue and clean; a hard, warm sun
-    scene.add(new THREE.HemisphereLight("#b9d2ec", "#a8875c", 1.05));
-    const sun = new THREE.DirectionalLight("#ffe0b0", 3.3);
+    const dome = sky();
+    scene.add(dome);
+    // a low sky fill with a warm bounce from the ground, so the shadows stay blue and clean; a hard, warm sun (DAY, or the model's own
+    // light: lit in `show`)
+    const hemi = new THREE.HemisphereLight(DAY.sky, DAY.ground, DAY.fill);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(DAY.sunColor, DAY.sunIntensity);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0004;
@@ -88,7 +113,7 @@ export function engine(): Engine | null {
     // the clouds are not in the scene: post.ts draws them at half size over it (they are soft; drawn in full, a few hundred big
     // see-through puffs over the whole picture were the dearest thing in the fall through them)
     const clouds = new Clouds();
-    E = { renderer, canvas, scene, camera, sun, clouds, post: new Post(), models: new Map(), shown: null, level: 0, frame: 0, shadowFade: 1, shadowStale: true, size: [0, 0], speed: { last: 0, sum: 0, n: 0, fps: 0 } };
+    E = { renderer, canvas, scene, camera, sun, sunDir: SUN.clone(), hemi, sky: dome.material as THREE.ShaderMaterial, clouds, post: new Post(), models: new Map(), glow: new Map(), shown: null, level: 0, frame: 0, shadowFade: 1, shadowStale: true, size: [0, 0], speed: { last: 0, sum: 0, n: 0, fps: 0 } };
   } catch {
     E = null;
   }
@@ -104,7 +129,7 @@ export function prepare(model: DioramaModel): Promise<void> {
   if (!e) return Promise.resolve();
   const known = ready.get(model);
   if (known) return known;
-  const m = step("build", () => buildBaghdad(SUN));
+  const m = step("build", () => build(model));
   e.models.set(model, m);
   m.root.traverse((o) => {
     if (o instanceof THREE.Mesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(withCloudShade);
@@ -131,6 +156,15 @@ function step<T>(name: string, f: () => T): T {
 }
 
 async function warm(e: Engine, model: DioramaModel, m: Model) {
+  if (m.load) await m.load();
+  // the glowing layer, made now so its shaders are compiled with the rest (nothing shows until a scene draws it)
+  const lines = new Map(Object.entries(m.paths ?? {}).map(([k, pts]) => [k, new GlowLine(pts)] as const));
+  const rings = Array.from({ length: RINGS }, () => new GlowRing());
+  for (const g of [...lines.values(), ...rings]) {
+    g.mesh.visible = false;
+    m.root.add(g.mesh);
+  }
+  e.glow.set(model, { lines, rings });
   for (let i = 0; m.later.length; i++) {
     await pause();
     step(`later ${i}`, () => m.later.shift()?.());
@@ -154,6 +188,8 @@ async function warm(e: Engine, model: DioramaModel, m: Model) {
   // at the window's size (the scene's, near enough): its pictures are made now, not on its first frame
   if (!e.size[0]) resize(window.innerWidth, window.innerHeight);
   aim({ x: 0, z: 0, dist: 2000, tilt: 30, turn: 0, fov: 40 });
+  // seen while compiling (hidden things are skipped), drawing nothing
+  for (const g of [...lines.values(), ...rings]) g.mesh.visible = true;
   await e.post.compileAsync(e.renderer, () => [
     e.renderer.compileAsync(e.scene, e.camera),
     e.renderer.compileAsync(e.clouds.mesh, e.camera, e.scene),
@@ -165,6 +201,7 @@ async function warm(e: Engine, model: DioramaModel, m: Model) {
   e.level = 0;
   e.shadowStale = true;
   step("hidden frame", () => render(0));
+  for (const g of [...lines.values(), ...rings]) g.mesh.visible = false;
   e.level = level;
   if (shown && shown !== model) show(shown);
 }
@@ -208,9 +245,31 @@ export function show(model: DioramaModel) {
     e.shadowStale = true;
     if (!e.models.get(model)!.root.parent) e.scene.add(e.models.get(model)!.root);
     e.clouds.smokeFrom(e.models.get(model)!.smoke);
+    e.clouds.layer = e.models.get(model)!.clouds ?? { keep: 1 };
+    light(e, e.models.get(model)!.light ?? DAY);
     e.shown = model;
   }
+  // a scene starts with its glowing layer off
+  const g = e.glow.get(model);
+  if (g) for (const x of [...g.lines.values(), ...g.rings]) x.mesh.visible = false;
   return e.models.get(model)!;
+}
+
+/** the model's light on the scene: the sun, the sky's fill, the haze (fog, the sky's foot, the clear colour) */
+function light(e: Engine, l: Light) {
+  e.sunDir.copy(l.sun).normalize();
+  e.sun.color.set(l.sunColor);
+  e.sun.intensity = l.sunIntensity;
+  e.sun.position.copy(e.sun.target.position).addScaledVector(e.sunDir, 4500);
+  e.hemi.color.set(l.sky);
+  e.hemi.groundColor.set(l.ground);
+  e.hemi.intensity = l.fill;
+  (e.scene.fog as THREE.Fog).color.set(l.haze);
+  e.renderer.setClearColor(l.haze);
+  e.sky.uniforms.uHaze.value.set(l.haze);
+  e.sky.uniforms.uTop.value.set(l.top);
+  e.sky.uniforms.uSun.value.copy(e.sunDir);
+  e.shadowStale = true;
 }
 
 export function resize(w: number, h: number) {
@@ -270,7 +329,7 @@ export function aim(a: Aim) {
   const tz = Math.round((a.z + fwd.z * ahead) / step) * step;
   if (tx !== e.sun.target.position.x || tz !== e.sun.target.position.z) {
     e.sun.target.position.set(tx, 0, tz);
-    e.sun.position.copy(e.sun.target.position).addScaledVector(SUN, 4500);
+    e.sun.position.copy(e.sun.target.position).addScaledVector(e.sunDir, 4500);
     e.shadowStale = true;
   }
 }
@@ -301,7 +360,8 @@ export function render(t: number) {
   // the tilt-shift band across the middle of the picture (where the camera looks); gentler high up, where the fall through the
   // clouds should read as real before the city becomes a model
   const dist = e.camera.position.distanceTo(look);
-  e.post.render(e.renderer, e.scene, e.camera, { center: 0.5, half: 0.13, amount: 0.017 * (1 - 0.7 * THREE.MathUtils.smoothstep(dist, 2600, 5000)), focus: dist }, L, e.clouds.mesh);
+  const amount = 0.017 * (m.lens ?? 1) * (1 - 0.7 * THREE.MathUtils.smoothstep(dist, 2600, 5000));
+  e.post.render(e.renderer, e.scene, e.camera, { center: 0.5, half: 0.13, amount, focus: dist }, L, e.clouds.mesh);
   watch(e);
 }
 
@@ -313,6 +373,31 @@ export function project(p: THREE.Vector3): [number, number] | null {
   pv.copy(p).project(e.camera);
   if (pv.z > 1 || pv.z < -1) return null;
   return [((pv.x + 1) / 2) * e.size[0], ((1 - pv.y) / 2) * e.size[1]];
+}
+
+const res = new THREE.Vector2();
+/** draw a path of the shown model as a glowing line, `reveal` of it from its start (0: hidden) */
+export function glowLine(path: string, reveal: number, color: THREE.ColorRepresentation, alpha = 1) {
+  const e = engine();
+  const line = e && e.shown ? e.glow.get(e.shown)?.lines.get(path) : undefined;
+  if (!e || !line) return;
+  line.mesh.visible = reveal > 0 && alpha > 0;
+  line.set(reveal, color, alpha, res.set(e.size[0], e.size[1]));
+}
+
+/** the `i`th pulse of the shown model: rings at these phases (0–1) round a point, `radius` wide (none in 0–1: hidden) */
+export function glowRing(i: number, at: THREE.Vector3, radius: number, phases: readonly number[], color: THREE.ColorRepresentation) {
+  const e = engine();
+  const ring = e && e.shown ? e.glow.get(e.shown)?.rings[i] : undefined;
+  if (!ring) return;
+  ring.mesh.visible = phases.some((p) => p > 0 && p < 1);
+  ring.set(at, radius, phases, color);
+}
+
+/** the shown model's credit line (its data's sources), if any */
+export function credit() {
+  const e = engine();
+  return e && e.shown ? (e.models.get(e.shown)!.credit ?? "") : "";
 }
 
 export function anchor(name: string) {
@@ -381,7 +466,7 @@ function sky() {
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
-      uniforms: { uTop: { value: new THREE.Color("#6f9cc4") }, uHaze: { value: FOG }, uSun: { value: SUN } },
+      uniforms: { uTop: { value: new THREE.Color(DAY.top) }, uHaze: { value: FOG.clone() }, uSun: { value: SUN.clone() } },
       vertexShader: /* glsl */ `
         varying vec3 vDir;
         void main() {
@@ -404,6 +489,7 @@ function sky() {
     }),
   );
   m.frustumCulled = false;
+  m.name = "sky";
   // drawn after everything solid (at the very back, depth 1): only the pixels where the sky shows are shaded (rule 2)
   m.renderOrder = 2;
   return m;
@@ -522,8 +608,12 @@ class Clouds {
       }),
     );
     this.mesh.frustumCulled = false;
+    this.mesh.name = "clouds";
     this.mesh.renderOrder = 5;
   }
+
+  /** how much of the layer is drawn (Model.clouds) */
+  layer: { keep: number; clear?: number } = { keep: 1 };
 
   smokeFrom(points: THREE.Vector3[]) {
     this.plumes = points;
@@ -536,7 +626,12 @@ class Clouds {
     const items = this.items;
     items.length = 0;
     const wind = t * 7;
-    for (const b of this.base) items.push({ ...b, x: b.x + wind, rot: b.rot + t * 0.004, d: 0 });
+    const { keep, clear = 0 } = this.layer;
+    const every = keep >= 1 ? 1 : Math.max(1, Math.round(1 / Math.max(keep, 0.01)));
+    this.base.forEach((b, i) => {
+      if (i % every || Math.hypot(b.x, b.z) < clear + b.size * 0.5) return;
+      items.push({ ...b, x: b.x + wind, rot: b.rot + t * 0.004, d: 0 });
+    });
     // smoke: puffs rising from each plume, growing and fading, leaning with the wind
     const S = Clouds.SMOKE;
     this.plumes.forEach((p, k) => {

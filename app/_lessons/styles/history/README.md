@@ -16,11 +16,13 @@ A living atlas: the camera never stops moving, the map is always the stage, and 
 
 | Style | For | State |
 |---|---|---|
-| [`atlas.md`](atlas.md) | the map: overviews, who rules what, alliances, spreading power | built (Cold War) |
+| [`atlas.md`](atlas.md) | the map: overviews, who rules what, alliances, spreading power | built |
 | `war.md` | battles and troop movements, close up | not built |
-| `relief.md` | when geography matters: mountains, passes, rivers | not built |
+| [`relief.md`](relief.md) | one region close up in 3D on its real land: mountains, passes, coasts | built |
 | `documents.md` | old documents, engravings, battle paintings between map moments | not built |
-| [`diorama.md`](diorama.md) | 3D cities, and the map → model move | first test (`3d-test.json`) |
+| [`diorama.md`](diorama.md) | 3D cities and villages, and the map → model move | built |
+
+Lessons to look at for each style (approved ones only): [`references.md`](references.md).
 
 A style that is "not built" needs work in the player first (see "Not built yet").
 
@@ -32,13 +34,13 @@ A style that is "not built" needs work in the player first (see "Not built yet")
 2. **Quiet captions:** one or two short lines; the word being read brightens a little; no box.
 3. **Real people:** an illustrated portrait (vector painting, paper cut-out, engraving or a similar look), never a silhouette in a
    finished lesson.
-4. **Sounds are few, real (CC0), and approved by ear** by the user.
+4. **Sounds are few and real** (section 4).
 5. **No hard cuts:** every change of scene moves (0.6–1.2 s).
 
 ## 1. Scenes
 
 - **Map** scenes carry the lesson (style: [`atlas.md`](atlas.md)); most of a history lesson is map scenes joined into one
-  continuous camera journey.
+  continuous camera journey. Close up on one region where its land matters: a **relief** scene ([`relief.md`](relief.md)).
 - **Title** opens the lesson and each chapter (kicker: the period or chapter; title: the subject).
 - **Compare** for two sides, two leaders, two systems, what is said and what is meant.
 - **Timeline** to sum up a chapter's dates.
@@ -62,22 +64,20 @@ lesson's outline.
 
 ## 4. Sound
 
+How sounds are found and checked (every subject): [`../../README.md`](../../README.md), section 1.
 - Few sounds, only on key moments (a year appearing, a big camera move, an explosion), never on every label.
-- Real recordings, CC0 only (e.g. Openverse filtered to CC0), 2–3 variations so nothing repeats. The user listens and approves them;
-  generated sounds were rejected as wrong-sounding.
-- Calm, steady background music (about 110–120 BPM), low under the voice.
+- A sound that repeats across scenes (a drum on every year) becomes a tic: the drum only on the 2–3 biggest dates.
+- Calm, steady background music (about 110–120 BPM), low under the voice (the player has no music track yet).
 
 ## 5. Writing tips
 
 - **Timing:** write the caption, say it aloud, and place each event on the word that names it.
 - **Outline first:** name each scene's style in the outline (`m-1945 — map, atlas — …`).
-- Reference lessons: `public/lesson-files/cold-war.json` (the full style), `rashidun.json` (an older, simpler parchment map).
 
 ## Not built yet
 
 - **War:** warm parchment or dark-green relief close up, roads and woods, units as small coloured blocks moving along paths, flag
   markers, a small clock or date badge; fire and smoke on cities.
-- **Relief:** pale grey relief, almost white; the one country in focus in strong colour with a thin outline, the rest faded.
 - **Documents:** sepia paper, a burnt vignette, period engravings; people and ideas in oval medallions with a thin ink arrow to whom
   they belong; smoke or dust wipes between pictures; a battle painting with a slow push in and drifting smoke.
 - **Portraits** sliding in over the map (today a person appears only in a compare column).

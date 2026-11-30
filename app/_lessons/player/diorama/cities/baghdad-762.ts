@@ -35,6 +35,34 @@ export interface Model {
   /** work that can wait until after the build (painting the ground): the engine does one step at a time, between the page's other
    * work, before it sends the textures (PERFORMANCE.md, rule 4) */
   later: (() => void)[];
+  /** the model's own light (an evening, a dawn); none: the engine's midday sun (engine.ts, DAY) */
+  light?: Light;
+  /** data to fetch before the model can be shown (a relief's heights and pictures): the engine waits for it, in the background, before
+   * it sends the textures */
+  load?: () => Promise<void>;
+  /** named lines on the model (a border, a route) a scene can draw as glowing lines (DIORAMA_PATHS) */
+  paths?: Record<string, THREE.Vector3[]>;
+  /** a credit line for the data the model shows (a relief's imagery), in a corner of the picture */
+  credit?: string;
+  /** how strong the tilt-shift blur is (default 1): a relief is a map, not a model on a table */
+  lens?: number;
+  /** the cloud layer (default: all of it): `keep` a share of it (over a relief seen from high up, a full layer hides the land), and
+   * `clear` a round gap of that many metres round the centre (where the camera comes down) */
+  clouds?: { keep: number; clear?: number };
+}
+
+/** the light of a model's scene: the sun's direction (towards it) and colour, the sky's fill, the haze */
+export interface Light {
+  sun: THREE.Vector3;
+  sunColor: THREE.ColorRepresentation;
+  sunIntensity: number;
+  /** the hemisphere fill: from the sky, from the ground, its strength */
+  sky: THREE.ColorRepresentation;
+  ground: THREE.ColorRepresentation;
+  fill: number;
+  /** the haze at the horizon (fog and the sky's foot), and the sky overhead */
+  haze: THREE.ColorRepresentation;
+  top: THREE.ColorRepresentation;
 }
 
 const TAU = Math.PI * 2;
@@ -387,12 +415,14 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
   // the far ground has a hole where the near one is: drawn under it, it would cost a whole screen of pixels for nothing (rule 2)
   const far = new THREE.Mesh(frame(FAR_HALF, CITY_HALF - 40), new THREE.MeshLambertMaterial({ map: tex(1024, FAR_HALF, false, 1) }));
   far.position.y = -2;
+  far.name = "ground";
   far.renderOrder = 0.5; // the ground after the buildings and trees: what they cover of it is never shaded
   far.receiveShadow = false;
   root.add(far);
   const nearMat = new THREE.MeshLambertMaterial({ map: tex(4096, CITY_HALF, true, 2), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const near = new THREE.Mesh(new THREE.PlaneGeometry(CITY_HALF * 2, CITY_HALF * 2).rotateX(-Math.PI / 2), nearMat);
   near.receiveShadow = true;
+  near.name = "ground";
   near.renderOrder = 0.5;
   root.add(near);
 
@@ -401,6 +431,7 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
   const tigrisNear = TIGRIS.filter(([, z]) => Math.abs(z) < CITY_HALF + 2500);
   const addWater = (g: THREE.BufferGeometry) => {
     const m = new THREE.Mesh(g, water);
+    m.name = "water";
     m.renderOrder = 1;
     root.add(m);
   };
@@ -436,11 +467,11 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
       B.tower(ox, oz, 8, 12.5, WALL_DARK);
     }
   });
-  const houses = new Many(unitBox());
+  const houses = new Many("houses", unitBox());
   // battlements on the main wall's outer edge and the outer wall: too small to cast a shadow worth its cost, and gone from afar,
   // where they are under a pixel (rule 6, 7); the same for the stair heads on the roofs
-  const crenels = new Many(unitBox(), "none");
-  const roofs = new Many(unitBox(), "none");
+  const crenels = new Many("battlements", unitBox(), "none");
+  const roofs = new Many("roof bits", unitBox(), "none");
   between(R.mainWall[1], 19, (a0, a1) => {
     const n = Math.floor(((a1 - a0) * R.mainWall[1]) / 4.5);
     for (let i = 0; i < n; i++) {
@@ -506,10 +537,10 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
   // ---- the houses of the ring ----
   // only the palms have a far version: there are 10,000 of them at 44 triangles; the court houses, domes and trees are a few
   // thousand under 50 triangles, cheap enough in full at any distance (and a court house's court still shows from far away)
-  const courts = new Many(courtHouse());
-  const domes = new Many(unitDome(10));
-  const trees = new Many(roundTree());
-  const palms = new Many(palm(), palmFar());
+  const courts = new Many("court houses", courtHouse());
+  const domes = new Many("domes", unitDome(10));
+  const trees = new Many("trees", roundTree());
+  const palms = new Many("palms", palm(), palmFar());
   const BRICK = ["#d3b98f", "#cdb084", "#c7a676", "#dcc6a0", "#c19e70", "#d7bd93", "#e2d3b4", "#c9ab80", "#bd9a6c"];
   const brick = () => {
     const c = new THREE.Color(BRICK[Math.floor(r() * BRICK.length)]);
@@ -706,7 +737,7 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
       house(x, z, 11 + r() * 5, 11 + r() * 5, 3.8 + r() * 3.5, rot);
     }
   // the Karkh markets: long vaulted halls
-  const vaults = new Many(unitVault());
+  const vaults = new Many("market halls", unitVault());
   for (let k = 0; k < 26; k++) {
     const x = -700 + r() * 1700;
     const z = 2150 + r() * 700;
@@ -743,7 +774,7 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
   const flow = Math.atan2(tx1 - tx0, -(tz1 - tz0)); // the river's az here
   const across = flow + Math.PI / 2;
   const boatGeo = boat();
-  const moored = new Many(boatGeo);
+  const moored = new Many("bridge boats", boatGeo);
   for (let k = -13; k <= 13; k++) {
     const x = bridgeAt[0] + Math.sin(across) * k * 12;
     const z = bridgeAt[1] - Math.cos(across) * k * 12;
@@ -759,8 +790,9 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
     m.receiveShadow = true;
     root.add(m);
   };
-  add(new THREE.Mesh(B.geometry(), solid));
-  add(new THREE.Mesh(G.geometry(), glazed));
+  const named = (m: THREE.Mesh, name: string) => ((m.name = name), m);
+  add(named(new THREE.Mesh(B.geometry(), solid), "walls and buildings"));
+  add(named(new THREE.Mesh(G.geometry(), glazed), "domes (glazed)"));
   const lods: Lod[] = [];
   houses.meshes(solid, root, lods, true, 2);
   crenels.meshes(solid, root, lods, false);
@@ -778,6 +810,7 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
   const sailing = new THREE.InstancedMesh(boatGeo, solid, BOATS);
   // no shadow: the water does not show shadows, and what moves would make the shadow map redraw every frame
   sailing.castShadow = false;
+  sailing.name = "boats";
   sailing.frustumCulled = false;
   const trip = Array.from({ length: BOATS }, () => ({ s: r(), v: (r() < 0.6 ? 1 : -1) * (1.2 + r() * 2.6), lane: (r() - 0.5) * 0.62, size: 10 + r() * 9 }));
   trip.forEach((_, i) => sailing.setColorAt(i, new THREE.Color().setHSL(0.08, 0.35, 0.3 + r() * 0.15)));
@@ -803,6 +836,7 @@ export function buildBaghdad(sun: THREE.Vector3): Model {
   wing.computeVertexNormals();
   const birds = new THREE.InstancedMesh(wing, new THREE.MeshBasicMaterial({ color: "#3a332b", side: THREE.DoubleSide, fog: true }), BIRDS);
   birds.frustumCulled = false;
+  birds.name = "birds";
   const flock = Array.from({ length: BIRDS }, () => ({ rad: 120 + r() * 320, h: 80 + r() * 110, ph: r() * TAU, sp: (0.08 + r() * 0.06) * (r() < 0.5 ? 1 : -1), flap: 6 + r() * 4, cx: (r() - 0.5) * 300, cz: (r() - 0.5) * 300 }));
   root.add(birds);
 

@@ -1,5 +1,5 @@
 // The map's drawing, on the graphics card (WebGL 2). One canvas, kept for the whole lesson and moved from one map scene to the next,
-// so the pictures it holds (the painted world, its tiles) are sent to the card once. Everything is drawn in the map's own units
+// so the pictures it holds (the world's, its tiles) are sent to the card once. Everything is drawn in the map's own units
 // (core/geo.ts `project`) through the camera: a centre and a scale, onto the 1600 × 900 stage; screen sizes (a border's width, a dot,
 // a label) are in stage units, so they stay the same size on screen whatever the zoom.
 //
@@ -301,7 +301,7 @@ export interface Tex {
 
 const QUAD = new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]);
 const BOX = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
-/** pictures of the painted world kept on the card at most (each tile is about 2 MB there) */
+/** pictures of the world (map.tiles) kept on the card at most (each tile is about 2 MB there) */
 const MAX_PICTURES = 80;
 
 export class MapGL {

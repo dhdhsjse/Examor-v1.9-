@@ -1,6 +1,7 @@
 // A lesson is data: a list of scenes, played one after the other by the player (app/_lessons/player). Animated scenes play on their own;
 // a checkpoint pauses the lesson on a question. A lesson is a JSON file (public/lesson-files/, or imported by the user), checked by
 // core/parse.ts before it is played; see app/_lessons/README.md.
+import { RELIEFS, type ReliefName, type ReliefSpec } from "./reliefs";
 
 /** a point on the map: [longitude, latitude] in degrees */
 export type LonLat = readonly [number, number];
@@ -39,7 +40,11 @@ export interface MapRegion {
 export interface MapData {
   /** how the map is drawn: "parchment" (the default: pale land on a dark sea) or "atlas" (dark blue sea, muted green land, borders) */
   look?: "parchment" | "atlas";
-  /** the painted world (scripts/gen-lesson-tiles.py, shared by every lesson): a coarse picture of the whole world under everything,
+  /** the world under the map, shared by every lesson: its name (`"earth"`: public/lesson-files/maps/earth/, made by
+   * scripts/gen-lesson-earth.py). The lessons' loader reads that map's index into `tiles`, so a lesson file names it and never
+   * copies it (a new picture of the world reaches every lesson at once) */
+  world?: string;
+  /** the world's tiles (from `world`, or written in full by an older lesson): a coarse picture of the whole world under everything,
    * then levels of square tiles (`deg` degrees, `ppd` pixels a degree, named "<west>_<north>" in `dir`/<z>/) loaded only where
    * the camera looks and only as close as it needs. With it, the regions tint the terrain instead of covering it, and `land` and
    * `borders` are not drawn (they are in the picture). */
@@ -47,6 +52,8 @@ export interface MapData {
     dir: string;
     world: { src: string; ppd: number };
     levels: readonly { z: number; ppd: number; deg: number; tiles: readonly string[] }[];
+    /** the sources' credit line, shown in a corner of the map (the imagery's licence asks for it) */
+    credit?: string;
   };
   /** names printed on the map itself (oceans, continents): they grow and shrink with it; `size` in degrees of latitude */
   labels?: readonly { text: string; at: LonLat; size?: number; rotate?: number; kind?: "sea" | "land" }[];
@@ -183,11 +190,24 @@ export interface DioramaCamera {
   fov?: number;
 }
 
-/** the models a diorama scene can show (built in code, player/diorama/), and the named points of each (for labels) */
-export const DIORAMAS = {
+/** the cities and villages a diorama scene can show (built in code, player/diorama/cities/), and the named points of each (for
+ * labels and pulses) */
+const CITIES = {
   "baghdad-762": ["palace", "dome", "mosque", "court", "khurasan-gate", "basra-gate", "kufa-gate", "sham-gate", "tigris", "karkh", "bridge", "walls"],
+  "aures-1954": ["dechra", "square", "guelaa", "gorge", "orchards", "trail"],
 } as const;
-export type DioramaModel = keyof typeof DIORAMAS;
+/** a diorama's model: a city, or a relief ("<name>-relief": a region on its real land, made from data: core/reliefs.ts) */
+export type DioramaModel = keyof typeof CITIES | `${ReliefName}-relief`;
+const reliefs = Object.entries(RELIEFS) as [ReliefName, ReliefSpec][];
+/** every model's named points (for labels and pulses) */
+export const DIORAMAS: Record<DioramaModel, readonly string[]> = {
+  ...CITIES,
+  ...(Object.fromEntries(reliefs.map(([k, r]) => [`${k}-relief`, Object.keys(r.places)])) as Record<`${ReliefName}-relief`, string[]>),
+};
+/** the named lines of a model (borders, routes) a scene can draw on it (`lines`) */
+export const DIORAMA_PATHS: Partial<Record<DioramaModel, readonly string[]>> = Object.fromEntries(
+  reliefs.map(([k, r]) => [`${k}-relief`, Object.keys(r.paths)]),
+);
 
 /** a 3D model (a city), and a camera flying over it */
 export interface DioramaScene extends SceneBase {
@@ -203,9 +223,14 @@ export interface DioramaScene extends SceneBase {
   };
   /** how it comes in: "rise" (the default: out of the dark) or "clouds" (out of the clouds a map scene dived into) */
   intro?: "rise" | "clouds";
-  outro?: { kind: "dive"; at?: number };
+  /** how it leaves: "dive" (into the dark) or "clouds" (into the clouds, into a diorama scene that opens in them) */
+  outro?: { kind: "dive" | "clouds"; at?: number };
   /** name plates on points of the model, on a thin stem */
   labels?: readonly { anchor: string; text: string; kicker?: string; at?: number; until?: number }[];
+  /** glowing lines drawn along named lines of the model (DIORAMA_PATHS), from their start, over `duration` (default 2 s) */
+  lines?: readonly { path: string; at?: number; duration?: number; color?: string }[];
+  /** rings spreading on the ground from a named point (something happens there) */
+  pulses?: readonly { anchor: string; at?: number; count?: number; color?: string }[];
   cards?: readonly Card[];
   /** shows the frame rate and the quality the player chose (for testing on a computer) */
   stats?: boolean;
