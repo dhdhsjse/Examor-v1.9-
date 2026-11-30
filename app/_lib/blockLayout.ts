@@ -10,6 +10,7 @@ import { parseRich, plainText, replaceBlanks, serializeRich, splitParagraphs, ty
 import { docParagraphs, textboxDoc, type DocParagraph } from "./textboxDoc";
 import { INDENT_PX, MAX_INDENT } from "./tiptap-indent";
 import { fixOrder, shuffled } from "./shuffle";
+import { scaleOf, unscaled } from "./scale";
 import { shapesBounds } from "./shapes/geometry";
 import { shownText, tableSheet } from "./table/display";
 import { TABLE_HEADER_FILL, cellLook, fixedScale, hEdgeLook, hEdgeShown, isCovered, isPlainTable, mergeAt, tableMirrored, vEdgeLook, vEdgeShown, type CellLook, type TableLine } from "./table/model";
@@ -558,12 +559,15 @@ const MIN_AUTO_WIDTH = 8; // an empty auto-width box keeps room for the cursor
 /** The size a text box takes from its text (`sizing`), where it differs from the one stored in its layout; null when it has none. */
 export function textboxFit(b: TextboxBlock, meta: ExamMeta): { width?: number; height?: number } | null {
   if (!b.sizing || b.sizing === "fixed") return null;
-  const L = layoutTextbox(b, meta);
-  const width = Math.round(L.width + L.x * 2);
-  const height = Math.round(L.height);
+  // (a box drawn shrunk, scale.ts, fits its text at its own size)
+  const k = scaleOf(b);
+  const L = layoutTextbox(unscaled(b), meta);
+  const width = Math.round(L.width + L.x * 2) * k;
+  const height = Math.round(L.height) * k;
+  const differs = (a: number, z: number) => (k === 1 ? a !== z : Math.abs(a - z) > 0.01);
   const fit: { width?: number; height?: number } = {};
-  if (b.sizing === "auto-width" && width !== b.layout.width) fit.width = width;
-  if (height !== b.layout.height) fit.height = height;
+  if (b.sizing === "auto-width" && differs(width, b.layout.width)) fit.width = width;
+  if (differs(height, b.layout.height)) fit.height = height;
   return fit.width === undefined && fit.height === undefined ? null : fit;
 }
 
@@ -584,7 +588,7 @@ export function fitTextboxes(d: ExamDoc): ExamDoc {
 // "auto-width" box "auto-height" (the text wraps in the width given).
 export function sizingAfterResize(b: TextboxBlock, meta: ExamMeta, size: { width?: number; height?: number }): TextboxSizing | undefined {
   if (!b.sizing || b.sizing === "fixed") return b.sizing;
-  if (size.height !== undefined && Math.abs(size.height - layoutTextbox(b, meta).height) > 1) return "fixed";
+  if (size.height !== undefined && Math.abs(size.height - layoutTextbox(unscaled(b), meta).height * scaleOf(b)) > 1) return "fixed";
   if (b.sizing === "auto-width" && size.width !== undefined && Math.abs(size.width - b.layout.width) > 1) return "auto-height";
   return b.sizing;
 }
@@ -987,6 +991,8 @@ export function imageHeight(b: ImageBlock, meta: ExamMeta): number {
 
 // Height of any block (used for stacking, snapping and thumbnails).
 export function blockHeight(b: Block, n: number, meta: ExamMeta): number {
+  // (a block drawn shrunk, scale.ts: its own height, shrunk)
+  if (b.layout.scale !== undefined && scaleOf(b) !== 1) return blockHeight(unscaled(b), n, meta) * scaleOf(b);
   switch (b.type) {
     case "mcq":
       return layoutMcq(b, n, meta).height;

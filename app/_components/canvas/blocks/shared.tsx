@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Image as KImage, Line, Rect, Text } from "react-konva";
 import { useImage } from "@/app/_lib/images";
 import { drawInlineMath, inlineMathUrl, mathBox } from "@/app/_lib/inlineMath";
-import { FONT_FAMILY, baselineBelowMiddle, konvaFontStyle, measureText, pieceTop, pieceWidth, rtlPlacement, wrapRich, type RichLine, type TextFont } from "@/app/_lib/measure";
+import { FONT_FAMILY, baselineBelowMiddle, konvaFontStyle, measureText, ownRtl, pieceTop, pieceWidth, rtlPlacement, wrapRich, type RichLine, type TextFont } from "@/app/_lib/measure";
 import { isRich, type UnderlineStyle } from "@/app/_lib/richText";
 
 export { INK } from "@/app/_lib/blockLayout";
@@ -140,7 +140,10 @@ interface RichTextProps {
 
 // Draws text that was already wrapped by `wrapRich` (so it matches the computed heights).
 // Each styled piece is its own Konva text; pieces of one line share the same baseline.
-export function RichText({ lines, x, y, width, rtl, align, step, recolor }: RichTextProps) {
+// In a left-to-right block a text that begins with Arabic is drawn right to left, as the editor shows it while it is typed (dir="auto"): "(5,د)"
+// stays "(د,5)" once typed, and starts on the right.
+export function RichText({ lines, x, y, width, rtl: blockRtl, align, step, recolor }: RichTextProps) {
+  const rtl = blockRtl || ownRtl(lines) === true;
   const a = align ?? (rtl ? "right" : "left");
   const fillOf = (f: TextFont) => (recolor && f.color === recolor[0] ? recolor[1] : f.color);
   // Top of each line (lines can have different heights).

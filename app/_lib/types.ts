@@ -110,6 +110,10 @@ export interface BlockLayout {
   z?: number;
   // Degrees, clockwise, about the top-left corner (x, y): a text box written sideways or on a slant (turn.ts). Missing = upright. Only text boxes turn.
   rotation?: number;
+  // Drawn this many times its own size, as a picture is (a page of the exam shrunk into the answer column of a correction sheet, scale.ts): the
+  // block is laid out at width / scale and drawn shrunk, so it looks exactly as it does in the exam, and stays a block to edit. x, y, width and
+  // height are what it takes on the page. Missing = 1.
+  scale?: number;
 }
 
 // Font of a whole block (missing = the exam's default font).

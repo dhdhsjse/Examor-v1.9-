@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction 
 import { DEFAULT_MARGINS } from "./a4";
 import { blockHeight } from "./blockLayout";
 import { reorderBlock, type BlockOrder } from "./blockOrder";
+import { carryStrokes } from "./inkOnPictures";
 import { blockHeights, createBlock, firstFreeY, nextFreeY, pageBottom, pushDownOverlaps, type BlockPreset } from "./blocks";
 import { newId } from "./id";
 import { cutStroke, isStroke } from "./ink/eraser";
@@ -99,6 +100,13 @@ const prepare = (d: ExamDoc) => readCorrection(adoptHeaders(d));
 
 // All exam data + every action that changes it (with undo/redo and autosave). The history holds the whole file (the exam and its correction sheet);
 // the editor works on one of them at a time (`part`): `doc` is that one, as an ordinary document, and every action changes it.
+// What the pen drew on a picture that moved goes with it (inkOnPictures.ts)
+function withStrokes(before: ExamDoc, after: ExamDoc): ExamDoc {
+  if (after === before) return after;
+  const heights = blockHeights(before);
+  return carryStrokes(before, after, (b) => heights.get(b.id) ?? b.layout.height);
+}
+
 export function useExam(initial: ExamDoc, t?: T) {
   // Latest translator, for the header/footer text of pages added later.
   const tRef = useRef<T | undefined>(t);
@@ -341,6 +349,10 @@ export function useExam(initial: ExamDoc, t?: T) {
 
       // A new page changes "Page 1 of N" on the others.
       commit((d) => {
+        // (a new block lies over what is on its page already: a stroke of the pen drawn on a picture is seen on it, even over a picture that was
+        // raised by a move)
+        const zTop = Math.max(0, ...d.blocks.filter((b) => b.layout.pageId === block.layout.pageId).map((b) => b.layout.z ?? 0));
+        if (zTop > 0) block.layout = { ...block.layout, z: zTop + 1 };
         const added = { ...d, pages, blocks: [...d.blocks, ...chrome, block] };
         const next = chrome.length && tRef.current && pages.length !== d.pages.length ? syncChrome(d, added, tRef.current, { pageCount: true }) : added;
         // A mark stamped on the correction sheet: its row gets its total when it now asks for one (one mark with a column of totals, two on free paper)
@@ -362,7 +374,7 @@ export function useExam(initial: ExamDoc, t?: T) {
   // among the box's paragraphs and blocks where it was dropped (above or below the others).
   const moveBlock = useCallback(
     (id: string, pageId: string, x: number, y: number) =>
-      commit((d) => {
+      commit((d) => withStrokes(d, (() => {
         const cur = d.blocks.find((b) => b.id === id);
         if (cur?.meta?.slot && d.blocks.some((b) => b.id === cur.meta?.slot)) {
           const h = blockHeights(d).get(id) ?? 0;
@@ -380,7 +392,7 @@ export function useExam(initial: ExamDoc, t?: T) {
         const moved = { ...d, blocks: d.blocks.map((b) => (b.id === id ? ({ ...b, ...stays, layout: { ...b.layout, pageId, x, y, z } } as Block) : b)) };
         const pageHeight = pageSize(d.pages.find((p) => p.id === pageId)).height;
         return { ...moved, blocks: pushDownOverlaps(moved.blocks, id, blockHeights(moved), pageHeight) };
-      }),
+      })())),
     [commit],
   );
 
@@ -406,9 +418,11 @@ export function useExam(initial: ExamDoc, t?: T) {
   // Several blocks dropped together (one undo step): each on its page, over the others (in the order they were stacked), and the
   // blocks they land on pushed down below them, from the top one down.
   const moveBlocks = useCallback(
-    (moves: { id: string; pageId: string; x: number; y: number }[]) =>
-      commit((d) => {
+    // `rigid`: dropped as a picture is (a page of the exam shrunk on a correction sheet, moved by its handle): nothing is pushed
+    (moves: { id: string; pageId: string; x: number; y: number }[], opts?: { rigid?: boolean }) =>
+      commit((d) => withStrokes(d, (() => {
         const by = new Map(moves.map((m) => [m.id, m]));
+        const together = new Set(by.keys());
         const top = Math.max(0, ...d.blocks.filter((b) => !by.has(b.id)).map((b) => b.layout.z ?? 0));
         const order = d.blocks.filter((b) => by.has(b.id)).sort((a, c) => (a.layout.z ?? 0) - (c.layout.z ?? 0));
         const z = new Map(order.map((b, i) => [b.id, top + 1 + i]));
@@ -416,12 +430,13 @@ export function useExam(initial: ExamDoc, t?: T) {
           const m = by.get(b.id);
           return m ? ({ ...b, layout: { ...b.layout, pageId: m.pageId, x: m.x, y: m.y, z: z.get(b.id) } } as Block) : b;
         });
-        for (const m of [...moves].sort((a, c) => a.y - c.y)) {
+        // (the blocks moved together keep how they lie on each other: they push the others only)
+        for (const m of opts?.rigid ? [] : [...moves].sort((a, c) => a.y - c.y)) {
           const pageHeight = pageSize(d.pages.find((p) => p.id === m.pageId)).height;
-          blocks = pushDownOverlaps(blocks, m.id, blockHeights({ ...d, blocks }), pageHeight);
+          blocks = pushDownOverlaps(blocks, m.id, blockHeights({ ...d, blocks }), pageHeight, together);
         }
         return { ...d, blocks };
-      }),
+      })())),
     [commit],
   );
 

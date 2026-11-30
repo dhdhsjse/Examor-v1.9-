@@ -5,6 +5,7 @@
 import { blockHeight } from "../blockLayout";
 import { BLOCK_TYPE_NAMES, createBlock, isQuestion, questionNumbers } from "../blocks";
 import { plainText } from "../richText";
+import { scaleOf } from "../scale";
 import { settleTextboxes } from "../textboxSlots";
 import type { Block, BlockType, ExamDoc, MarkBlock, QuestionBlock, RuleBlock, TextBlock } from "../types";
 import { answerParts } from "./answers";
@@ -24,6 +25,7 @@ import {
   markSlots,
   questionsOf,
   readingOrder,
+  scaledFit,
   sigFor,
   sourcesFor,
   sourcesOf,
@@ -118,10 +120,11 @@ export function staleSources(exam: ExamDoc, sheet: ExamDoc, template: Template):
  * The marks of the questions `qs` level with their answers again, where the answers are now. A sub-question that has no mark gets one (its points), a mark of
  * a sub-question that is gone goes, and a question that became one with several marks gets its total.
  */
-function alignMarks(exam: ExamDoc, doc: ExamDoc, qs: QuestionBlock[]): ExamDoc {
+function alignMarks(exam: ExamDoc, doc: ExamDoc, qs: QuestionBlock[], bare = false): ExamDoc {
   const ctx = ctxFor(exam, doc);
   const numbers = questionNumbers(doc.blocks, doc.pages);
-  // (with a column of totals every row has its total, even a row of one mark: it is neither taken away nor left missing)
+  // (with a column of totals every row has its total, even a row of one mark: it is neither taken away nor left missing; on a copy of the exam
+  // the totals are the teacher's, with the lines: none is added)
   const column = totalsColumn(doc.sheet);
   const least = column ? 1 : 2;
   let blocks = doc.blocks;
@@ -147,7 +150,7 @@ function alignMarks(exam: ExamDoc, doc: ExamDoc, qs: QuestionBlock[]): ExamDoc {
     const gone = new Set(marks.filter((m) => !used.has(m.id)).map((m) => m.id));
     const total = linked.find((m) => m.kind === "total");
     if (total && !total.manual && slots.length < least) gone.add(total.id);
-    if (!total && (column || marks.length < 2) && slots.length >= least) added.push(stickerFor(q, slots[0].pageId, (slots[0].y + slots[slots.length - 1].y) / 2, { kind: "total", place: "center" }, ctx.lang, ctx.meta));
+    if (!bare && !total && (column || marks.length < 2) && slots.length >= least) added.push(stickerFor(q, slots[0].pageId, (slots[0].y + slots[slots.length - 1].y) / 2, { kind: "total", place: "center" }, ctx.lang, ctx.meta));
     blocks = blocks.filter((b) => !gone.has(b.id)).map((b) => moved.get(b.id) ?? b);
   }
   return added.length || blocks !== doc.blocks ? { ...doc, blocks: [...blocks, ...added] } : doc;
@@ -233,7 +236,7 @@ export function refreshSources(exam: ExamDoc, sheet: ExamDoc, template: Template
   if (doc === sheet) return sheet;
   doc = settleTextboxes(fixOverflow(doc));
   const touched = new Set(units);
-  doc = alignMarks(exam, doc, questionsOf(exam).filter((q) => touched.has(unitOf(doc, q.id))));
+  doc = alignMarks(exam, doc, questionsOf(exam).filter((q) => touched.has(unitOf(doc, q.id))), template === "copy");
   return settleSheet(doc);
 }
 
@@ -292,6 +295,8 @@ export function addQuestions(exam: ExamDoc, sheet: ExamDoc, template: Template, 
   });
   if (!chosen.size && !hosts.size) return sheet;
 
+  // (a copy of the exam: marks only, the lines are the teacher's)
+  const bare = template === "copy";
   let doc = sheet;
   if (hosts.size) doc = refreshSources(exam, doc, template, [...hosts]);
 
@@ -323,12 +328,12 @@ export function addQuestions(exam: ExamDoc, sheet: ExamDoc, template: Template, 
     const came = new Set(r.items.map((b) => b.id));
     const hasLine = (id: string) => doc.blocks.some((b) => isRule(b) && b.meta?.source?.id === id);
     const qs = questionsOf(exam).filter((q) => (came.has(q.id) || came.has(q.meta?.slot ?? "")) && !hasLine(q.id));
-    doc = { ...doc, blocks: [...doc.blocks, ...decorate(ctx, doc, qs, marks, totalsColumn(sheet.sheet))] };
+    doc = { ...doc, blocks: [...doc.blocks, ...decorate(ctx, doc, qs, marks, bare ? false : totalsColumn(sheet.sheet), bare)] };
   }
   // the questions that came into a box that was there: their marks and their line
   if (embedded.length) {
     const ctx = ctxFor(exam, doc);
-    doc = { ...doc, blocks: [...doc.blocks, ...decorate(ctx, doc, embedded, marks, totalsColumn(sheet.sheet))] };
+    doc = { ...doc, blocks: [...doc.blocks, ...decorate(ctx, doc, embedded, marks, bare ? false : totalsColumn(sheet.sheet), bare)] };
   }
   return settleSheet(doc);
 }
@@ -354,6 +359,7 @@ export function packSheet(sheet: ExamDoc): ExamDoc {
  */
 export function refitSheet(exam: ExamDoc, sheet: ExamDoc, template: Template): ExamDoc {
   if (!sheet.sheet) return sheet;
+  if (template === "copy") return refitCopy(exam, sheet);
   const examBlock = new Map(exam.blocks.map((b) => [b.id, b]));
   const index0 = new Map(sheet.pages.map((p, i) => [p.id, i]));
   const ids = sheet.blocks
@@ -389,6 +395,44 @@ export function refitSheet(exam: ExamDoc, sheet: ExamDoc, template: Template): E
   if (doc === sheet) return sheet;
   doc = settleTextboxes(fixOverflow(doc));
   doc = alignMarks(exam, doc, questionsOf(exam));
+  return settleSheet(doc);
+}
+
+/**
+ * A copy of the exam fitted to the answer column as it is now: each page of the sheet is shrunk (or grown back) as a whole, as a picture is: the blocks
+ * made from the exam are shrunk to the column again in their places, and everything in the frame's rows (the teacher's lines and blocks too) comes
+ * nearer to the top of the column, or goes further from it, as much. What no longer fits a page passes on to the next; the marks are level with
+ * their questions again.
+ */
+function refitCopy(exam: ExamDoc, sheet: ExamDoc): ExamDoc {
+  const examBlock = new Map(exam.blocks.map((b) => [b.id, b]));
+  let blocks = sheet.blocks;
+  sheet.pages.forEach((page, i) => {
+    const room = boundsOf(ctxFor(exam, { ...sheet, blocks }), i);
+    const width = room.right - room.left;
+    if (!(width > 0)) return;
+    const mine = blocks.filter((b) => b.layout.pageId === page.id && !b.meta?.role && !b.meta?.slot);
+    // how much the page is shrunk now, and how much it is to be: what its first block made from the exam says
+    const ref = mine.find((b) => !isMark(b) && !isRule(b) && b.meta?.source && examBlock.has(b.meta.source.id));
+    const src = ref && examBlock.get(ref.meta!.source!.id)!;
+    if (!ref || !src) return;
+    const want = scaledFit(exam, src, room.left, width);
+    const r = (want.scale ?? 1) / (scaleOf(ref) || 1);
+    const moved = Math.abs((want.x ?? 0) - ref.layout.x) > 0.01;
+    if (Math.abs(r - 1) < 1e-6 && !moved) return;
+    const ids = new Set(mine.map((b) => b.id));
+    blocks = blocks.map((b) => {
+      if (!ids.has(b.id) || b.layout.y < room.top - 0.5) return b; // (the titles over the frame stay)
+      const y = round2(room.top + (b.layout.y - room.top) * r);
+      const from = !isMark(b) && !isRule(b) && b.meta?.source ? examBlock.get(b.meta.source.id) : undefined;
+      if (!from) return { ...b, layout: { ...b.layout, y } } as Block;
+      return { ...b, layout: { ...b.layout, ...scaledFit(exam, from, room.left, width), y } } as Block;
+    });
+  });
+  if (blocks === sheet.blocks) return sheet;
+  let doc = settleTextboxes({ ...sheet, blocks });
+  doc = settleTextboxes(fixOverflow(doc));
+  doc = alignMarks(exam, doc, questionsOf(exam), true);
   return settleSheet(doc);
 }
 

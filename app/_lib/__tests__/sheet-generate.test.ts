@@ -5,7 +5,8 @@ import { createBlock, questionNumbers, totalPoints } from "../blocks";
 import { plainText } from "../richText";
 import { answerParts } from "../sheet/answers";
 import { frameGeometry } from "../sheet/frame";
-import { generateCorrection, questionsAndHeadings, sourcesOf } from "../sheet/generate";
+import { copyScale, generateCorrection, questionsAndHeadings, sourcesOf } from "../sheet/generate";
+import { DEFAULT_MARGINS } from "../a4";
 import { addQuestions } from "../sheet/refresh";
 import { sheetScores } from "../sheet/marks";
 import { defaultSheet } from "../sheet/model";
@@ -344,15 +345,25 @@ describe("a sheet that is a copy of the exam", () => {
     expect(heading.font?.underline).toBeUndefined();
   });
 
-  it("copies the blocks of the exam in reading order, narrowed to the answer column, and leaves out what cannot be copied", () => {
-    const types = doc.blocks.filter((b) => b.meta?.source && b.type !== "mark" && b.type !== "rule").map((b) => b.type);
-    expect(types).toEqual(["text", "text", "mcq", "open", "image", "table"]);
-    // (no divider: the lines of the sheet are its own; no shape: it cannot follow its blocks)
-    for (const b of doc.blocks.filter((x) => x.type === "text" || x.type === "mcq" || x.type === "open")) {
-      if (!b.meta?.source) continue;
-      expect(b.layout.x).toBe(geo.content.x);
-      expect(b.layout.width).toBe(geo.content.width);
+  it("copies the page of the exam shrunk into the answer column, as a picture: every block (lines and shapes too) in its place, drawn shrunk", () => {
+    const copies = doc.blocks.filter((b) => b.meta?.source && b.type !== "mark" && b.type !== "rule");
+    expect(copies.map((b) => b.type)).toEqual(["text", "text", "mcq", "open", "image", "table", "divider", "shape"]);
+    const k = copyScale(exam, "e1", geo.content.width);
+    expect(k).toBeLessThan(1);
+    expect(k).toBeCloseTo(geo.content.width / (A4.width - DEFAULT_MARGINS.left - DEFAULT_MARGINS.right), 6);
+    const first = copies[0];
+    const firstSrc = exam.blocks.find((o) => o.id === first.meta!.source!.id)!;
+    for (const b of copies) {
+      const src = exam.blocks.find((o) => o.id === b.meta!.source!.id)!;
+      expect(b.layout.scale).toBeCloseTo(k, 6);
+      expect(b.layout.x).toBeCloseTo(geo.content.x + (src.layout.x - DEFAULT_MARGINS.left) * k, 5);
+      expect(b.layout.width).toBeCloseTo(src.layout.width * k, 5);
+      // (no shift: the room between two blocks is the exam's, shrunk)
+      expect(b.layout.y - first.layout.y).toBeCloseTo((src.layout.y - firstSrc.layout.y) * k, 1);
     }
+    // drawn shrunk, a block is as tall as in the exam, shrunk
+    const q = copies.find((b) => b.type === "mcq")!;
+    expect(blockHeight(q, 1, exam.meta)).toBeCloseTo(blockHeight(exam.blocks[2], 1, exam.meta) * k, 5);
   });
 
   it("gives the copies new ids, linked to the blocks they come from, and leaves the exam alone", () => {
@@ -361,11 +372,12 @@ describe("a sheet that is a copy of the exam", () => {
     expect(exam.blocks.find((b) => b.type === "mcq")!.layout.width).toBeGreaterThan(geo.content.width);
   });
 
-  it("narrows a picture in proportion, and centers it", () => {
+  it("shrinks a picture as much as its page, in proportion, where it is on the page", () => {
     const image = doc.blocks.find((b) => b.type === "image")!;
-    expect(image.layout.width).toBe(Math.min(600, geo.content.width));
+    const k = copyScale(exam, "e1", geo.content.width);
+    expect(image.layout.width).toBeCloseTo(600 * k, 5);
     expect(image.layout.height).toBeCloseTo(image.layout.width / 2, 5);
-    expect(image.layout.x).toBeCloseTo(geo.content.x + (geo.content.width - image.layout.width) / 2, 5);
+    expect(image.layout.x).toBeCloseTo(geo.content.x + (exam.blocks[4].layout.x - DEFAULT_MARGINS.left) * k, 5);
   });
 
   it("puts a mark level with the question, one for each sub-question of an open question", () => {
@@ -388,9 +400,33 @@ describe("a sheet that is a copy of the exam", () => {
     }
   });
 
-  it("closes the row of each question with a line, and adds up to the points", () => {
-    expect(rulesOf(doc)).toHaveLength(2);
+  it("keeps in the answer column a block that sticks out of the margins of the exam (the page is shrunk a bit more)", () => {
+    const wide = put(createBlock("image", "fr", "e1", { src: "data:image/png;base64,AAAA", ratio: 4, width: 760, height: 190 }), 300);
+    const out2 = generateCorrection(examOf([mcq(100, 1), { ...wide, layout: { ...wide.layout, x: 20 } }]), { template: "copy", paper: "bordered", marks: true });
+    const g = frameGeometry(out2.sheet, out2.pages[0], 0, false)!;
+    for (const b of out2.blocks.filter((x) => x.meta?.source && x.type !== "mark")) {
+      expect(b.layout.x).toBeGreaterThanOrEqual(g.content.x - 0.01);
+      expect(b.layout.x + b.layout.width).toBeLessThanOrEqual(g.content.x + g.content.width + 0.01);
+    }
+  });
+
+  it("draws no line between the questions and no total (the teacher draws the lines), and adds up to the points", () => {
+    expect(rulesOf(doc)).toHaveLength(0);
+    expect(marksOf(doc).some((m) => m.kind === "total")).toBe(false);
     expect(sheetScores(doc).total).toBe(1 + 2.5);
+  });
+
+  it("is made the same way in Arabic, the columns of the marks on the left", () => {
+    const arExam = { ...exam, meta: { ...exam.meta, lang: "ar" as const } };
+    const made = generateCorrection(arExam, { template: "copy", paper: "bordered", marks: true });
+    const d = sheetDoc(arExam, made);
+    const g = frameGeometry(made.sheet, made.pages[0], 0, true)!;
+    expect(g.columns[0].id).not.toBe("answer");
+    expect(g.columns[0].x1).toBeLessThanOrEqual(g.content.x);
+    const k = copyScale(arExam, "e1", g.content.width);
+    const image = d.blocks.find((b) => b.type === "image")!;
+    expect(image.layout.x).toBeCloseTo(g.content.x + (exam.blocks[4].layout.x - DEFAULT_MARGINS.left) * k, 5);
+    for (const m of marksOf(d)) expect(m.layout.x + m.layout.width).toBeLessThanOrEqual(g.content.x + 0.5);
   });
 });
 
