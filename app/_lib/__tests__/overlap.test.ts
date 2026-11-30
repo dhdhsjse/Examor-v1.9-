@@ -43,6 +43,16 @@ describe("dropping a block over another one", () => {
     expect(yOf(out, "photo")).toBe(150);
   });
 
+  it("blocks moved together keep how they lie on each other, and push the others", () => {
+    const blocks = [at("open", "q", 100, 200), at("text", "t", 150), at("open", "other", 330)];
+    const together = new Set(["q", "t"]);
+    let out = pushDownOverlaps(blocks, "q", heights(blocks), 1123, together);
+    out = pushDownOverlaps(out, "t", heights(out), 1123, together);
+    expect(yOf(out, "q")).toBe(100);
+    expect(yOf(out, "t")).toBe(150);
+    expect(yOf(out, "other")).toBeGreaterThanOrEqual(300);
+  });
+
   it("a photo dropped on a question still goes below it", () => {
     const blocks = [at("open", "q", 100, 200), at("image", "photo", 150)];
     const out = pushDownOverlaps(blocks, "photo", heights(blocks), 1123);

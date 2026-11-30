@@ -26,6 +26,9 @@ import BlockNode, { type ResizeResult } from "./BlockNode";
 import { SheetFrame, type SheetInfo } from "./blocks/SheetViews";
 import FrameHandles from "./FrameHandles";
 import PageBorderView from "./PageBorderView";
+import PageGrip, { type Piece } from "./PageGrip";
+import { isScaled } from "@/app/_lib/scale";
+import { isPicture, strokesOnPictures } from "@/app/_lib/inkOnPictures";
 
 const SNAP_PX = 6; // snap distance on screen, in pixels
 const GUIDE_COLOR = "#c6dff9"; // static margin/center guides
@@ -70,7 +73,7 @@ interface Props {
   // or Shift+click. They are outlined, dragged together and dropped in one step (`onMoveMany`, page px of each one's page).
   groupIds?: readonly string[];
   onSelectMany?: (ids: string[]) => void;
-  onMoveMany?: (moves: { id: string; pageId: string; x: number; y: number }[]) => void;
+  onMoveMany?: (moves: { id: string; pageId: string; x: number; y: number }[], opts?: { rigid?: boolean }) => void;
   onMove?: (id: string, pageId: string, x: number, y: number) => void;
   onResize?: (id: string, layout: Partial<BlockLayout>) => void;
   textTool?: boolean;
@@ -149,6 +152,8 @@ export default function ExamCanvas(props: Props) {
   // order, each text box followed by the blocks of its text (over the box's background, in the order of its text), and the
   // last block dragged with its blocks over the others.
   const [liftedId, setLiftedId] = useState<string | null>(null);
+  // (the strokes of the pen on a picture being dragged go up with it: inkOnPictures.ts)
+  const [liftedWith, setLiftedWith] = useState<ReadonlySet<string>>(() => new Set());
   // A block of a text box being dragged in it: where it would go (a line across the box's text, stage px).
   const [slotLine, setSlotLine] = useState<{ left: number; top: number; width: number } | null>(null);
   const inBox = useMemo(() => {
@@ -166,8 +171,9 @@ export default function ExamCanvas(props: Props) {
     // dropped — so the PDF stacks them as the page does), then the block being dragged right now over all of them.
     const layer = (list: Block[]) => {
       const lifted = list.find((b) => b.id === liftedId);
-      const rest = list.filter((b) => b !== lifted).sort((a, c) => (a.layout.z ?? 0) - (c.layout.z ?? 0)); // (stable: same z → exam's order)
-      return [...rest.flatMap(withOwn), ...(lifted ? withOwn(lifted) : [])];
+      const riders = lifted ? list.filter((b) => liftedWith.has(b.id)) : [];
+      const rest = list.filter((b) => b !== lifted && !riders.includes(b)).sort((a, c) => (a.layout.z ?? 0) - (c.layout.z ?? 0)); // (stable: same z → exam's order)
+      return [...rest.flatMap(withOwn), ...(lifted ? withOwn(lifted) : []), ...riders];
     };
     // (a block whose Position is "Behind" goes in a third layer under both: under everything else on its page)
     const behind = (b: Block) => !!b.behind;
@@ -176,7 +182,7 @@ export default function ExamCanvas(props: Props) {
       ...layer(loose.filter((b) => !behind(b) && !ON_TOP.has(b.type))),
       ...layer(loose.filter((b) => !behind(b) && ON_TOP.has(b.type))),
     ];
-  }, [blocks, inBox, liftedId]);
+  }, [blocks, inBox, liftedId, liftedWith]);
   const boxes = useMemo(() => pageBoxes(pages), [pages]);
   const { width, height } = stackSize(boxes);
   const pageIndex = new Map(pages.map((p, i) => [p.id, i]));
@@ -337,17 +343,39 @@ export default function ExamCanvas(props: Props) {
     setLiftedId(b.id);
     props.onDragging?.(true);
     const layer = layerRef.current;
+    // (what the pen drew on a picture goes with it, inkOnPictures.ts: the page saves it so; here the strokes follow while it is dragged)
+    const inked = strokesOnPictures(blocks, (o) => heights.get(o.id) ?? o.layout.height);
+    const strokesOf = (o: Block) => (isPicture(o) ? (inked.get(o.id) ?? []) : []);
+    const together = group.has(b.id) && group.size > 1;
+    const carriedIds = new Set((together ? blocks.filter((o) => group.has(o.id)) : [b]).flatMap(strokesOf).map((s) => s.id).filter((id) => !(together && group.has(id))));
     groupDrag.current =
-      group.has(b.id) && group.size > 1 && layer
+      together && layer
         ? {
             id: b.id,
             from: stagePos(b),
             members: blocks.flatMap((o) => {
-              const node = group.has(o.id) && o.id !== b.id ? layer.findOne(`#${o.id}`) : undefined;
+              const node = (group.has(o.id) || carriedIds.has(o.id)) && o.id !== b.id ? layer.findOne(`#${o.id}`) : undefined;
               return node ? [{ b: o, node, from: stagePos(o) }] : [];
             }),
           }
         : null;
+    setLiftedWith(together ? new Set() : carriedIds);
+    carried.current =
+      !together && layer && carriedIds.size
+        ? {
+            from: stagePos(b),
+            nodes: blocks.flatMap((o) => {
+              const node = carriedIds.has(o.id) ? layer.findOne(`#${o.id}`) : undefined;
+              return node ? [{ node, from: stagePos(o) }] : [];
+            }),
+          }
+        : null;
+  };
+  const carried = useRef<{ from: { x: number; y: number }; nodes: { node: Konva.Node; from: { x: number; y: number } }[] } | null>(null);
+  const carry = (at: { x: number; y: number } | null) => {
+    const c = carried.current;
+    if (!c) return;
+    for (const m of c.nodes) m.node.position(at ? { x: m.from.x + at.x - c.from.x, y: m.from.y + at.y - c.from.y } : m.from);
   };
   const moveGroup = (b: Block, x: number, y: number) => {
     const g = groupDrag.current;
@@ -390,11 +418,75 @@ export default function ExamCanvas(props: Props) {
     embeddedNodes(b).forEach(({ node, dx, dy }) => node.position({ x: pos.x + dx, y: pos.y + dy }));
   };
 
+  // The pages of the exam shrunk on a correction sheet (scale.ts): what is shrunk on a page of the sheet, with the marks of its questions, moves as one
+  // piece by its handle (PageGrip), as a picture is moved.
+  const pieces = useMemo((): Piece[] => {
+    if (!interactive || !sheet) return [];
+    return pages.flatMap((page, i) => {
+      const shrunk = blocks.filter((b) => b.layout.pageId === page.id && isScaled(b) && !!b.meta?.source && !b.meta.slot && !b.meta.role);
+      if (!shrunk.length) return [];
+      const sources = new Set(shrunk.map((b) => b.meta!.source!.id));
+      const marks = blocks.filter((b) => b.type === "mark" && b.layout.pageId === page.id && sources.has(b.meta?.source?.id ?? ""));
+      const left = Math.min(...shrunk.map((b) => b.layout.x));
+      const right = Math.max(...shrunk.map((b) => b.layout.x + b.layout.width));
+      const top = Math.min(...shrunk.map((b) => b.layout.y));
+      const bottom = Math.max(...shrunk.map((b) => b.layout.y + (heights.get(b.id) ?? b.layout.height)));
+      // (what the pen wrote or drew on it, and the shapes put on it, go with it: more than half of them over one of its blocks)
+      const over = (s: Block, b: Block) => {
+        const w = Math.min(s.layout.x + s.layout.width, b.layout.x + b.layout.width) - Math.max(s.layout.x, b.layout.x);
+        const h = Math.min(s.layout.y + s.layout.height, b.layout.y + (heights.get(b.id) ?? b.layout.height)) - Math.max(s.layout.y, b.layout.y);
+        return w > 0 && h > 0 ? (w * h) / Math.max(1, s.layout.width * s.layout.height) : 0;
+      };
+      const drawn = blocks.filter((s) => s.type === "shape" && s.layout.pageId === page.id && !s.meta?.source && !s.meta?.role && shrunk.some((b) => over(s, b) > 0.5));
+      return [{ pageId: page.id, ids: [...shrunk, ...marks, ...drawn].map((b) => b.id), x: boxes[i].left + left, y: boxes[i].top + top, width: right - left, height: bottom - top }];
+    });
+  }, [interactive, sheet, pages, blocks, boxes, heights]);
+  const pieceDrag = useRef<{ b: Block; node: Konva.Node; from: { x: number; y: number } }[] | null>(null);
+  const startPiece = (piece: Piece) => {
+    const layer = layerRef.current;
+    if (!layer) return;
+    props.onDragging?.(true);
+    const ids = new Set(piece.ids);
+    pieceDrag.current = blocks.flatMap((o) => {
+      const node = ids.has(o.id) ? layer.findOne(`#${o.id}`) : undefined;
+      return node ? [{ b: o, node, from: stagePos(o) }] : [];
+    });
+  };
+  const movePiece = (dx: number, dy: number) => {
+    for (const m of pieceDrag.current ?? []) {
+      const at = { x: m.from.x + dx, y: m.from.y + dy };
+      m.node.position(at);
+      followBox(m.b, at);
+    }
+  };
+  const dropPiece = (piece: Piece, dx: number, dy: number) => {
+    const members = pieceDrag.current ?? [];
+    pieceDrag.current = null;
+    props.onDragging?.(false);
+    if (!members.length) return;
+    // the whole piece on the page its middle is over, kept inside that page, its blocks where they were on it
+    const i = pageAt(piece.y + dy + piece.height / 2, boxes);
+    const page = boxes[i];
+    const x = clamp(piece.x + dx - page.left, 0, Math.max(0, page.width - piece.width));
+    const y = clamp(piece.y + dy - page.top, 0, Math.max(0, page.height - piece.height));
+    const ddx = page.left + x - piece.x;
+    const ddy = page.top + y - piece.y;
+    if (Math.abs(ddx) < 0.5 && Math.abs(ddy) < 0.5) {
+      movePiece(0, 0); // (dropped where it was)
+      return;
+    }
+    const moves = members.map((m) => ({ id: m.b.id, pageId: pages[i].id, x: m.from.x + ddx - page.left, y: m.from.y + ddy - page.top }));
+    movePiece(ddx, ddy); // (the nodes stand where the blocks land, until the page draws them there)
+    props.onMoveMany?.(moves, { rigid: true }); // (as a picture: it pushes nothing)
+  };
+  const showGrips = pieces.length > 0 && !liftedId && !drawing && !erasing && !stamping && !props.textTool;
+
   // While dragging: pick the closest page, snap to guides, keep the block inside that page.
   const handleDragMove = (b: Block, x: number, y: number) => {
     if (moveGroup(b, x, y)) return { x, y };
     const at = placeDragged(b, x, y);
     followBox(b, at);
+    carry(at);
     return at;
   };
   const placeDragged = (b: Block, x: number, y: number) => {
@@ -435,6 +527,10 @@ export default function ExamCanvas(props: Props) {
   // Drop: save which page the block landed on and its position on that page.
   const handleDragEnd = (b: Block, x: number, y: number) => {
     if (dropGroup(b, x, y)) return;
+    // (the strokes go back to where the page has them: the move saved takes them with the picture, inkOnPictures.ts)
+    carry(null);
+    carried.current = null;
+    setLiftedWith(new Set());
     setLiftedId(null); // from now on its saved place in the stack (layout.z, raised by the move) keeps it on top
     const owner = b.meta?.slot ? blocks.find((o) => o.id === b.meta?.slot) : undefined;
     if (owner) {
@@ -778,8 +874,10 @@ export default function ExamCanvas(props: Props) {
 
         {/* One list (keys kept), so a block that becomes selected keeps its node: a drag started on it goes on */}
         {[
-          ...shown.flatMap((b) => (ghostIds.has(b.id) ? (raised ? [] : [{ b, passive: true }]) : [{ b, passive: false }])),
+          ...shown.flatMap((b) => (ghostIds.has(b.id) ? (raised ? [] : [{ b, passive: true }]) : raised && liftedWith.has(b.id) ? [] : [{ b, passive: false }])),
           ...shown.filter((b) => ghostIds.has(b.id)).map((b) => ({ b, passive: false })),
+          // (the strokes of the pen on the picture being dragged, over it: inkOnPictures.ts)
+          ...(raised ? shown.filter((b) => liftedWith.has(b.id) && !ghostIds.has(b.id)).map((b) => ({ b, passive: false })) : []),
         ].map(({ b, passive }) => (
           <BlockNode
             key={passive ? `passive:${b.id}` : b.id}
@@ -830,6 +928,21 @@ export default function ExamCanvas(props: Props) {
         {showFrameHandles &&
           sheet &&
           geos.map((geo, i) => geo && <FrameHandles key={pages[i].id} geo={geo} sheet={sheet} page={pages[i]} pageIndex={i} box={boxes[i]} rtl={rtl} zoom={zoom} onChange={(patch, key) => props.onSheet?.(patch, key)} />)}
+
+        {/* The handle of each page of the exam shrunk on a correction sheet: the whole page moves with it */}
+        {showGrips &&
+          pieces.map((piece) => (
+            <PageGrip
+              key={piece.pageId}
+              piece={piece}
+              rtl={rtl}
+              zoom={zoom}
+              onPress={() => props.onSelectMany?.(piece.ids)}
+              onStart={() => startPiece(piece)}
+              onMove={movePiece}
+              onDrop={(dx, dy) => dropPiece(piece, dx, dy)}
+            />
+          ))}
 
         {/* The text box being drawn */}
         {draft && props.drawShape === "line" && <Line points={[draft.x0, draft.y0, draft.x1, draft.y1]} stroke={ACCENT} strokeWidth={1.5 / zoom} dash={[4 / zoom, 4 / zoom]} listening={false} />}

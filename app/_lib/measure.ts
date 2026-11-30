@@ -247,6 +247,23 @@ const STRONG_RTL = /[֐-ࣿיִ-﷿ﹰ-ﻼ]/; // Hebrew, Arabic
 const STRONG_LTR = /[A-Za-zÀ-ʯͰ-ϿЀ-ӿ]/; // Latin, Greek, Cyrillic
 
 /**
+ * The direction a text takes by itself, as `dir="auto"` gives it in the editors where it is typed: that of its first letter that has one (true:
+ * right to left, Arabic or Hebrew; false: left to right; null: no such letter, only numbers and signs). Formulas are left out.
+ */
+export function ownRtl(lines: Pick<RichLine, "pieces">[]): boolean | null {
+  for (const l of lines) {
+    for (const p of l.pieces) {
+      if (p.font.math) continue;
+      for (const ch of p.text) {
+        if (STRONG_RTL.test(ch)) return true;
+        if (STRONG_LTR.test(ch)) return false;
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Where each piece of a right-to-left line goes (x from the left of the line), and which ones read left to right. The pieces follow
  * each other from the right, except that left-to-right pieces next to each other (French words, and a formula or other neutral piece
  * between two of them) stay together and read left to right, as the browser shows them: "حيث a = ⅟x donc" keeps "a = ⅟x donc" in order.

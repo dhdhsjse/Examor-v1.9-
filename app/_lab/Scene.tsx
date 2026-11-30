@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { InkView } from "@/app/_lib/ink/marks";
 import { Arrow, isHand } from "./draw";
 import { ATTACH, handlesOf, withGroups, type ConnectState } from "./edit";
 import { jointsOf, withGroupsNotTracks } from "./links";
@@ -35,6 +36,8 @@ interface Props {
   onV0: (id: string, v0: number, angle: number, done: boolean) => void;
   onMenu: (ids: string[], x: number, y: number, world: Vec) => void;
   onSize: (w: number, h: number) => void;
+  /** the drawings over the scene (the Draw tool), given how the scene's metres land on the screen */
+  ink?: (view: InkView) => ReactNode;
 }
 
 type Drag =
@@ -363,6 +366,7 @@ export default function Scene(p: Props) {
       >
         {over}
       </SceneSvg>
+      {p.ink?.({ a: s, d: -s, e: W / 2 - exp.view.cx * s, f: H / 2 + exp.view.cy * s })}
       <span ref={coords} className="pointer-events-none absolute bottom-10 left-4 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[10px] text-white empty:hidden" />
     </div>
   );

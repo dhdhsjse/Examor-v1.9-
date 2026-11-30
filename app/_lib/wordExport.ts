@@ -18,9 +18,9 @@ import {
   type ISectionOptions,
   type ParagraphChild,
 } from "docx";
-import { blankAnswers, blankExam, blankKey, blockFonts, DEFAULT_ACCENT, partLabel, tableColumnWidths, textSpec, type Fonts } from "./blockLayout";
+import { blankAnswers, blankExam, blankKey, blockFonts, blockLang, DEFAULT_ACCENT, partLabel, tableColumnWidths, textSpec, type Fonts } from "./blockLayout";
 import { isQuestion, questionNumbers } from "./blocks";
-import { optionLabel, words } from "./i18n";
+import { isRtl, optionLabel, words } from "./i18n";
 import { drawInlineMath, EX_EM, inlineMathUrl, type InlineMath } from "./inlineMath";
 import { PAGE_MARGIN } from "./a4";
 import { getPageMm } from "./pageFormats";
@@ -110,7 +110,7 @@ interface Base {
 class Writer {
   readonly out: (Paragraph | Table)[] = [];
   private maths = new Map<string, Picture | null>();
-  readonly rtl: boolean;
+  rtl: boolean; // of the block being written (its writing direction, else the exam's)
   readonly key: boolean;
   readonly keyColor: string;
   readonly width: number; // the room for the text, px
@@ -518,6 +518,7 @@ async function section(copy: WordCopy): Promise<ISectionOptions> {
   readingOrder(doc).forEach((blocks, i) => {
     if (i > 0) w.out.push(new Paragraph({ pageBreakBefore: true, spacing: { before: 0, after: 0 }, children: [] }));
     for (const b of blocks) {
+      w.rtl = isRtl(blockLang(b, doc.meta));
       if (isPictureBlock(b)) w.picture(b);
       else if (isQuestion(b)) w.question(b, numbers.get(b.id) ?? 1);
       else if (b.type === "header") w.header(b);

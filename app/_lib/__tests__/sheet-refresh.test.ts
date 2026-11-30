@@ -522,13 +522,19 @@ describe("shapes drawn on a picture in the exam", () => {
   const exam = examOf([image, onImage, lost, mcq(500, 1)]);
   const full = make(exam, "copy");
 
-  it("follow it to the copy, in proportion to it, above it; the others are left out", () => {
+  it("follow it to the copy, in proportion to it, above it; the others are copied where they are on the page", () => {
     const copy = sheetOf(full).blocks.find((b) => b.type === "image")!;
-    const shape = sheetOf(full).blocks.find((b) => b.type === "shape")!;
-    expect(sheetOf(full).blocks.filter((b) => b.type === "shape")).toHaveLength(1);
+    const shape = sheetOf(full).blocks.find((b) => b.type === "shape" && b.meta?.source?.id === onImage.id)!;
+    expect(sheetOf(full).blocks.filter((b) => b.type === "shape")).toHaveLength(2);
     expect(shape.meta?.source).toMatchObject({ id: onImage.id, host: image.id });
     const k = copy.layout.width / image.layout.width;
     expect(k).toBeLessThan(1);
+    expect(shape.layout.scale).toBeCloseTo(k, 6);
+    // (the shape that is on no picture: in its place on the page shrunk, linked to nothing but itself)
+    const other = sheetOf(full).blocks.find((b) => b.type === "shape" && b.meta?.source?.id === lost.id)!;
+    expect(other.meta?.source?.host).toBeUndefined();
+    expect(other.layout.y - copy.layout.y).toBeCloseTo((700 - 100) * k, 1);
+    expect(other.layout.x - copy.layout.x).toBeCloseTo((lost.layout.x - image.layout.x) * k, 1);
     expect(shape.layout.x - copy.layout.x).toBeCloseTo(120 * k, 1);
     expect(shape.layout.y - copy.layout.y).toBeCloseTo(60 * k, 1);
     expect(shape.layout.width).toBeCloseTo(90 * k, 1);
@@ -542,7 +548,7 @@ describe("shapes drawn on a picture in the exam", () => {
     expect(linkReport(moved)?.stale.map((s) => s.id)).toEqual([image.id]);
     const fresh = refreshStale(moved);
     const copy = sheetOf(fresh).blocks.find((b) => b.type === "image")!;
-    const shape = sheetOf(fresh).blocks.filter((b) => b.type === "shape");
+    const shape = sheetOf(fresh).blocks.filter((b) => b.type === "shape" && b.meta?.source?.host === image.id);
     expect(shape).toHaveLength(1);
     expect(shape[0].layout.x - copy.layout.x).toBeCloseTo(220 * (copy.layout.width / image.layout.width), 1);
     expect(linkReport(fresh)?.stale).toEqual([]);
@@ -552,7 +558,7 @@ describe("shapes drawn on a picture in the exam", () => {
     const gone = withExam(full, full.blocks.filter((b) => b.id !== onImage.id));
     expect(linkReport(gone)?.orphans).toEqual([onImage.id]);
     expect(linkReport(gone)?.stale.map((s) => s.id)).toEqual([image.id]);
-    expect(sheetOf(refreshStale(gone)).blocks.some((b) => b.type === "shape")).toBe(false);
+    expect(sheetOf(refreshStale(gone)).blocks.some((b) => b.type === "shape" && b.meta?.source?.id === onImage.id)).toBe(false);
   });
 
   it("follow a picture that is refitted to a narrower column", () => {
@@ -592,7 +598,7 @@ describe("questions in a text box of a copy of the exam", () => {
     expect(sheetScores(sheetOf(fresh)).total).toBe(1);
   });
 
-  it("puts a question that came into the box into the copy of the box, with its mark and its line", () => {
+  it("puts a question that came into the box into the copy of the box, with its mark (the lines of a copy are the teacher's)", () => {
     const two = inner("Une deuxieme ?", 0);
     const grown = withExam(made, [boxWith(one, two), one, two]);
     expect(linkReport(grown)?.missing.map((m) => m.id)).toEqual([two.id]);
@@ -602,7 +608,7 @@ describe("questions in a text box of a copy of the exam", () => {
     const boxCopy = sheetOf(next).blocks.find((b) => b.type === "textbox")!;
     expect(clones(next).every((b) => b.meta?.slot === boxCopy.id)).toBe(true);
     expect(marksOf(next, two.id).filter((m) => m.kind === "number").map((m) => m.value)).toEqual([1]);
-    expect(ruleOf(next, two.id)).toBeTruthy();
+    expect(ruleOf(next, two.id)).toBeFalsy();
     expect(sheetScores(sheetOf(next)).total).toBe(2);
   });
 

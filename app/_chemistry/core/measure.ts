@@ -163,6 +163,17 @@ const INDICATORS: Readonly<
 const STARCH_IODINE: [number, number, number] = [25000, 12000, 3000];
 
 /** The colour a liquid shows: its coloured species, its indicators in the form the pH gives them, iodine blue with starch. */
+/** How cloudy a liquid is, 0 (clear) to 0.9: milky solutes, or a precipitate in it (the same clouding as its colour). */
+export function cloudinessOf(c: Content): number {
+  const V = volumeOf(c) / 1000;
+  if (!(V > 0)) return 0;
+  let w = 0;
+  for (const [id, mol] of Object.entries(c.solutes)) w += (SPECIES[id]?.white ?? 0) * (mol / V);
+  let g = 0;
+  for (const [id, grams] of Object.entries(c.solids ?? {})) if (SOLIDS[id]?.made === "precipitate" && grams > 0) g += grams;
+  return Math.max(w > 0 ? 0.9 * (1 - Math.exp(-w)) : 0, g > 0 ? 0.85 * (1 - Math.exp(-(g / V) * 1.2)) : 0);
+}
+
 export function colorOf(c: Content): string {
   const V = volumeOf(c) / 1000;
   const A = [0, 0, 0];

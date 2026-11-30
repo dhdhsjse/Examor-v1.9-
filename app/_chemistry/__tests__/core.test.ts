@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { startClock } from "../core/clock";
 import { pathOf } from "../core/files";
-import { createLabStore } from "../core/store";
+import { createLabStore, readBench } from "../core/store";
 import { MAX_TICKS_PER_ADVANCE, SLOW_FACTOR, TIMESTEP, formatClock, timeOf } from "../core/time";
 
 // The clock against the decisions: fixed ticks (the same time gives the same state at any speed and frame rate), Play / Pause /
@@ -154,7 +154,25 @@ describe("the bench's settings", () => {
       cables: [],
       wires: [],
       mixing: "instant",
+      ink: [],
     });
+  });
+  it("drawings: a stroke is one Undo step, so is one rub of the eraser; they are read back from a file", () => {
+    const s = createLabStore();
+    const mark = { id: "ink-a", tool: "pencil" as const, color: "#262626", size: 3, px: 1.1, x: 0, y: 0, w: 10, h: 4, adj: [0, 0.5, 1, 0.5], pressure: [0.7, 0.7] };
+    s.actions.addInk(mark);
+    s.actions.addInk({ ...mark, id: "ink-b" });
+    expect(s.getSnapshot().bench.ink.map((m) => m.id)).toEqual(["ink-a", "ink-b"]);
+    s.actions.eraseInk([mark], true);
+    s.actions.eraseInk([], false);
+    expect(s.getSnapshot().bench.ink).toEqual([]);
+    s.actions.undo();
+    expect(s.getSnapshot().bench.ink.map((m) => m.id)).toEqual(["ink-a", "ink-b"]);
+    s.actions.undo();
+    expect(s.getSnapshot().bench.ink.map((m) => m.id)).toEqual(["ink-a"]);
+    s.actions.redo();
+    expect(s.getSnapshot().bench.ink).toHaveLength(2);
+    expect(readBench({ ink: [mark, { ...mark, tool: "crayon" }] }).ink).toEqual([mark]);
   });
   it("year, look and labels change; a wrong year or look is refused; a name is cut at 120 characters", () => {
     const s = createLabStore();
@@ -212,9 +230,10 @@ describe("kept apart", () => {
     return out;
   };
 
-  it("nothing in app/_chemistry imports exam making, the physics Lab or the app's shared code (only the labs' kit and the app's language)", () => {
+  it("nothing in app/_chemistry imports exam making, the physics Lab or the app's shared code (only the labs' kit, the app's language and the Draw tool)", () => {
+    // the Draw tool (brush, pencil, highlighter, eraser) is the exam's own, shared on purpose (decided with the user on 2026-11-27)
     for (const { file, spec } of importsOf(join(__dirname, ".."))) {
-      expect(spec.startsWith("@/") && !/^@\/app\/(_labkit|_lang)\//.test(spec), `${file} imports ${spec}`).toBe(false);
+      expect(spec.startsWith("@/") && !/^@\/app\/(_labkit|_lang|_lib\/ink|_components\/ink)\//.test(spec), `${file} imports ${spec}`).toBe(false);
       expect(/^(\.\.\/)+(_lab|_lib|_components|_features|_molecule|labv2|lab)\b/.test(spec), `${file} imports ${spec}`).toBe(false);
     }
   });

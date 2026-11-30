@@ -82,7 +82,7 @@ export function ImageEditor({ b, lang, meta, onChange, onReplace, onOpenChartStu
     <>
       <div className="relative">
         {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
-        <img src={b.src} alt="" data-paper="" className="max-h-36 w-full rounded-[8px] border border-line bg-subtle object-contain" />
+        <img src={b.src} alt="" data-paper="" className={`max-h-36 w-full rounded-[8px] border border-line bg-subtle object-contain ${b.flip ? "-scale-x-100" : ""}`} />
         <button
           type="button"
           onClick={onOpenImageStudio}
@@ -106,6 +106,8 @@ export function ImageEditor({ b, lang, meta, onChange, onReplace, onOpenChartStu
           <span className="truncate">{t(b.figure || b.molecule || b.drawing || b.graphStudio || b.circuitStudio || b.chartStudio || b.probaStudio ? "Replace with an image…" : "Replace image…")}</span>
         </SmallButton>
       </div>
+      {/* (a ruled strip with its margin on the right, for writing in Arabic; any picture facing the other way) */}
+      <Toggle checked={!!b.flip} onChange={(flip) => onChange({ flip: flip || undefined }, "flip")} label={t("Flip horizontally")} />
       {b.figure && <FigureEditor b={b} figure={b.figure} lang={lang} onChange={onChange} />}
       <Group title={t("Caption")}>
         <RichInput value={b.caption ?? ""} onChange={(caption) => onChange({ caption }, "caption")} rows={2} multiline placeholder={t("e.g. Figure 1: a plant cell seen under a microscope")} />

@@ -8,13 +8,13 @@ import { Formula, Meta } from "../ui/format";
 // What the user sees in step 0: the top bar (no Sandbox/Exam switch), Properties, the bench with its tools, looks, status,
 // zoom, time bar and Data Drawer, the shelf of the year; Arabic mirrors the layout; no help sentences.
 
-const page = (lang?: "en" | "fr" | "ar") => {
+const page = (lang?: "en" | "fr" | "ar", mode: "2d" | "3d" = "2d") => {
   vi.stubGlobal("localStorage", {
     getItem: (k: string) => (k === "examBuilder.uiLang" ? (lang ?? null) : null),
     setItem: () => {},
     removeItem: () => {},
   });
-  return renderToStaticMarkup(<ChemistryApp />);
+  return renderToStaticMarkup(<ChemistryApp mode={mode} />);
 };
 afterEach(() => vi.unstubAllGlobals());
 
@@ -53,7 +53,13 @@ describe("the screen", () => {
     ])
       expect(html, id).toContain(`data-testid="${id}"`);
     for (const tool of ["select", "hand", "connect", "pour", "measure"]) expect(html).toContain(`data-testid="tool-${tool}"`);
+    // the 2D lab draws the bench in three looks; the 3D lab has none of them, and says which lab it is
     for (const look of ["flat", "hand", "exam"]) expect(html).toContain(`data-testid="look-${look}"`);
+    expect(html).toContain('data-lab="2d"');
+    const three = page("en", "3d");
+    expect(three).toContain('data-lab="3d"');
+    expect(three).toContain('data-testid="lab-mode"');
+    for (const look of ["flat", "hand", "exam"]) expect(three).not.toContain(`data-testid="look-${look}"`);
     expect(html).toContain(">00:00<");
     expect(html).toContain("×10");
   });

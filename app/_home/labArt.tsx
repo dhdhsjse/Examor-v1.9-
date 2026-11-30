@@ -191,6 +191,81 @@ export function ChemArt() {
   );
 }
 
+// Chemistry, 3D: the titration on a bench seen from a little above: the table in perspective, the stand's base, the burette
+// over a flask with round rims (ellipses), its drops falling and the solution turning pink, a bottle beside it.
+export function Chem3dArt() {
+  return (
+    <svg {...sheet}>
+      {/* the table top in perspective */}
+      <path d="M22 118L70 92H300L252 118Z" fill="currentColor" fillOpacity="0.08" strokeOpacity="0.45" />
+      {/* the stand: its base in perspective, its rod, the clamp */}
+      <path d="M96 104l14 -8h62l-14 8z" fill="currentColor" fillOpacity="0.28" stroke="none" />
+      <path d="M118 100V10" />
+      <path d="M118 26l26 -4" strokeWidth="2.6" />
+      {/* the burette: a tube with a round top, its scale, its tap */}
+      <ellipse cx="150" cy="8" rx="5" ry="1.8" fill="var(--home-card)" />
+      <path d="M145 8v60M155 8v60" />
+      <rect className="la-burette" x="146.5" y="14" width="7" height="52" fill="currentColor" fillOpacity="0.3" stroke="none" />
+      <path d="M147 22h3M147 32h3M147 42h3M147 52h3" strokeWidth="1" strokeOpacity="0.6" />
+      <path d="M145 68l5 8 5 -8" />
+      <path d="M143 71h14" strokeWidth="2.6" />
+      <circle className="la-drop" cx="150" cy="80" r="2.2" fill="currentColor" stroke="none" />
+      {/* the flask: its neck's round mouth, its cone, its round bottom rim */}
+      <g className="la-swirl">
+        <path d="M128 92q22 8 44 0l-8 -12h-28z" fill="currentColor" fillOpacity="0.18" stroke="none" />
+        <path className="la-pink" d="M128 92q22 8 44 0l-8 -12h-28z" fill="#e0479e" stroke="none" />
+        <ellipse cx="150" cy="84" rx="5" ry="1.6" fill="var(--home-card)" />
+        <path d="M145 84v6L127 92M155 84v6l18 2" />
+        <path d="M127 92q23 9 46 0" />
+      </g>
+      {/* a bottle beside it, its cap and its label */}
+      <ellipse cx="226" cy="58" rx="7" ry="2.4" fill="currentColor" fillOpacity="0.5" />
+      <path d="M219 58v8l-9 6v26M233 58v8l9 6v26" />
+      <path d="M210 98q16 6 32 0" />
+      <path d="M212 80q14 5 28 0v12q-14 5 -28 0z" fill="currentColor" fillOpacity="0.16" stroke="none" />
+      {/* a beaker in front, its round rim */}
+      <ellipse cx="276" cy="78" rx="14" ry="4" fill="var(--home-card)" />
+      <path d="M262 78v22q14 6 28 0V78" />
+      <path d="M263 90q13 5 26 0v10q-13 5 -26 0z" fill="#3b82f6" fillOpacity="0.4" stroke="none" />
+    </svg>
+  );
+}
+
+// Biology: a cell with its nucleus and an mRNA leaving it; the zoom lines open on one ribosome sliding along the mRNA,
+// the peptide chain growing behind it.
+export function BioArt() {
+  const codons = [182, 204, 226, 248, 270, 292];
+  return (
+    <svg {...sheet}>
+      {/* the cell, its nucleus and pores, the rough reticulum around it */}
+      <ellipse cx="66" cy="66" rx="54" ry="50" fill="currentColor" fillOpacity="0.06" />
+      <circle cx="58" cy="64" r="20" fill="currentColor" fillOpacity="0.14" />
+      <path d="M58 44v3M78 64h-3M58 84v-3" strokeWidth="1.4" strokeOpacity="0.6" />
+      <path d="M84 40q12 10 12 28M90 34q16 12 16 36" strokeOpacity="0.45" strokeDasharray="1 4" />
+      <path d="M38 64q4 -10 10 -4t10 -4M46 74q6 -6 12 0" strokeWidth="1.4" strokeOpacity="0.55" />
+      <path d="M78 66q14 4 20 16t14 18" strokeWidth="1.6" strokeDasharray="3 3" />
+      <circle cx="104" cy="92" r="2.6" fill="currentColor" stroke="none" />
+      {/* the zoom lines */}
+      <path d="M104 92L170 26M104 92L170 112" strokeOpacity="0.3" strokeWidth="1.2" strokeDasharray="2 4" />
+      {/* the mRNA and its codons */}
+      <path d="M170 92H310" strokeWidth="2.4" />
+      {codons.map((x) => (
+        <path key={x} d={`M${x} 92v6`} strokeWidth="1.4" strokeOpacity="0.6" />
+      ))}
+      {/* the ribosome sliding, the chain behind it */}
+      <g className="la-ribo">
+        <ellipse cx="206" cy="72" rx="20" ry="15" fill="currentColor" fillOpacity="0.85" stroke="none" />
+        <ellipse cx="206" cy="96" rx="15" ry="8" fill="currentColor" fillOpacity="0.55" stroke="none" />
+        <g className="la-chain">
+          {[0, 1, 2, 3].map((n) => (
+            <circle key={n} cx={198 - n * 7} cy={52 - n * 6} r="3.6" fill="var(--home-card)" />
+          ))}
+        </g>
+      </g>
+    </svg>
+  );
+}
+
 // Video lessons: a player in front of two more lessons; the lesson's wave runs and the progress bar fills.
 export function VideoArt() {
   return (
@@ -202,12 +277,7 @@ export function VideoArt() {
         <rect x="100" y="20" width="120" height="62" rx="7" />
       </clipPath>
       <g clipPath="url(#la-screen)">
-        <path
-          className="la-wave"
-          d="M60 52q10 -16 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"
-          strokeOpacity="0.35"
-          strokeWidth="1.8"
-        />
+        <path className="la-wave" d="M60 52q10 -16 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0" strokeOpacity="0.35" strokeWidth="1.8" />
       </g>
       <g className="la-play">
         <circle cx="160" cy="51" r="15" fill="var(--home-card)" />

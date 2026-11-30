@@ -1,6 +1,6 @@
 "use client";
 
-import { Redo2, Undo2, X } from "lucide-react";
+import { Box, Redo2, Undo2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { StudioKeyboard } from "@/app/_components/math-keyboard/StudioKeyboard";
 import DiscardDialog from "@/app/_components/molecule-studio/DiscardDialog";
@@ -23,13 +23,16 @@ interface Props {
   /** Put the circuit back in the block it came from. */
   onUpdate: (config: CircuitConfig) => void;
   onClose: () => void;
+  /** The Studio as a page of its own (Labs → Electricity → 2D circuits): its title, one button that hands the circuit on (Convert
+   *  to 3D) in place of Insert, and the circuit is kept as it changes (so closing loses nothing and asks nothing). */
+  standalone?: { title: string; action: string; onAction: (config: CircuitConfig) => void; onChange: (config: CircuitConfig) => void };
 }
 
 // The Circuit Studio: a full-screen modal laid out like the Molecule Studio, with the components (and the wire) on the left, the
 // drawing area in the middle (with the floating tool bar of the page: select, draw, text box, eraser, math keyboard) and the
 // properties on the right. The circuit lives in this Studio only (useCircuitStudio, with its
 // own undo and redo): the exam's undo history gets one step when the circuit is inserted or updated.
-export default function CircuitStudio({ editing, onInsert, onUpdate, onClose }: Props) {
+export default function CircuitStudio({ editing, onInsert, onUpdate, onClose, standalone }: Props) {
   const { t } = useUi();
   const studio = useCircuitStudio(editing ?? DEFAULT_CIRCUIT_CONFIG);
   const { config, tool, draft, selectedComponent, selectedWire, selectedShape, undo, redo, canUndo, canRedo, dirty, empty } = studio;
@@ -38,7 +41,11 @@ export default function CircuitStudio({ editing, onInsert, onUpdate, onClose }: 
   const anySelected = !!(selectedComponent || selectedWire || selectedShape);
   const [confirmClose, setConfirmClose] = useState(false);
 
-  const requestClose = () => (dirty ? setConfirmClose(true) : onClose());
+  const requestClose = () => (dirty && !standalone ? setConfirmClose(true) : onClose());
+  const onChange = standalone?.onChange;
+  useEffect(() => {
+    onChange?.(config);
+  }, [config, onChange]);
 
   // Esc backs out one level at a time: ends the wire being drawn, puts the tool down, lets go of the selection, closes. Delete
   // removes what is selected, R turns it (or the component about to be placed), the arrows move a component by a cell, Enter
@@ -90,8 +97,8 @@ export default function CircuitStudio({ editing, onInsert, onUpdate, onClose }: 
   return (
     <div data-testid="circuit-studio" className="fixed inset-0 z-50 flex flex-col bg-white">
       <header {...studioHeaderProps()}>
-        <h2 className="shrink-0 text-base font-semibold text-ink">{t("Circuit Studio")}</h2>
-        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-strong">{t("Circuit lab")}</span>
+        <h2 className="shrink-0 text-base font-semibold text-ink">{standalone ? standalone.title : t("Circuit Studio")}</h2>
+        {!standalone && <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-strong">{t("Circuit lab")}</span>}
 
         <div className="mx-2 h-5 w-px bg-line" />
         <button onClick={undo} disabled={!canUndo} title={`${t("Undo")} (Ctrl+Z)`} aria-label={t("Undo")} data-testid="undo" className={iconButton}>
@@ -110,15 +117,27 @@ export default function CircuitStudio({ editing, onInsert, onUpdate, onClose }: 
           </p>
         )}
 
-        <button
-          onClick={() => (editing ? onUpdate(config) : onInsert(config))}
-          disabled={empty}
-          title={empty ? t("Nothing to insert yet: draw something first.") : undefined}
-          data-testid="insert"
-          className="ms-auto rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-strong disabled:opacity-40"
-        >
-          {editing ? t("Update") : t("Insert")}
-        </button>
+        {standalone ? (
+          <button
+            onClick={() => standalone.onAction(config)}
+            disabled={!config.components.length}
+            data-testid="convert-3d"
+            className="ms-auto flex items-center gap-1.5 rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-strong disabled:opacity-40"
+          >
+            <Box size={15} />
+            {standalone.action}
+          </button>
+        ) : (
+          <button
+            onClick={() => (editing ? onUpdate(config) : onInsert(config))}
+            disabled={empty}
+            title={empty ? t("Nothing to insert yet: draw something first.") : undefined}
+            data-testid="insert"
+            className="ms-auto rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-strong disabled:opacity-40"
+          >
+            {editing ? t("Update") : t("Insert")}
+          </button>
+        )}
         <button onClick={requestClose} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-subtle hover:text-ink" title={t("Close (Esc)")} aria-label={t("Close (Esc)")}>
           <X size={18} />
         </button>

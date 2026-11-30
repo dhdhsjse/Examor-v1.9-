@@ -15,6 +15,7 @@ import {
   layoutText,
   layoutTextbox,
   layoutTrueFalse,
+  blockMeta,
   type AnswerArea,
   type PlacedBox,
   type Spec,
@@ -92,7 +93,8 @@ const boxRegion = (field: EditField, p: PlacedBox, spec: Spec, align?: EditRegio
   align,
 });
 
-export function editRegions(b: Block, n: number, meta: ExamMeta, mode: ViewMode = "exam"): EditRegion[] {
+export function editRegions(b: Block, n: number, examMeta: ExamMeta, mode: ViewMode = "exam"): EditRegion[] {
+  const meta = blockMeta(b, examMeta);
   const w = b.layout.width;
   const rtl = isRtl(meta.lang);
   const key = mode === "key";
@@ -229,7 +231,8 @@ export function editRegions(b: Block, n: number, meta: ExamMeta, mode: ViewMode 
   }
 }
 
-export function clickTargets(b: Block, n: number, meta: ExamMeta): ClickTarget[] {
+export function clickTargets(b: Block, n: number, examMeta: ExamMeta): ClickTarget[] {
+  const meta = blockMeta(b, examMeta);
   const w = b.layout.width;
   const rtl = isRtl(meta.lang);
   if (b.type === "mcq") {

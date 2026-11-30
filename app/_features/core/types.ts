@@ -101,7 +101,8 @@ export type Shell = {
   resetPageChrome: (pageId: string) => void; // the page shows the document's header and footer again
   adoptHeader: (blockId: string) => void; // an exam header block that is not a page header becomes its page's header
   // files
-  newExam: () => void;
+  newExam: () => void; // the template picker
+  newBlankExam: () => void; // an empty exam with the page design of this one (header, footer, page, language); this one stays in My exams
   // Replace the exam with a ready document (onboarding). `keepOld` saves the current one in the history first.
   applyDoc: (doc: ExamDoc, keepOld: boolean) => void;
   openExam: () => void;

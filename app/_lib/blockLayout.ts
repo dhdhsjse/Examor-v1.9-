@@ -2,6 +2,7 @@ import { dividerHeight } from "./divider";
 import { RULE_HEIGHT, markHeight } from "./sheet/marks";
 import { fontStack } from "./fonts";
 import { headerDesign } from "./headerDesigns";
+import { headerGrowth } from "@/app/_components/canvas/blocks/headerParts";
 import { isRtl, optionLabel, words } from "./i18n";
 import { LIST_GAP, listMarkers } from "./lists";
 import { linesHeight, measureText, runFont, wrapRich, type Piece, type RichLine, type TextFont } from "./measure";
@@ -9,6 +10,7 @@ import { parseRich, plainText, replaceBlanks, serializeRich, splitParagraphs, ty
 import { docParagraphs, textboxDoc, type DocParagraph } from "./textboxDoc";
 import { INDENT_PX, MAX_INDENT } from "./tiptap-indent";
 import { fixOrder, shuffled } from "./shuffle";
+import { scaleOf, unscaled } from "./scale";
 import { shapesBounds } from "./shapes/geometry";
 import { shownText, tableSheet } from "./table/display";
 import { TABLE_HEADER_FILL, cellLook, fixedScale, hEdgeLook, hEdgeShown, isCovered, isPlainTable, mergeAt, tableMirrored, vEdgeLook, vEdgeShown, type CellLook, type TableLine } from "./table/model";
@@ -109,15 +111,76 @@ const spec = (family: string, size: number, bold: boolean, color: string, ratio:
   line: Math.round(size * ratio * (f?.lineHeight ?? 1)),
 });
 
+// The texts a block is written in (its statement, its options, its items…), to tell their language.
+function writtenTexts(b: Block): string[] {
+  const out: string[] = [];
+  const add = (v: unknown) => typeof v === "string" && v && out.push(v);
+  const r = b as unknown as Record<string, unknown>;
+  for (const k of ["text", "content", "context", "caption"]) add(r[k]);
+  for (const k of ["options", "items"]) if (Array.isArray(r[k])) (r[k] as unknown[]).forEach(add);
+  if (b.type === "truefalse") b.statements.forEach((s) => add(s.text));
+  if (b.type === "match") b.pairs.forEach((p) => (add(p.left), add(p.right)));
+  return out;
+}
+const ARABIC = /[؀-ۿ]/g;
+const LATIN = /[a-zà-ÿ]/gi;
+const typedLangs = new WeakMap<Block, Lang>();
+/** The language of what is typed in a block: Arabic when most of its letters are Arabic (else French) */
+function typedLang(b: Block): Lang {
+  let lang = typedLangs.get(b);
+  if (!lang) {
+    const text = writtenTexts(b).map((s) => plainText(s)).join(" ");
+    lang = (text.match(ARABIC)?.length ?? 0) > (text.match(LATIN)?.length ?? 0) ? "ar" : "fr";
+    typedLangs.set(b, lang);
+  }
+  return lang;
+}
+
+// The language an exam is written in: on an exam left in French, Arabic when most of the letters typed in its questions and texts are
+// Arabic (its headers and footers are then Arabic too, pageChrome.ts). Nothing typed yet: the exam's.
+const writtenLangs = new WeakMap<Block[], Lang>();
+export function writtenLang(doc: { meta: ExamMeta; blocks: Block[] }): Lang {
+  if (doc.meta.lang !== "fr") return doc.meta.lang;
+  let lang = writtenLangs.get(doc.blocks);
+  if (!lang) {
+    let arabic = 0;
+    let latin = 0;
+    for (const b of doc.blocks) {
+      if (b.meta?.role) continue; // (not the header and footer themselves)
+      const text = writtenTexts(b).map((s) => plainText(s)).join(" ");
+      arabic += text.match(ARABIC)?.length ?? 0;
+      latin += text.match(LATIN)?.length ?? 0;
+    }
+    lang = arabic > latin ? "ar" : "fr";
+    writtenLangs.set(doc.blocks, lang);
+  }
+  return lang;
+}
+
+// The language a block is written in: its writing direction (Properties) when it has one, a header's own language, else the exam's.
+// On "Auto", a block typed in Arabic on an exam in French is written in Arabic (right to left, صحيح / خطأ, أ ب ج). (Not the other way
+// round: a question of an Arabic exam that is only a formula, "f(x) = 2x + 1", stays Arabic.)
+export function blockLang(b: Block, meta: ExamMeta): Lang {
+  if (b.type === "header") return b.lang ?? meta.lang;
+  if (b.dir) return b.dir === "rtl" ? "ar" : "fr";
+  return meta.lang === "fr" ? typedLang(b) : meta.lang;
+}
+// The exam settings as one block sees them (its language: blockLang).
+export function blockMeta(b: Block, meta: ExamMeta): ExamMeta {
+  const lang = blockLang(b, meta);
+  return lang === meta.lang ? meta : { ...meta, lang };
+}
+
 export function blockFonts(b: Block, meta: ExamMeta): Fonts {
+  const lang = blockLang(b, meta);
   const family = fontStack(b.font?.family || meta.fontFamily);
   const size = b.font?.size ?? meta.fontSize ?? DEFAULT_SIZE;
   const color = b.font?.color ?? INK;
   const keyColor = meta.answerColor ?? ANSWER_COLOR;
   const answerSize = meta.answerSize ?? size;
   return {
-    lang: meta.lang,
-    rtl: isRtl(meta.lang),
+    lang,
+    rtl: isRtl(lang),
     title: spec(family, size + 1, b.font?.bold ?? true, color, 21 / 15, b.font),
     body: spec(family, size, b.font?.bold ?? false, color, 20 / 14, b.font),
     answer: { ...spec(family, answerSize, false, keyColor, 2), line: answerLine(answerSize) },
@@ -428,7 +491,7 @@ export const textboxPad = (b: TextboxBlock) =>
   Math.max(0, Math.min(b.padding ?? TEXTBOX_PAD, TEXTBOX_MAX_PAD, b.sizing === "auto-width" ? Infinity : (b.layout.width - 20) / 2));
 
 // The writing direction of a text or text box: its own, else the exam's.
-export const blockRtl = (b: { dir?: "ltr" | "rtl" }, meta: ExamMeta) => (b.dir ? b.dir === "rtl" : isRtl(meta.lang));
+export const blockRtl = (b: { dir?: "ltr" | "rtl" } | Block, meta: ExamMeta) => (b.dir ? b.dir === "rtl" : isRtl("type" in b ? blockLang(b, meta) : meta.lang));
 
 // The marker of a list item as a line of its own (a piece of text in the font the item starts with), placed
 // where it is drawn: `x` / `width` and `y` (the top of the first line of the item), in the block's own coordinates.
@@ -496,12 +559,15 @@ const MIN_AUTO_WIDTH = 8; // an empty auto-width box keeps room for the cursor
 /** The size a text box takes from its text (`sizing`), where it differs from the one stored in its layout; null when it has none. */
 export function textboxFit(b: TextboxBlock, meta: ExamMeta): { width?: number; height?: number } | null {
   if (!b.sizing || b.sizing === "fixed") return null;
-  const L = layoutTextbox(b, meta);
-  const width = Math.round(L.width + L.x * 2);
-  const height = Math.round(L.height);
+  // (a box drawn shrunk, scale.ts, fits its text at its own size)
+  const k = scaleOf(b);
+  const L = layoutTextbox(unscaled(b), meta);
+  const width = Math.round(L.width + L.x * 2) * k;
+  const height = Math.round(L.height) * k;
+  const differs = (a: number, z: number) => (k === 1 ? a !== z : Math.abs(a - z) > 0.01);
   const fit: { width?: number; height?: number } = {};
-  if (b.sizing === "auto-width" && width !== b.layout.width) fit.width = width;
-  if (height !== b.layout.height) fit.height = height;
+  if (b.sizing === "auto-width" && differs(width, b.layout.width)) fit.width = width;
+  if (differs(height, b.layout.height)) fit.height = height;
   return fit.width === undefined && fit.height === undefined ? null : fit;
 }
 
@@ -522,7 +588,7 @@ export function fitTextboxes(d: ExamDoc): ExamDoc {
 // "auto-width" box "auto-height" (the text wraps in the width given).
 export function sizingAfterResize(b: TextboxBlock, meta: ExamMeta, size: { width?: number; height?: number }): TextboxSizing | undefined {
   if (!b.sizing || b.sizing === "fixed") return b.sizing;
-  if (size.height !== undefined && Math.abs(size.height - layoutTextbox(b, meta).height) > 1) return "fixed";
+  if (size.height !== undefined && Math.abs(size.height - layoutTextbox(unscaled(b), meta).height * scaleOf(b)) > 1) return "fixed";
   if (b.sizing === "auto-width" && size.width !== undefined && Math.abs(size.width - b.layout.width) > 1) return "auto-height";
   return b.sizing;
 }
@@ -925,6 +991,8 @@ export function imageHeight(b: ImageBlock, meta: ExamMeta): number {
 
 // Height of any block (used for stacking, snapping and thumbnails).
 export function blockHeight(b: Block, n: number, meta: ExamMeta): number {
+  // (a block drawn shrunk, scale.ts: its own height, shrunk)
+  if (b.layout.scale !== undefined && scaleOf(b) !== 1) return blockHeight(unscaled(b), n, meta) * scaleOf(b);
   switch (b.type) {
     case "mcq":
       return layoutMcq(b, n, meta).height;
@@ -947,7 +1015,8 @@ export function blockHeight(b: Block, n: number, meta: ExamMeta): number {
     case "table":
       return tableHeight(b, meta);
     case "header":
-      return headerHeight(b.style);
+      // (taller when its texts are made bigger)
+      return headerHeight(b.style) + headerGrowth(b, meta);
     case "divider":
       return dividerHeight(b);
     case "mark":

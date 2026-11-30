@@ -2,6 +2,8 @@
 // the Lab is a separate section of the app (see the "Examor Lab: section description" doc).
 // World units: metres, kilograms, seconds, newtons. y points UP (the scene drawing flips it).
 
+import type { InkMark } from "@/app/_lib/ink/marks";
+
 export type SceneKind = "bench" | "airtable" | "outdoors" | "space";
 /** Realistic (in one of two styles) or exam (black line drawing, point masses). */
 export type Look = "real" | "exam";
@@ -411,5 +413,7 @@ export interface Experiment {
    *  friction takes during the impact, then slowed by the friction. */
   landing?: "stay";
   readyMade?: string;
+  /** what the teacher drew over the scene with the Draw tool (brush, pencil, highlighter), in metres (missing = nothing) */
+  ink?: InkMark[];
 }
 

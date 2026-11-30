@@ -215,10 +215,11 @@ export function TableView({ b, meta, hideCell, ghost }: { b: TableBlock; meta: E
 }
 
 // Shows a picture; a light placeholder while it loads.
-function Picture({ src, width, height }: { src: string; width: number; height: number }) {
+// `flip`: mirrored, its right side on the left.
+function Picture({ src, width, height, flip }: { src: string; width: number; height: number; flip?: boolean }) {
   const img = useImage(src);
   if (!img) return <Rect width={width} height={height} fill="#f4f4f5" cornerRadius={4} listening={false} />;
-  return <KImage image={img} width={width} height={height} listening={false} />;
+  return <KImage image={img} width={width} height={height} {...(flip ? { x: width, scaleX: -1 } : {})} listening={false} />;
 }
 
 export function EquationView({ b }: { b: EquationBlock }) {
@@ -231,7 +232,7 @@ export function ImageView({ b, meta, mode }: { b: ImageBlock; meta: ExamMeta; mo
   const caption = layoutImageCaption(b, meta);
   return (
     <>
-      <Picture src={mode === "key" && b.srcAnswer ? b.srcAnswer : b.src} width={b.layout.width} height={b.layout.height} />
+      <Picture src={mode === "key" && b.srcAnswer ? b.srcAnswer : b.src} width={b.layout.width} height={b.layout.height} flip={b.flip} />
       {caption && <RichText lines={caption.lines} x={caption.x} y={caption.y} width={caption.width} rtl={isRtl(meta.lang)} align={caption.align} />}
     </>
   );

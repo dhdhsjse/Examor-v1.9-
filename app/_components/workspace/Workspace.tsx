@@ -2,7 +2,7 @@
 
 import type { Editor as TextEditor, JSONContent } from "@tiptap/core";
 import { Trash2 } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { addPart, isQuestion } from "@/app/_lib/blocks";
 import type { EditField } from "@/app/_lib/editRegions";
 import { CANVAS_BOTTOM_SPACE, CANVAS_TOP_GAP, LABEL_HEIGHT, canvasTopPadding, pageAt, pageBoxes, stackSize, type PageBox } from "@/app/_lib/pageStack";
@@ -12,6 +12,7 @@ import type { Block, BlockLayout, ExamDoc, PageMargins, ViewMode } from "@/app/_
 import { useT } from "@/app/_lib/uiLang";
 import type { BlockPatch, DropPoint, RevealRequest } from "@/app/_lib/useExam";
 import { useZoom } from "@/app/_lib/useZoom";
+import { scaleOf, unscaled } from "@/app/_lib/scale";
 import { chromeConfig, withChromeConfig } from "@/app/_lib/pageChrome";
 import type { ResizeResult } from "../canvas/BlockNode";
 import ExamCanvas, { type BlockMover, type DrawnBox, type MarginEditView } from "../canvas/ExamCanvas";
@@ -73,7 +74,7 @@ interface Props {
   onSelect: (id: string | null) => void;
   groupIds: readonly string[]; // several blocks selected together (see ExamCanvas)
   onSelectMany: (ids: string[]) => void;
-  onMoveMany: (moves: { id: string; pageId: string; x: number; y: number }[]) => void;
+  onMoveMany: (moves: { id: string; pageId: string; x: number; y: number }[], opts?: { rigid?: boolean }) => void;
   onMove: (id: string, pageId: string, x: number, y: number) => void;
   onResize: (id: string, layout: Partial<BlockLayout>) => void;
   onPatch: (id: string, patch: BlockPatch, field: string) => void;
@@ -313,6 +314,25 @@ export default function Workspace(props: Props) {
   const chromePage = chrome ? pageIndex(chrome.layout.pageId) : 0;
   const blockTop = (b: { layout: BlockLayout }) => boxes[pageIndex(b.layout.pageId)].top + b.layout.y;
   const blockLeft = (b: { layout: BlockLayout }) => boxes[pageIndex(b.layout.pageId)].left + b.layout.x;
+  // A block drawn shrunk (scale.ts: a page of the exam on a correction sheet) is typed in at its own size, in a layer over it shrunk as much
+  const editK = editBlock ? scaleOf(editBlock) : 1;
+  const editShrunk = editK !== 1;
+  const editOrigin = editBlock ? { left: blockLeft(editBlock), top: blockTop(editBlock) } : { left: 0, top: 0 };
+  const editOwn = editBlock ? unscaled(editBlock) : undefined;
+  const editLeft = editShrunk ? 0 : editOrigin.left;
+  const editTop = editShrunk ? 0 : editOrigin.top;
+  const editZoom = zoom * editK;
+  // (from the page stack to the shrunk layer and back)
+  const toLayer = (x: number, y: number) => (editShrunk ? { x: (x - editOrigin.left) / editK, y: (y - editOrigin.top) / editK } : { x, y });
+  const fromLayer = (x: number, y: number) => (editShrunk ? { x: editOrigin.left + x * editK, y: editOrigin.top + y * editK } : { x, y });
+  const shrunkLayer = (children: ReactNode) =>
+    editShrunk ? (
+      <div className="absolute" style={{ left: editOrigin.left, top: editOrigin.top, width: 0, height: 0, transform: `scale(${editK})`, transformOrigin: "0 0" }}>
+        {children}
+      </div>
+    ) : (
+      children
+    );
 
   // ---- The table tools (Insert → Draw a table, and the floating bar under a selected table) ----
   const tableTools = props.tool === "table";
@@ -535,16 +555,16 @@ export default function Workspace(props: Props) {
                 {frames && doc.sheet && <FrameTitles geos={frames} boxes={boxes} sheet={doc.sheet} meta={doc.meta} onChange={props.onSheet} />}
 
                 {/* Typing in a text box: a rich-text editor over it, following it while it is resized */}
-                {editing && editBlock?.type === "textbox" && (
+                {editing && editBlock?.type === "textbox" && editOwn?.type === "textbox" && shrunkLayer(
                   <TextboxEditor
                     key={editBlock.id}
-                    block={editBlock}
+                    block={editOwn}
                     meta={doc.meta}
-                    zoom={zoom}
+                    zoom={editZoom}
                     box={
                       liveBox?.id === editBlock.id
-                        ? { left: liveBox.x, top: liveBox.y, width: liveBox.width, height: liveBox.height }
-                        : { left: blockLeft(editBlock), top: blockTop(editBlock), width: editBlock.layout.width, height: heights.get(editBlock.id) ?? editBlock.layout.height }
+                        ? { left: toLayer(liveBox.x, liveBox.y).x, top: toLayer(liveBox.x, liveBox.y).y, width: liveBox.width / editK, height: liveBox.height / editK }
+                        : { left: editLeft, top: editTop, width: editOwn.layout.width, height: (heights.get(editBlock.id) ?? editBlock.layout.height) / editK }
                     }
                     selectAll={!!editing.selectAll}
                     keepOpen={handleHeld}
@@ -556,38 +576,43 @@ export default function Workspace(props: Props) {
                       props.onSelect(id);
                     }}
                     onMoveStart={() => setMovingId(editBlock.id)}
-                    onMoving={(x, y) => mover.current?.move(editBlock.id, x, y) ?? { x, y }}
+                    onMoving={(x, y) => {
+                      const at = fromLayer(x, y);
+                      const got = mover.current?.move(editBlock.id, at.x, at.y) ?? at;
+                      return toLayer(got.x, got.y);
+                    }}
                     onMoveEnd={(x, y) => {
                       setMovingId(null);
-                      mover.current?.end(editBlock.id, x, y);
+                      const at = fromLayer(x, y);
+                      mover.current?.end(editBlock.id, at.x, at.y);
                     }}
                     onDone={() => props.onEditDone(editBlock.id)}
                   />
                 )}
 
                 {/* Typing the text of a shape right on it */}
-                {editing && editBlock?.type === "shape" && (
+                {editing && editBlock?.type === "shape" && editOwn?.type === "shape" && shrunkLayer(
                   <ShapeTextEditor
                     key={editBlock.id}
-                    block={editBlock}
-                    left={blockLeft(editBlock)}
-                    top={blockTop(editBlock)}
+                    block={editOwn}
+                    left={editLeft}
+                    top={editTop}
                     onChange={props.onEditChange}
                     onDone={() => props.onEditDone(editBlock.id)}
                   />
                 )}
 
                 {/* Typing directly on the page */}
-                {editing && editBlock && editBlock.type !== "textbox" && editBlock.type !== "shape" && (
+                {editing && editBlock && editOwn && editBlock.type !== "textbox" && editBlock.type !== "shape" && shrunkLayer(
                   <InlineEditor
-                    block={editBlock}
+                    block={editOwn}
                     field={editing.field}
                     number={numbers.get(editBlock.id) ?? 1}
                     meta={doc.meta}
                     mode={mode}
-                    zoom={zoom}
-                    top={blockTop(editBlock)}
-                    left={blockLeft(editBlock)}
+                    zoom={editZoom}
+                    top={editTop}
+                    left={editLeft}
                     onChange={props.onEditChange}
                     onNext={props.onEditNext}
                     onEnter={props.onEditEnter}

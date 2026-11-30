@@ -9,6 +9,7 @@ const EN = {
   loadingBench: "Wiring up the bench…",
   study: STUDY_EN,
   untitled: "Untitled bench",
+  fromDrawing: "From my 2D circuit",
   close: "Close",
   file: {
     menu: "File",
@@ -180,6 +181,7 @@ const FR: Partial2<Strings> = {
   loadingBench: "On câble la paillasse…",
   study: STUDY_FR,
   untitled: "Paillasse sans titre",
+  fromDrawing: "Depuis mon circuit 2D",
   close: "Fermer",
   file: {
     menu: "Fichier",
@@ -344,6 +346,7 @@ const AR: Partial2<Strings> = {
   loadingBench: "جارٍ توصيل الطاولة…",
   study: STUDY_AR,
   untitled: "طاولة بدون عنوان",
+  fromDrawing: "من دارتي ثنائية الأبعاد",
   close: "إغلاق",
   file: {
     menu: "ملف",

@@ -86,18 +86,41 @@ function headerFields(c: HeaderFooterBuildCtx, defaults?: (lang: Lang) => Partia
   };
 }
 
+// The language of the texts typed for a header (Arabic or Latin letters, the most of them): a teacher can type an Arabic header on an exam
+// set to French, and the other way round. Nothing typed = the exam's.
+const TEXT_KEYS = ["republic", "authority", "directorate", "district", "school", "title", "subject", "level", "duration", "motto", "instructions"];
+export function typedLang(data: Record<string, string>, lang: Lang): Lang {
+  let arabic = 0;
+  let latin = 0;
+  for (const k of TEXT_KEYS) {
+    const v = data[k] ? plainText(data[k]) : "";
+    arabic += (v.match(/[؀-ۿ]/g) ?? []).length;
+    latin += (v.match(/[a-zà-ÿ]/gi) ?? []).length;
+  }
+  return arabic > latin ? "ar" : latin > arabic ? "fr" : lang;
+}
+
 // The exam header block, at height `y` of the printable area, from one edge of the paper to the other:
 // its bands and rules reach the edges, its texts stay at the margins (`inset`).
 // `data["align.<field>"]`: the alignment chosen for one of its texts.
-function examHeader(c: HeaderFooterBuildCtx, style: HeaderStyle, y: number, defaults?: (lang: Lang) => Partial<HeaderFields>): Block {
+function examHeader(exam: HeaderFooterBuildCtx, style: HeaderStyle, y: number, defaults?: (lang: Lang) => Partial<HeaderFields>, own?: Lang): Block {
+  // (its words, defaults and direction follow the language of its texts; nothing typed: its own language (an Algerian header is
+  // Arabic), else the exam's)
+  const lang = typedLang(exam.data, own ?? exam.lang);
+  const c = lang === exam.lang ? exam : { ...exam, lang };
   const accent = c.data.accent?.trim();
   const family = c.data.fontFamily?.trim();
   const aligns = Object.fromEntries(Object.entries(c.data).flatMap(([k, v]) => (k.startsWith("align.") && v ? [[k.slice(6), v as TextAlign]] : [])));
+  const scale = Number(c.data.textScale);
+  const sizes = Object.fromEntries(Object.entries(c.data).flatMap(([k, v]) => (k.startsWith("size.") && Number(v) > 0 && Number(v) !== 1 ? [[k.slice(5), Number(v)]] : [])));
   const b = createBlock("header", c.lang, c.pageId, { style, fields: headerFields(c, defaults), width: c.pageSize.width, ...(accent ? { accent } : {}) });
   return {
     ...b,
     ...(family ? { font: { family } } : {}),
     ...(Object.keys(aligns).length ? { aligns } : {}),
+    ...(scale > 0 && scale !== 1 ? { textScale: scale } : {}),
+    ...(Object.keys(sizes).length ? { sizes } : {}),
+    ...(lang !== (exam.paperLang ?? exam.lang) ? { lang } : {}),
     inset: headerInset(c.margins),
     layout: { ...b.layout, x: 0, y },
   } as Block;
@@ -140,37 +163,41 @@ function footerLine(c: HeaderFooterBuildCtx, id: string, text: string, opts: { f
 const rule = (c: HeaderFooterBuildCtx) => "─".repeat(Math.floor(contentWidth(c) / 8.6));
 
 // A header made of one exam header block of `style` (`defaults`: its own default texts).
-const styled = (id: string, nameKey: string, style: HeaderStyle, defaults?: (lang: Lang) => Partial<HeaderFields>): HeaderFooterTemplate => ({
+const styled = (id: string, nameKey: string, style: HeaderStyle, defaults?: (lang: Lang) => Partial<HeaderFields>, own?: Lang): HeaderFooterTemplate => ({
   id,
   kind: "header",
   nameKey,
   sketch: style,
   category: "earlier",
   fields: style === "algerian" ? ALGERIAN_FIELDS : style === "official" ? OFFICIAL_FIELDS : HEADER_FIELDS,
-  build: (c) => [tag(examHeader(c, style, c.margins.top, defaults), "header", id)],
+  build: (c) => [tag(examHeader(c, style, c.margins.top, defaults, own), "header", id)],
 });
 
 // The texts of the extra fields of the designs.
 const EXTRA_FIELDS: Record<string, HeaderFooterField> = {
+  republic: { key: "republic", label: "Republic line" },
   authority: { key: "authority", label: "Ministry / authority line" },
   directorate: { key: "directorate", label: "Directorate" },
+  district: { key: "district", label: "Inspection district" },
   date: { key: "date", label: "Exam date" },
   instructions: { key: "instructions", label: "Instructions" },
   motto: { key: "motto", label: "Top line" },
 };
 
-// A design of the header library (headerDesigns.ts).
+// A design of the header library (headerDesigns.ts). Its top lines (motto, republic, authority) come first in the panel.
+const TOP: string[] = ["motto", "republic", "authority"];
 const designed = (design: HeaderDesign): HeaderFooterTemplate => {
   const style = design.id as HeaderStyle;
   const id = `header.${design.id}`;
+  const extra = design.extra ?? [];
   return {
     id,
     kind: "header",
     nameKey: design.name,
     sketch: style,
     category: design.category,
-    fields: [...(design.extra ?? []).filter((k) => k === "motto" || k === "authority").map((k) => EXTRA_FIELDS[k]), ...HEADER_FIELDS, ...(design.extra ?? []).filter((k) => k !== "motto" && k !== "authority").map((k) => EXTRA_FIELDS[k])],
-    build: (c) => [tag(examHeader(c, style, c.margins.top, () => designDefaults(design.id)), "header", id)],
+    fields: [...extra.filter((k) => TOP.includes(k)).map((k) => EXTRA_FIELDS[k]), ...HEADER_FIELDS, ...extra.filter((k) => !TOP.includes(k)).map((k) => EXTRA_FIELDS[k])],
+    build: (c) => [tag(examHeader(c, style, c.margins.top, (lang) => designDefaults(design.id, lang), design.lang), "header", id)],
   };
 };
 
@@ -216,7 +243,7 @@ export const headerTemplates: HeaderFooterTemplate[] = [
   styled("header.monogram", "Monogram", "monogram"),
   styled("header.ticket", "Ticket", "ticket"),
   styled("header.floating", "Floating card", "floating"),
-  styled("header.algerian", "Algerian exam", "algerian", algerianDefaults),
+  styled("header.algerian", "Algerian exam", "algerian", algerianDefaults, "ar"),
   {
     id: "header.logo-left",
     kind: "header",

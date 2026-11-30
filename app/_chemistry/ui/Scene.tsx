@@ -10,7 +10,6 @@ import {
   isInverted,
   jawOf,
   layout,
-  placeAt,
   type Box,
   type Drop,
   type Item,
@@ -30,6 +29,7 @@ import type { LabSnapshot } from "../core/store";
 import { colorOf, paperColor } from "../core/measure";
 import { brimOf, holdsLiquid, innerR, levelAt } from "../core/vessel";
 import { actions } from "../core/useLab";
+import { settleDrops } from "../core/collide";
 import { useI18n, type Lang, type T } from "../i18n";
 import { drawItem, labelAnchor, loggerPort, PLUG, pressureInlet, stopperHoles, syringeInlet, terminalLocal } from "./draw";
 import { solve } from "../core/circuit";
@@ -42,11 +42,11 @@ import { colourTurns, drainCount, forgetColour, formationCount, fresh, keepReadi
 import { ui, useUi } from "./uiState";
 
 /** a liquid's colour (an organic liquid on its own: diiodine violet in it) */
-const liquidColor = (c: Content) => colorOf(isOrganic(c) ? organicLook(c) : c);
+export const liquidColor = (c: Content) => colorOf(isOrganic(c) ? organicLook(c) : c);
 
 /** a layer's colour: diiodine violet in the organic one; a colourless organic one a little paler (clearer than water), so
  *  the pair still reads as two */
-function layerColor(c: Content, organic: boolean): string {
+export function layerColor(c: Content, organic: boolean): string {
   const col = colorOf(organic ? organicLook(c) : c);
   if (!organic || Object.values(c.solutes).some((mol) => mol > 0)) return col;
   const v = col.match(/\d+(\.\d+)?/g)?.map(Number);
@@ -78,7 +78,7 @@ const rgb = (col: string) => (col.match(/\d+(\.\d+)?/g)?.map(Number) ?? [255, 25
 const lerp = (a: number[], b: number[], t: number) => a.map((x, k) => Math.round(x + (b[k] - x) * t));
 
 /** two layers' colours while shaken: both clouded by `e` (the emulsion's share) toward their mix, milky */
-function clouded(top: string, bottom: string, e: number): [string, string] {
+export function clouded(top: string, bottom: string, e: number): [string, string] {
   if (!(e > 0)) return [top, bottom];
   const a = rgb(top);
   const b = rgb(bottom);
@@ -106,7 +106,8 @@ export interface View {
   zoom: number;
 }
 
-export type Tool = "select" | "hand" | "connect" | "pour" | "measure";
+/** ("draw" and "eraser": the Draw tool, whose layer over the bench takes the pointer; the bench does nothing with it) */
+export type Tool = "select" | "hand" | "connect" | "pour" | "measure" | "draw" | "eraser";
 
 /** a component's name as its label shows it: "Beaker · 250 mL", "Stand" */
 export function labelOf(kind: string, lang: Lang, t: T): string {
@@ -367,13 +368,15 @@ export function Scene({
     const overrides = new Map<string, Override>(now.map((r) => [r.id, { x: r.x, b: r.b, dir: r.dir }]));
     // where the first one would land, marked
     const first = now[0];
-    const moving = new Set(now.flatMap((r) => [r.id, ...descendants(items, r.id)]));
     let land: Box | null = null;
     if (first.slide && first.slideOn) land = rodMark(poses.get(first.slideOn), first.b);
     else {
       const ps = layout(items, overrides);
-      const rel = placeAt({ items, poses: ps, skip: moving }, byId.get(first.id)!, first.x, first.b);
-      land = landingMark(rel, items, ps, byId.get(first.id)!);
+      // (by the same rule as letting go: where it crosses nothing; no mark when it would go back)
+      const drops: Drop[] = now.map((r) => (r.slide && r.slideOn ? { id: r.id, x: r.x, b: r.b, slideOn: r.slideOn } : { id: r.id, x: r.x, b: r.b }));
+      const settled = settleDrops(items, drops);
+      const rel = settled.items.find((i) => i.id === first.id)!.rel;
+      land = settled.back.includes(first.id) ? null : landingMark(rel, items, ps, byId.get(first.id)!);
     }
     setPreview({ overrides, land });
   };
@@ -1274,7 +1277,7 @@ const SUB: Record<string, string> = {
 export const subscript = (f: string) => f.replace(/([A-Za-z)])(\d+)/g, (_, a: string, d: string) => a + d.replace(/\d/g, (x) => SUB[x]));
 
 /** what an indicator's stock looks like in its bottle (in alcohol, at its own pH: not what a drop shows in a titration) */
-const DROPPER_STOCK: Readonly<Record<string, string>> = {
+export const DROPPER_STOCK: Readonly<Record<string, string>> = {
   phenolphthalein: "rgb(236 240 245)",
   bbt: "rgb(70 128 84)",
   "methyl-orange": "rgb(226 118 38)",
@@ -1282,7 +1285,7 @@ const DROPPER_STOCK: Readonly<Record<string, string>> = {
 };
 
 /** the water of a water trough (and of the tubes upside down in it) */
-const TROUGH_WATER = "rgb(207 230 248)";
+export const TROUGH_WATER = "rgb(207 230 248)";
 
 /** a line through points, its corners rounded */
 function rounded(pts: { x: number; y: number }[]): string {

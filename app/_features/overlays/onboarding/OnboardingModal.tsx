@@ -84,6 +84,22 @@ const DESCRIPTIONS: Record<BuildType, string> = {
   none: "A blank page, with no repeated element.",
 };
 
+// One band's settings (header or footer) in a shaded box, with a small page that shows where the band sits.
+function BandRegion({ title, band, children }: { title: string; band: "top" | "bottom"; children: React.ReactNode }) {
+  return (
+    <section aria-label={title} className="mt-4 rounded-2xl bg-subtle p-4 sm:p-5">
+      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
+        <svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true">
+          <rect x="0.5" y="0.5" width="13" height="17" rx="1.5" fill="#fff" stroke="#cbd5e1" />
+          <rect x="2.5" y={band === "top" ? 2.5 : 12.5} width="9" height="3" rx="1" fill="#4f46e5" />
+        </svg>
+        {title}
+      </h3>
+      <div className="flex flex-col gap-4">{children}</div>
+    </section>
+  );
+}
+
 // The setup window, in three steps: welcome (first run only), margins, page structure.
 // It opens on every launch, and again from File → "Configure page layout…".
 export function OnboardingModal({ ctx }: { ctx: Ctx }) {
@@ -241,21 +257,18 @@ export function OnboardingModal({ ctx }: { ctx: Ctx }) {
             />
           ))}
         </div>
-        {(wantsHeader(draft.build) || wantsFooter(draft.build)) && (
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {wantsHeader(draft.build) && <ScopePicker ctx={ctx} label="Header" scope={draft.headerScope} onChange={(headerScope) => setDraft((d) => ({ ...d, headerScope }))} />}
-            {wantsFooter(draft.build) && <ScopePicker ctx={ctx} label="Footer" scope={draft.footerScope} onChange={(footerScope) => setDraft((d) => ({ ...d, footerScope }))} />}
-          </div>
-        )}
+        {/* Law of common region: each band gets one shaded box holding everything about it (where it goes, what it looks like). */}
         {wantsHeader(draft.build) && (
-          <div className="mt-4">
-            <ChromePicker ctx={ctx} label="Header style" items={headerTemplates} value={draft.headerId} onChange={(headerId) => setDraft((d) => ({ ...d, headerId }))} />
-          </div>
+          <BandRegion title={t("Header")} band="top">
+            <ScopePicker ctx={ctx} name="header-scope" label="Pages" scope={draft.headerScope} onChange={(headerScope) => setDraft((d) => ({ ...d, headerScope }))} />
+            <ChromePicker ctx={ctx} label="Style" items={headerTemplates} value={draft.headerId} onChange={(headerId) => setDraft((d) => ({ ...d, headerId }))} />
+          </BandRegion>
         )}
         {wantsFooter(draft.build) && (
-          <div className="mt-3">
-            <ChromePicker ctx={ctx} label="Footer text" items={footerTemplates} value={draft.footerId} onChange={(footerId) => setDraft((d) => ({ ...d, footerId }))} />
-          </div>
+          <BandRegion title={t("Footer")} band="bottom">
+            <ScopePicker ctx={ctx} name="footer-scope" label="Pages" scope={draft.footerScope} onChange={(footerScope) => setDraft((d) => ({ ...d, footerScope }))} />
+            <ChromePicker ctx={ctx} label="Text" items={footerTemplates} value={draft.footerId} onChange={(footerId) => setDraft((d) => ({ ...d, footerId }))} />
+          </BandRegion>
         )}
         <p className="mt-4 text-xs text-muted">{t("You can edit the header and footer later in the Properties panel.")}</p>
       </>
@@ -304,7 +317,7 @@ export function OnboardingModal({ ctx }: { ctx: Ctx }) {
 
         <div className="min-h-0 flex-1 overflow-y-auto py-6">{body}</div>
 
-        <div className="mt-2 flex flex-col gap-6">
+        <div className="-mx-6 flex flex-col gap-5 border-t border-line px-6 pt-5 sm:-mx-8 sm:px-8">
           {dots}
           <div className="flex items-center justify-between gap-3">{footer}</div>
         </div>

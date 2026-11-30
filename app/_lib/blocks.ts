@@ -293,12 +293,15 @@ export function createBlock(type: BlockType, lang: Lang, pageId: string, preset:
 export function defaultHeaderFields(lang: Lang) {
   return lang === "ar"
     ? {
-        authority: "المملكة المغربية — وزارة التربية الوطنية والتعليم الأولي والرياضة",
-        school: "الثانوية الإعدادية",
-        title: "فرض محروس رقم 1",
+        // as on Algerian exams
+        republic: "الجمهورية الجزائرية الديمقراطية الشعبية",
+        authority: "وزارة التربية الوطنية",
+        directorate: "مديرية التربية لولاية ...",
+        school: "ثانوية ...",
+        title: "اختبار الفصل الأول",
         subject: "الرياضيات",
-        level: "الثالثة إعدادي",
-        duration: "ساعة واحدة",
+        level: "السنة الثالثة ثانوي",
+        duration: "ساعتان",
         year: "2025/2026",
         date: "",
         instructions: "أجب عن جميع الأسئلة بخط واضح. لا يسمح باستعمال الآلة الحاسبة.",
@@ -477,16 +480,16 @@ const mayOverlap = (a: Block, b: Block) =>
 // After a block is dropped: blocks it covers are pushed down below it (and so on),
 // so nothing overlaps and the reading order (question numbers) matches what you see. Objects placed freely (text boxes, pictures,
 // shapes, graphs, tables, equations) are left out: they may lie on top of each other and on the text.
-export function pushDownOverlaps(blocks: Block[], movedId: string, heights: Map<string, number>, pageHeight: number): Block[] {
+export function pushDownOverlaps(blocks: Block[], movedId: string, heights: Map<string, number>, pageHeight: number, together?: ReadonlySet<string>): Block[] {
   const gap = 14;
   const moved = blocks.find((b) => b.id === movedId);
   if (!moved) return blocks;
   const h = (b: Block) => heights.get(b.id) ?? 0;
   const sideBySide = (a: Block, b: Block) => a.layout.x + a.layout.width <= b.layout.x || b.layout.x + b.layout.width <= a.layout.x;
   // (a block inside a text box is placed by its box, and not pushed on its own; a shape may lie over another shape or a text
-  // box, or a text box over a shape: neither of them moves)
+  // box, or a text box over a shape: neither of them moves; blocks moved `together` keep how they lie on each other)
   const samePage = blocks.filter(
-    (b) => b.layout.pageId === moved.layout.pageId && !sideBySide(b, moved) && b.id !== movedId && !b.meta?.slot && !mayOverlap(b, moved),
+    (b) => b.layout.pageId === moved.layout.pageId && !sideBySide(b, moved) && b.id !== movedId && !b.meta?.slot && !mayOverlap(b, moved) && !together?.has(b.id),
   );
 
   // A block that starts higher but reaches into the dropped one: the dropped one goes below it.

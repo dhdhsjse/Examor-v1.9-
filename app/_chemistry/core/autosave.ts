@@ -1,5 +1,5 @@
 import { readJson, writeJson } from "./files";
-import { clockToSave, type BenchDoc, type LabStore } from "./store";
+import { clockToSave, type BenchDoc, type ClockState, type LabStore } from "./store";
 
 // The bench being worked on is kept all the time, in the lab's own files: a moment after each change, and when the window is
 // closing, with its clock. Opening the lab brings it back. (My labs, files and versions: library.ts.)
@@ -17,13 +17,13 @@ interface Saved {
 }
 
 /** the bench kept last time and its clock, or null */
-export async function loadAutosave(): Promise<{ bench: unknown; clock: unknown } | null> {
-  const v = await readJson<Saved>(AUTOSAVE_FILE);
+export async function loadAutosave(file = AUTOSAVE_FILE): Promise<{ bench: unknown; clock: unknown } | null> {
+  const v = await readJson<Saved>(file);
   return v && typeof v === "object" && "bench" in v ? { bench: v.bench, clock: v.clock } : null;
 }
 
 /** Keeps the store's bench written. Returns the stop (which writes what is pending). */
-export function startAutosave(store: LabStore, write: (name: string, value: unknown) => Promise<void> = writeJson): () => void {
+export function startAutosave(store: LabStore, write: (name: string, value: unknown) => Promise<void> = writeJson, file = AUTOSAVE_FILE): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let pending: BenchDoc | null = null;
   const flush = () => {
@@ -38,7 +38,7 @@ export function startAutosave(store: LabStore, write: (name: string, value: unkn
       bench,
       clock: clockToSave(store.getSnapshot().clock),
     };
-    void write(AUTOSAVE_FILE, saved).catch(() => {
+    void write(file, saved).catch(() => {
       // (a failed write is tried again with the next change)
     });
   };
@@ -64,4 +64,10 @@ export function startAutosave(store: LabStore, write: (name: string, value: unkn
       window.removeEventListener("beforeunload", onHide);
     }
   };
+}
+
+/** A bench written as the one being worked on (in another lab: it opens there next). */
+export async function writeAutosave(file: string, bench: BenchDoc, clock: ClockState): Promise<void> {
+  const saved: Saved = { version: 1, savedAt: new Date().toISOString(), bench, clock: clockToSave(clock) };
+  await writeJson(file, saved);
 }

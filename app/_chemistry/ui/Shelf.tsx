@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Package, PanelRightClose, Search } from "lucide-react";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { isPlaceable } from "../catalog/glass";
 import { isActionTool, runActionTool } from "./actionTools";
 import { panels } from "./layout";
@@ -36,8 +36,9 @@ function loadFolded(): Set<ShelfGroup> {
   }
 }
 
-/** The right panel: the components of the year picked, in tabs and folding groups, with a search across the tabs. */
-export function Shelf({ level }: { level: LevelId }) {
+/** The right panel: the components of the year picked, in tabs and folding groups, with a search across the tabs. Drawn
+ *  again only when the year changes (not at every tick of the clock). */
+export const Shelf = memo(function Shelf({ level }: { level: LevelId }) {
   const { t, lang } = useI18n();
   const [tab, setTab] = useState<ShelfTab>("glassware");
   const [query, setQuery] = useState("");
@@ -158,7 +159,7 @@ export function Shelf({ level }: { level: LevelId }) {
       </div>
     </aside>
   );
-}
+});
 
 function ShelfCard({ item }: { item: ShelfItem }) {
   const { lang } = useI18n();

@@ -121,7 +121,8 @@ const EXPERIMENTS: { id: string; levels: LevelId[]; name: Record<Lang, string>; 
     name: n("Conductance and concentration", "Conductance et concentration", "الناقلية والتركيز"),
     build: () => {
       const b = bench();
-      const k = b.add("beaker-100", b.table(0), { content: pourIn(r("nacl", 60, 0.01)) });
+      // (70 mL: the cell's plates well under)
+      const k = b.add("beaker-100", b.table(0), { content: pourIn(r("nacl", 70, 0.01)) });
       const cell = b.add("cond-cell", { t: "in", target: k });
       const lg = b.logger(180, "points", { xName: "C (mol/L)" });
       b.cable(cell, lg);
@@ -218,7 +219,8 @@ const EXPERIMENTS: { id: string; levels: LevelId[]; name: Record<Lang, string>; 
       const b = bench();
       const sti = b.add("stirrer", b.table(0), { device: { on: true } });
       const k = b.add("beaker-100", { t: "on", target: sti, dx: 0 }, { content: pourIn(r("water", 25), r("propanone", 25), r("rcl", 1)) });
-      const p = b.add("cond-probe", { t: "in", target: k });
+      // (off to the side of the stir bar, down in the liquid)
+      const p = b.add("cond-probe", { t: "in", target: k, dx: -17 });
       const lg = b.logger(200, "time", {}, 10);
       b.cable(p, lg);
       b.add("rcl", b.table(350));
@@ -282,7 +284,8 @@ const EXPERIMENTS: { id: string; levels: LevelId[]; name: Record<Lang, string>; 
     build: () => {
       const b = bench();
       const sti = b.stirredTitration(0, pourIn(r("naoh", 25, 0.1)));
-      const k = b.add("beaker-250", { t: "on", target: sti, dx: 0 }, { content: pourIn(r("ethanoic", 20, 0.1), r("water", 30)) });
+      // (water added so the pH probe's bulb is well under)
+      const k = b.add("beaker-250", { t: "on", target: sti, dx: 0 }, { content: pourIn(r("ethanoic", 20, 0.1), r("water", 50)) });
       const p = b.add("ph-probe", { t: "in", target: k, dx: -25 });
       const lg = b.logger(360, "points", { xName: "V (mL)" });
       b.cable(p, lg);
@@ -502,7 +505,8 @@ const EXPERIMENTS: { id: string; levels: LevelId[]; name: Record<Lang, string>; 
       const cl = b.add("clamp", { t: "mounted", stand: st, h: 360 });
       const f = b.add("separating-funnel", { t: "held", clamp: cl, dy: -300 }, { content: pourIn(r("tert-butanol", 10), r("hcl-commercial", 30)) });
       b.add("stopper-0", { t: "in", target: f });
-      b.add("beaker-250", b.table(125));
+      // (the beaker under the funnel stands on the stand's base)
+      b.add("beaker-250", { t: "on", target: st, dx: 125 });
       b.add("tert-butanol", b.table(280));
       b.add("hcl-commercial", b.table(370));
       return b;
@@ -564,7 +568,8 @@ const EXPERIMENTS: { id: string; levels: LevelId[]; name: Record<Lang, string>; 
         },
       );
       b.add("stopper-0", { t: "in", target: f });
-      b.add("beaker-250", b.table(125));
+      // (the beaker under the funnel stands on the stand's base)
+      b.add("beaker-250", { t: "on", target: st, dx: 125 });
       b.add("erlenmeyer-100", b.table(260));
       b.add("nacl", b.table(380), { bottle: { C: 5 } });
       return b;

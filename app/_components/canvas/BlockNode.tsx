@@ -3,8 +3,10 @@
 import type Konva from "konva";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Group, Rect } from "react-konva";
+import { blockMeta } from "@/app/_lib/blockLayout";
 import { withHints } from "@/app/_lib/blocks";
 import { clickTargets, editRegions, type EditField } from "@/app/_lib/editRegions";
+import { scaleOf, unscaled } from "@/app/_lib/scale";
 import { isFixedTable } from "@/app/_lib/table";
 import type { Block, ExamMeta, ViewMode } from "@/app/_lib/types";
 import type { BlockPatch } from "@/app/_lib/useExam";
@@ -121,6 +123,11 @@ const setCursor = (e: Konva.KonvaEventObject<MouseEvent>, cursor: string) => {
 // One block on the canvas: handles select, hover, drag and resize. Draws its content inside.
 export default function BlockNode(props: Props) {
   const { block, x, y, height, selected, interactive, textTool, drawing, onSelect, onDragMove, onDragEnd, onResize, onEdit } = props;
+  // A block drawn shrunk (scale.ts: a page of the exam on a correction sheet): what it draws is laid out at its own size, in a group shrunk as much
+  const k = scaleOf(block);
+  const inner = unscaled(block);
+  // (a block written the other way round than the exam is drawn in its own language)
+  const meta = blockMeta(block, props.meta);
   const [hoverHere, setHoverHere] = useState(false);
   const hover = props.passive ? !!props.hovered : hoverHere;
   // (Konva may tell a block the mouse is over it before React has finished putting it on the page: a block just added or selected
@@ -245,19 +252,20 @@ export default function BlockNode(props: Props) {
         cornerRadius={4}
         listening={!props.erasable || block.type === "mark" || block.type === "rule"} // (a sticker or a line is rubbed out by its box: what it draws does not catch the mouse)
       />
-      {explore && block.type === "graph" ? (
-        <GraphExplorer b={block} height={height} zoom={props.zoom} onPatch={props.onPatch} />
+      <Group scaleX={k} scaleY={k}>
+      {explore && inner.type === "graph" ? (
+        <GraphExplorer b={inner} height={height / k} zoom={props.zoom * k} onPatch={props.onPatch} />
       ) : (
-        <Content block={block} number={props.number} meta={props.meta} mode={props.mode} interactive={interactive} selected={selected} totalPoints={props.totalPoints} typing={props.typing} typingCell={props.typingCell} sheet={props.sheet} />
+        <Content block={inner} number={props.number} meta={meta} mode={props.mode} interactive={interactive} selected={selected} totalPoints={props.totalPoints} typing={props.typing} typingCell={props.typingCell} sheet={props.sheet} />
       )}
 
       {/* Invisible areas on top of the texts: double-click, click a selected block (or click with
           the T tool) to type there. A text box: a first click selects it, the next one types anywhere inside it. */}
       {interactive &&
         !props.erasable &&
-        editRegions(withHints(block, props.meta.lang, { statement: selected }), props.number, props.meta, props.mode).map((r, k) => (
+        editRegions(withHints(inner, meta.lang, { statement: selected }), props.number, meta, props.mode).map((r, i) => (
           <Rect
-            key={`e${k}`}
+            key={`e${i}`}
             {...(r.hit ?? { x: r.x - 2, y: r.y - 1, width: r.width + 4, height: Math.max(r.height, 16) + 2 })}
             fill="transparent"
             stroke={hover && (textTool || selected) && !r.hit ? "#e5f0fc" : undefined}
@@ -294,9 +302,9 @@ export default function BlockNode(props: Props) {
       {/* Click a circle / box to set the correct answer */}
       {interactive &&
         !props.erasable &&
-        clickTargets(block, props.number, props.meta).map((t, k) => (
+        clickTargets(inner, props.number, meta).map((t, i) => (
           <Rect
-            key={`c${k}`}
+            key={`c${i}`}
             x={t.x}
             y={t.y}
             width={t.width}
@@ -311,9 +319,10 @@ export default function BlockNode(props: Props) {
         ))}
 
       {/* Drag the lines of the selected table to resize its columns and rows (not a fixed one: it is scaled as a whole, like a picture) */}
-      {interactive && selected && !textTool && block.type === "table" && !isFixedTable(block) && (
-        <TableHandles b={block} meta={props.meta} zoom={props.zoom} onPatch={props.onPatch} />
+      {interactive && selected && !textTool && inner.type === "table" && !isFixedTable(inner) && (
+        <TableHandles b={inner} meta={meta} zoom={props.zoom * k} onPatch={props.onPatch} />
       )}
+      </Group>
     </Group>
   );
 }

@@ -2,6 +2,8 @@
 
 import {
   ArrowLeft,
+  Box,
+  Camera,
   ChartLine,
   ChevronDown,
   Eraser,
@@ -16,6 +18,7 @@ import {
   FolderOpen,
   Globe,
   History,
+  Layers2,
   Library,
   Maximize,
   Moon,
@@ -29,8 +32,9 @@ import {
   Undo2,
 } from "lucide-react";
 import { LEVELS, type LevelId } from "../core/levels";
-import type { LabSnapshot } from "../core/store";
-import { actions } from "../core/useLab";
+import { memo } from "react";
+import { labStore, type LabSnapshot } from "../core/store";
+import { actions, useLab } from "../core/useLab";
 import { LANGS, LANG_NAME, useI18n, type Lang } from "../i18n";
 import type { StringKey } from "../strings";
 import { Menu, type MenuEntry } from "./Menu";
@@ -40,14 +44,43 @@ import { EXPORT_EVENT } from "./DataDrawer";
 import { useFileState } from "../core/labFiles";
 import { ui, useUi } from "./uiState";
 import type { Theme } from "./theme";
+import { openInOther, useMode } from "./mode";
+import { quality, useQuality } from "./quality";
+import { PHOTO_EVENT } from "./Bench";
+
+type TopBarProps = { snap: LabSnapshot; theme: Theme; onTheme: () => void; onFit: () => void };
+
+/** what the top bar shows of the bench: drawn again only when one of these changes (not at every tick of the clock) */
+const sameBar = (a: TopBarProps, b: TopBarProps) => {
+  const [p, q] = [a.snap, b.snap];
+  const [x, y] = [p.bench, q.bench];
+  return (
+    a.theme === b.theme &&
+    p.selection === q.selection &&
+    p.canUndo === q.canUndo &&
+    p.canRedo === q.canRedo &&
+    p.canPaste === q.canPaste &&
+    x.title === y.title &&
+    x.level === y.level &&
+    x.look === y.look &&
+    x.labels === y.labels &&
+    x.inside === y.inside &&
+    x.mixing === y.mixing &&
+    x.labId === y.labId &&
+    !x.items.length === !y.items.length &&
+    !x.spills.length === !y.spills.length
+  );
+};
 
 /** Examor Lab · Chemistry, the menus, the bench's name and year, the theme and the language. */
-export function TopBar({ snap, theme, onTheme, onFit }: { snap: LabSnapshot; theme: Theme; onTheme: () => void; onFit: () => void }) {
+export const TopBar = memo(function TopBar({ snap, theme, onTheme, onFit }: TopBarProps) {
   const { t, lang, setLang } = useI18n();
   const uiNow = useUi();
   const shown = usePanels();
   const full = useFullscreen();
   const { bench } = snap;
+  const mode = useMode();
+  const q = useQuality();
 
   const file: MenuEntry[] = [
     {
@@ -147,7 +180,7 @@ export function TopBar({ snap, theme, onTheme, onFit }: { snap: LabSnapshot; the
       icon: SquareDashedMousePointer,
       shortcut: "Ctrl+A",
       disabled: !bench.items.length,
-      onSelect: () => actions.select(bench.items.map((i) => i.id)),
+      onSelect: () => actions.select(labStore.getSnapshot().bench.items.map((i) => i.id)),
     },
     "-",
     {
@@ -190,30 +223,43 @@ export function TopBar({ snap, theme, onTheme, onFit }: { snap: LabSnapshot; the
       onSelect: () => ui.set({ particles: !uiNow.particles }),
     },
     "-",
+    // the same bench taken to the other lab (3D ⇄ 2D)
     {
-      id: "look-flat",
-      label: t("look.flat"),
-      checked: bench.look === "flat",
-      onSelect: () => actions.setLook("flat"),
+      id: "open-other",
+      label: t(mode === "3d" ? "view.open2d" : "view.open3d"),
+      icon: mode === "3d" ? Layers2 : Box,
+      onSelect: () => void openInOther(mode, labStore.getSnapshot().bench, labStore.getSnapshot().clock),
     },
-    {
-      id: "look-hand",
-      label: t("look.hand"),
-      checked: bench.look === "hand",
-      onSelect: () => actions.setLook("hand"),
-    },
-    {
-      id: "look-exam",
-      label: t("look.exam"),
-      checked: bench.look === "exam",
-      onSelect: () => actions.setLook("exam"),
-    },
+    // the drawing looks: the 2D lab's diagram only
+    ...(mode === "3d"
+      ? []
+      : ([
+          "-",
+          { id: "look-flat", label: t("look.flat"), checked: bench.look === "flat", onSelect: () => actions.setLook("flat") },
+          { id: "look-hand", label: t("look.hand"), checked: bench.look === "hand", onSelect: () => actions.setLook("hand") },
+          { id: "look-exam", label: t("look.exam"), checked: bench.look === "exam", onSelect: () => actions.setLook("exam") },
+        ] as MenuEntry[])),
     "-",
+    ...(mode === "3d"
+      ? ([
+          { id: "low-quality", label: t("view.lowQuality"), checked: q === "low", onSelect: () => quality.set(q === "low" ? "high" : "low") },
+          "-",
+        ] as MenuEntry[])
+      : []),
     { id: "fit", label: t("view.fit"), icon: Maximize, onSelect: onFit },
   ];
   // the graph of the Data Drawer: it does the work (it knows the channel shown and the tools)
   const ask = (how: string) => () => window.dispatchEvent(new CustomEvent(EXPORT_EVENT, { detail: how }));
+  const photo = (how: string) => () => window.dispatchEvent(new CustomEvent(PHOTO_EVENT, { detail: how }));
   const exp: MenuEntry[] = [
+    // (the 3D lab: a photo of the bench)
+    ...(mode === "3d"
+      ? ([
+          { id: "export-photo", label: t("export.photo"), icon: Camera, onSelect: photo("png") },
+          { id: "export-photo-library", label: t("export.photoLibrary"), icon: Library, onSelect: photo("library") },
+          "-",
+        ] as MenuEntry[])
+      : []),
     { id: "export-png", label: t("export.png"), icon: FileImage, onSelect: ask("png") },
     { id: "export-svg", label: t("export.svg"), icon: ChartLine, onSelect: ask("svg") },
     { id: "export-copy", label: t("export.copy"), icon: ClipboardCopy, onSelect: ask("copy") },
@@ -245,6 +291,9 @@ export function TopBar({ snap, theme, onTheme, onFit }: { snap: LabSnapshot; the
           </div>
           <span className="text-[15px] font-extrabold tracking-tight">{t("app.name")}</span>
           <span className="rounded-full bg-(--c-green) px-2 py-0.5 text-[11px] font-bold text-(--c-green-ink)">{t("app.chemistry")}</span>
+          <span className="rounded-full border border-(--c-edge) px-2 py-0.5 text-[11px] font-bold text-(--c-soft)" data-testid="lab-mode">
+            {t(mode === "3d" ? "app.mode3d" : "app.mode2d")}
+          </span>
         </div>
         <Menu label={t("menu.file")} entries={file} testid="menu-file" />
         <Menu label={t("menu.edit")} entries={edit} testid="menu-edit" />
@@ -263,7 +312,7 @@ export function TopBar({ snap, theme, onTheme, onFit }: { snap: LabSnapshot; the
           data-testid="bench-title"
           className="field-sizing-content h-9 max-w-[210px] min-w-[80px] shrink truncate rounded-full bg-transparent px-3 text-center text-[15px] font-bold text-(--c-ink) outline-none placeholder:text-(--c-ink) placeholder:opacity-70 hover:bg-(--c-hover) focus:bg-(--c-hover)"
         />
-        <FileStatus snap={snap} />
+        <FileStatus />
         <PillSelect
           label={t("level.label")}
           value={bench.level}
@@ -302,7 +351,7 @@ export function TopBar({ snap, theme, onTheme, onFit }: { snap: LabSnapshot; the
       </div>
     </header>
   );
-}
+}, sameBar);
 
 /** A native select drawn as a pill, with its chevron on the end side. */
 function PillSelect({
@@ -342,7 +391,8 @@ function PillSelect({
 }
 
 /** the lab's file: its name, a dot while there are changes not saved in it; a failed save or a file that is not a lab */
-function FileStatus({ snap }: { snap: LabSnapshot }) {
+function FileStatus() {
+  const snap = useLab();
   const { t } = useI18n();
   const f = useFileState();
   const notice = useUi().notice;

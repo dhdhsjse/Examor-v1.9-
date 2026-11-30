@@ -1,6 +1,6 @@
 import type { Lang } from "./types";
 
-// Words printed ON the exam paper (the app interface itself stays in English).
+// Words printed ON the exam paper (the app interface itself stays in English). The Arabic ones are those of Algerian exams.
 const WORDS = {
   fr: {
     true: "Vrai",
@@ -26,6 +26,10 @@ const WORDS = {
     studentId: "N° d'inscription",
     total: "Total",
     exercise: "Ex.",
+    inSubject: "—", // "<title> — <subject>"
+    testIn: "Épreuve de",
+    district: "Circonscription",
+    season: "Année scolaire",
   },
   ar: {
     true: "صحيح",
@@ -36,11 +40,11 @@ const WORDS = {
     level: "المستوى",
     duration: "المدة",
     year: "السنة الدراسية",
-    name: "الاسم الكامل",
+    name: "الاسم واللقب",
     class: "القسم",
-    score: "النقطة",
+    score: "العلامة",
     key: "التصحيح",
-    lastName: "النسب",
+    lastName: "اللقب",
     firstName: "الاسم",
     number: "الرقم",
     date: "التاريخ",
@@ -51,6 +55,10 @@ const WORDS = {
     studentId: "رقم التسجيل",
     total: "المجموع",
     exercise: "تمرين",
+    inSubject: "في مادة :", // "<title> في مادة : <subject>", as on Algerian exams
+    testIn: "اختبار في مادة",
+    district: "مقاطعة", // the inspection district of a primary school
+    season: "الموسم الدراسي",
   },
 };
 

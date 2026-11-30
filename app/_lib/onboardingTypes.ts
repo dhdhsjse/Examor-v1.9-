@@ -18,7 +18,8 @@ export type HeaderFooterBuildCtx = {
   pageCount: number;
   margins: PageMargins;
   pageSize: { width: number; height: number }; // page pixels
-  lang: Lang;
+  lang: Lang; // the language it is written in (pageChrome.ts: the one of the exam's texts)
+  paperLang?: Lang; // the exam's own setting, when it is another one (a header drawn in `lang` is then marked with it)
   now: Date;
   examTitle: string;
   t: T;

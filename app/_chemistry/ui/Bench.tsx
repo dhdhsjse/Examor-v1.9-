@@ -15,6 +15,7 @@ import {
   Maximize,
   Minus,
   MousePointer2,
+  PenLine,
   Plus,
   Redo2,
   Ruler,
@@ -22,7 +23,10 @@ import {
   Undo2,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { InkBar, InkLayer } from "@/app/_components/ink/LabInk";
+import { useEraserTool } from "@/app/_lib/ink/useEraserTool";
+import { useInkTools } from "@/app/_lib/ink/useInkTools";
 import { hasStopcock, isPlaceable, specOf } from "../catalog/glass";
 import { boxOf, layout, isInverted } from "../core/bench";
 import { canPourFrom, canPourInto, type LabEvent } from "../core/pour";
@@ -31,7 +35,7 @@ import { terminalsOf } from "../core/circuit";
 import { terminalLocal } from "./draw";
 import { PORTS, type Port } from "../core/instruments";
 import { formatClock } from "../core/time";
-import { LOOKS, type LabSnapshot, type Look } from "../core/store";
+import { labStore, LOOKS, type LabSnapshot, type Look } from "../core/store";
 import { actions } from "../core/useLab";
 import { useI18n, type T } from "../i18n";
 import type { StringKey } from "../strings";
@@ -45,9 +49,20 @@ import { panels, toggleFullscreen, usePanels } from "./layout";
 import { newLab, openLab, saveLab } from "./fileActions";
 import { BASE_SCALE, MAX_ZOOM, MIN_ZOOM, Scene, labelOf, type Tool, type View } from "./Scene";
 import { ui, useUi } from "./uiState";
+import { useMode } from "./mode";
+import { useQuality } from "./quality";
+import { savePicture } from "../core/labFiles";
+import { saveToExamLibrary } from "@/app/_labkit/examLibrary";
+import type { Bench3DApi } from "../view3d/Bench3D";
+import { defaultView, FOCUS_VIEWS, type Focus, type FocusView } from "../view3d/focus";
+
+// the 3D bench (three.js) is loaded only when it is shown
+const Bench3D = lazy(() => import("../view3d/Bench3D"));
 
 /** the drag-and-drop type a shelf card carries */
 export const DRAG_TYPE = "application/x-chem-kind";
+/** the Export menu asks for the bench's photo (3D): detail "png" (a file) or "library" (the exam library) */
+export const PHOTO_EVENT = "chem-photo";
 /** a shelf card double-clicked: this event (detail: the kind) puts it in the middle of the bench */
 export const ADD_EVENT = "chem:add";
 const TOOLS: { id: Tool; icon: LucideIcon; key: StringKey }[] = [
@@ -76,12 +91,62 @@ const DRAWER_H = 360;
 
 /** The bench: the scene with its components, the tools, the look and labels, the status and its events, the zoom, the time
  *  bar and the Data Drawer. `fitTick`: Zoom to fit was asked for (from the View menu). */
-export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number }) {
+export function Bench({ snap, fitTick, dark }: { snap: LabSnapshot; fitTick: number; dark?: boolean }) {
   const { t, lang } = useI18n();
   const { bench, clock } = snap;
   const uiNow = useUi();
   const tool = uiNow.tool;
   const setTool = (x: Tool) => ui.setTool(x);
+  // the Draw tool (the exam's brush, pencil, highlighter and eraser): how each draws, kept between sessions
+  const inkTools = useInkTools();
+  const eraserTool = useEraserTool();
+  // the 3D lab's bench, or the 2D lab's diagram (the Draw tool draws over the diagram only)
+  const three = useMode() === "3d";
+  const api3d = useRef<Bench3DApi | null>(null);
+  const q = useQuality();
+  // a short message over the bench (the photo saved, added to the exam library…)
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    if (!msg) return;
+    const id = setTimeout(() => setMsg(null), 2500);
+    return () => clearTimeout(id);
+  }, [msg]);
+  // the bench's photo, asked for from the Export menu (3D)
+  useEffect(() => {
+    const on = async (e: Event) => {
+      const how = (e as CustomEvent<string>).detail;
+      const shot = await api3d.current?.photo();
+      if (!shot) return setMsg(t("export.failed"));
+      const s = labStore.getSnapshot();
+      const title = (s.bench.title || t("title.untitled")).replace(/[\\/:*?"<>|]+/g, "-").slice(0, 90);
+      try {
+        if (how === "png") return void (await savePicture(shot.blob, `${title}.png`, "png"));
+        const r = await saveToExamLibrary({
+          id: `chem-${s.bench.labId}-bench`,
+          name: title,
+          kind: "image",
+          subjects: ["Physics"],
+          cycles: ["lycee"],
+          src: shot.url,
+          ratio: shot.w / shot.h,
+        });
+        setMsg(t(`export.${r}` as StringKey));
+      } catch {
+        setMsg(t("export.failed"));
+      }
+    };
+    window.addEventListener(PHOTO_EVENT, on);
+    return () => window.removeEventListener(PHOTO_EVENT, on);
+  }, [t]);
+  // the piece looked at closely (3D), and from which side; gone with the piece
+  const [focusRaw, setFocus] = useState<Focus | null>(null);
+  const focus = focusRaw && bench.items.some((i) => i.id === focusRaw.id) ? focusRaw : null;
+  const focusOn = (id: string | null, view?: FocusView) => {
+    if (!id) return setFocus(null);
+    if (!snap.selection.includes(id)) actions.select([id]);
+    setFocus((f) => ({ id, view: view ?? defaultView(bench.items, id), n: (f?.n ?? 0) + 1 }));
+  };
+  const inkMode = !three && tool === "draw" ? "draw" : !three && tool === "eraser" ? "eraser" : null;
   const [drawer, setDrawer] = useState(false);
   // a burette or a separating funnel selected: its stopcock bar opens (and stays open while other things are selected)
   const pickedBurette = snap.selection.length === 1 ? bench.items.find((i) => i.id === snap.selection[0] && hasStopcock(i.kind))?.id : undefined;
@@ -153,15 +218,17 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
   useEffect(() => {
     const add = (e: Event) => {
       const kind = (e as CustomEvent<string>).detail;
-      if (!shown) return;
+      // (in 3D: the middle of what the camera looks at)
+      const mid = three && api3d.current ? api3d.current.center() : shown ? { x: shown.cx, y: -shown.cy } : null;
+      if (!mid) return;
       // (a tool that is an action: done at the middle of the bench)
-      if (isActionTool(kind)) return runActionTool(kind, { x: shown.cx, y: Math.max(0, -shown.cy) });
+      if (isActionTool(kind)) return runActionTool(kind, { x: mid.x, y: Math.max(0, mid.y) });
       if (!isPlaceable(kind)) return;
-      actions.addItem(kind, shown.cx, Math.max(0, -shown.cy));
+      actions.addItem(kind, mid.x, Math.max(0, mid.y));
     };
     window.addEventListener(ADD_EVENT, add);
     return () => window.removeEventListener(ADD_EVENT, add);
-  }, [shown]);
+  }, [shown, three]);
 
   // the keyboard: edit, undo, nudge, Space to move the view
   useEffect(() => {
@@ -180,7 +247,14 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
         return;
       }
       if (e.key === "F11") void toggleFullscreen();
+      else if (three && !mod && !e.altKey && k === "f" && (focus || s.selection.length === 1)) focusOn(focus ? null : s.selection[0]);
+      else if (three && focus && !mod && /^[1-7]$/.test(e.key)) focusOn(focus.id, FOCUS_VIEWS[Number(e.key) - 1]);
+      else if (three && focus && e.key === "Escape") setFocus(null);
       else if (!mod && !e.altKey && k === "s" && s.bench.mixing === "realistic" && s.selection.length) actions.swirl(s.selection);
+      else if (!mod && !e.altKey && (k === "p" || k === "e") && !three) {
+        const want: Tool = k === "p" ? "draw" : "eraser";
+        ui.setTool(ui.get().tool === want ? "select" : want);
+      } else if (e.key === "Escape" && (ui.get().tool === "draw" || ui.get().tool === "eraser")) ui.setTool("select");
       else if (mod && k === "z" && !e.shiftKey) actions.undo();
       else if (mod && (k === "y" || (k === "z" && e.shiftKey))) actions.redo();
       else if (mod && k === "d") actions.duplicateSelected();
@@ -228,7 +302,8 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
-  }, [snap]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- focusOn reads the same snap
+  }, [snap, three, focus]);
 
   const onPick = (id: string | null) => {
     const items = snap.bench.items;
@@ -324,8 +399,11 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
     e.preventDefault();
     const r = box.current!.getBoundingClientRect();
     const S = BASE_SCALE * shown.zoom;
-    const x = shown.cx + (e.clientX - r.left - size.w / 2) / S;
-    const y = shown.cy + (e.clientY - r.top - size.h / 2) / S;
+    // (in 3D: where the pointer meets the bench's row)
+    const on3d = three ? api3d.current?.toBench(e.clientX, e.clientY) : null;
+    if (three && !on3d) return;
+    const x = on3d ? on3d.x : shown.cx + (e.clientX - r.left - size.w / 2) / S;
+    const y = on3d ? -on3d.y : shown.cy + (e.clientY - r.top - size.h / 2) / S;
     // a tool that is an action here: it starts it, on what it is let go on
     if (isActionTool(kind)) return runActionTool(kind, { x, y: -y });
     const spec = specOf(kind);
@@ -361,7 +439,27 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
       onDragLeave={(e) => !box.current?.contains(e.relatedTarget as Node) && setDropping(false)}
       onDrop={onDrop}
     >
-      {shown && size.w > 0 && (
+      {three && size.w > 0 && (
+        <div className="absolute inset-0">
+          <Suspense fallback={null}>
+            <Bench3D
+              snap={snap}
+              tool={tool}
+              pour={uiNow.pour}
+              flowFrom={uiNow.flowFrom}
+              dark={dark}
+              fitTick={fitTick}
+              apiRef={api3d}
+              onPick={onPick}
+              onConnect={onConnect}
+              focus={focus}
+              onFocus={(id) => focusOn(id)}
+              quality={q}
+            />
+          </Suspense>
+        </div>
+      )}
+      {!three && shown && size.w > 0 && (
         <Scene
           snap={snap}
           tool={tool}
@@ -373,6 +471,19 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
           flowFrom={uiNow.flowFrom}
           onPick={onPick}
           onConnect={onConnect}
+        />
+      )}
+      {/* what was drawn over the bench (the Draw tool); in hand, it takes the pointer */}
+      {!three && shown && size.w > 0 && (
+        <InkLayer
+          marks={bench.ink}
+          view={{ a: S, d: S, e: size.w / 2 - shown.cx * S, f: size.h / 2 - shown.cy * S }}
+          mode={inkMode}
+          ink={inkTools}
+          eraser={eraserTool}
+          dark={dark}
+          onAdd={actions.addInk}
+          onErase={actions.eraseInk}
         />
       )}
       {/* the pour's options: once what it pours from and what it pours into are both chosen */}
@@ -403,6 +514,19 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
             <Icon size={18} />
           </button>
         ))}
+        {!three && (
+          <button
+            type="button"
+            onClick={() => setTool(inkMode ? "select" : "draw")}
+            aria-pressed={!!inkMode}
+            aria-label={`${t("tool.draw")} (P)`}
+            title={`${t("tool.draw")} (P)`}
+            data-testid="tool-draw"
+            className={`grid h-10 w-10 place-items-center rounded-xl ${inkMode ? "bg-(--c-blue) text-(--c-ink)" : "text-(--c-soft) hover:bg-(--c-hover) hover:text-(--c-ink)"}`}
+          >
+            <PenLine size={18} />
+          </button>
+        )}
         <span className="mx-1.5 my-0.5 h-px bg-(--c-edge)" />
         <SmallButton label={t("action.undo")} disabled={!snap.canUndo} onClick={actions.undo} testid="undo">
           <Undo2 size={18} className="rtl:-scale-x-100" />
@@ -412,26 +536,45 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
         </SmallButton>
       </div>
 
+      {/* the Draw tool's bar, beside its button in the tools: brush, pencil, highlighter (color, size, smoothing), eraser */}
+      {inkMode && (
+        <InkBar
+          mode={inkMode}
+          onMode={(m) => setTool(m ?? "select")}
+          ink={inkTools}
+          eraser={eraserTool}
+          lang={lang}
+          dark={dark}
+          alignEnd={lang === "ar"}
+          className="absolute top-[245px] left-[82px] z-20 rtl:right-[82px] rtl:left-auto rounded-2xl border border-(--c-edge) bg-(--c-panel) p-1 shadow-(--c-shadow)"
+          button={(on) =>
+            `grid size-8 place-items-center rounded-xl ${on ? "bg-(--c-blue) text-(--c-ink)" : "text-(--c-soft) hover:bg-(--c-hover) hover:text-(--c-ink)"}`
+          }
+        />
+      )}
+
       {/* drawing look + labels */}
       <div className="absolute top-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2">
-        <div
-          className="flex rounded-full border border-(--c-edge) bg-(--c-panel) p-1 text-xs font-bold shadow-(--c-shadow)"
-          role="group"
-          aria-label={t("look.label")}
-        >
-          {LOOKS.map((l) => (
-            <button
-              key={l}
-              type="button"
-              onClick={() => actions.setLook(l)}
-              aria-pressed={bench.look === l}
-              data-testid={`look-${l}`}
-              className={`h-8 whitespace-nowrap rounded-full px-3.5 ${bench.look === l ? "bg-(--c-blue) text-(--c-ink)" : "text-(--c-soft) hover:text-(--c-ink)"}`}
-            >
-              {t(`look.${l}` as StringKey)}
-            </button>
-          ))}
-        </div>
+        {!three && (
+          <div
+            className="flex rounded-full border border-(--c-edge) bg-(--c-panel) p-1 text-xs font-bold shadow-(--c-shadow)"
+            role="group"
+            aria-label={t("look.label")}
+          >
+            {LOOKS.map((l) => (
+              <button
+                key={l}
+                type="button"
+                onClick={() => actions.setLook(l)}
+                aria-pressed={bench.look === l}
+                data-testid={`look-${l}`}
+                className={`h-8 whitespace-nowrap rounded-full px-3.5 ${bench.look === l ? "bg-(--c-blue) text-(--c-ink)" : "text-(--c-soft) hover:text-(--c-ink)"}`}
+              >
+                {t(`look.${l}` as StringKey)}
+              </button>
+            ))}
+          </div>
+        )}
         <button
           type="button"
           onClick={() => actions.setLabels(!bench.labels)}
@@ -470,6 +613,24 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
           {!compact && t("particles.toggle")}
         </button>
       </div>
+      {three && focus && (
+        <FocusBar
+          label={labelOf(bench.items.find((i) => i.id === focus.id)!.kind, lang, t)}
+          view={focus.view}
+          onView={(v) => focusOn(focus.id, v)}
+          onZoom={(k) => api3d.current?.zoom(k)}
+          onClose={() => setFocus(null)}
+          bottom={base}
+        />
+      )}
+      {msg && (
+        <div
+          className="absolute top-[72px] left-1/2 z-40 -translate-x-1/2 rounded-full bg-(--c-ink) px-4 py-1.5 text-xs font-bold text-(--c-panel) shadow-(--c-shadow)"
+          data-testid="bench-msg"
+        >
+          {msg}
+        </div>
+      )}
       {uiNow.particles && bench.inside && <ParticleView snap={snap} onClose={() => ui.set({ particles: false })} />}
       <StopcockBar snap={snap} />
 
@@ -531,7 +692,7 @@ export function Bench({ snap, fitTick }: { snap: LabSnapshot; fitTick: number })
         style={{ bottom: base }}
       >
         <div className="pointer-events-auto justify-self-start">
-          <ZoomBox zoom={zoom} onZoom={setZoom} onFit={() => setView(fitView())} compact={narrow} />
+          {three ? <Zoom3D api={api3d} /> : <ZoomBox zoom={zoom} onZoom={setZoom} onFit={() => setView(fitView())} compact={narrow} />}
         </div>
         <div className="pointer-events-auto">
           <Dock clock={clock} />
@@ -637,6 +798,89 @@ function ZoomBox({ zoom, onZoom, onFit, compact }: { zoom: number; onZoom: (z: n
         {value}
       </button>
       {open && <div className={`${pill} absolute start-0 bottom-full mb-2`}>{buttons}</div>}
+    </div>
+  );
+}
+
+/** while a piece is looked at closely (3D): its name, the side it is seen from, nearer / further, and back to the bench */
+function FocusBar({
+  label,
+  view,
+  onView,
+  onZoom,
+  onClose,
+  bottom,
+}: {
+  bottom: number;
+  label: string;
+  view: FocusView;
+  onView: (v: FocusView) => void;
+  onZoom: (k: number) => void;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div
+      className="absolute left-1/2 z-30 flex max-w-[calc(100%-48px)] -translate-x-1/2 items-center gap-1.5 overflow-x-auto rounded-full border border-(--c-edge) bg-(--c-panel) py-1.5 ps-4 pe-1.5 shadow-(--c-shadow-lg) transition-[bottom] duration-300"
+      // (just over the time bar, where nothing else is; above the Data Drawer when it is open)
+      style={{ bottom: bottom + 64 }}
+      data-testid="focus-bar"
+    >
+      <span className="me-1 max-w-[160px] truncate text-[13px] font-extrabold" dir="auto">
+        {label}
+      </span>
+      <div className="flex rounded-full bg-(--c-paper) p-0.5 text-xs font-bold" role="group" aria-label={t("focus.label")}>
+        {FOCUS_VIEWS.map((v, k) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => onView(v)}
+            aria-pressed={view === v}
+            title={`${t(`focus.${v}` as StringKey)} (${k + 1})`}
+            data-testid={`focus-${v}`}
+            className={`h-7 whitespace-nowrap rounded-full px-2.5 ${view === v ? "bg-(--c-blue) text-(--c-ink)" : "text-(--c-soft) hover:text-(--c-ink)"}`}
+          >
+            {t(`focus.${v}` as StringKey)}
+          </button>
+        ))}
+      </div>
+      <SmallButton label={t("focus.zoomOut")} onClick={() => onZoom(1.35)} testid="focus-out" round>
+        <Minus size={16} />
+      </SmallButton>
+      <SmallButton label={t("focus.zoomIn")} onClick={() => onZoom(1 / 1.35)} testid="focus-in" round>
+        <Plus size={16} />
+      </SmallButton>
+      <button
+        type="button"
+        onClick={onClose}
+        title={`${t("focus.close")} (Esc)`}
+        data-testid="focus-close"
+        className="h-8 whitespace-nowrap rounded-full bg-(--c-blue) px-3.5 text-xs font-extrabold text-(--c-ink) hover:brightness-95"
+      >
+        {t("focus.close")}
+      </button>
+    </div>
+  );
+}
+
+/** the 3D bench's zoom: nearer, further, everything in view */
+function Zoom3D({ api }: { api: { current: Bench3DApi | null } }) {
+  const { t } = useI18n();
+  return (
+    <div
+      className="flex h-11 items-center rounded-full border border-(--c-edge) bg-(--c-panel) px-1 text-(--c-soft) shadow-(--c-shadow)"
+      data-testid="zoom"
+    >
+      <SmallButton label={t("zoom.out")} onClick={() => api.current?.zoom(1.3)} testid="zoom-out" round>
+        <Minus size={16} />
+      </SmallButton>
+      <SmallButton label={t("zoom.in")} onClick={() => api.current?.zoom(1 / 1.3)} testid="zoom-in" round>
+        <Plus size={16} />
+      </SmallButton>
+      <span className="mx-0.5 h-5 w-px bg-(--c-edge)" />
+      <SmallButton label={t("view3d.reset")} onClick={() => api.current?.fit()} testid="zoom-fit" round>
+        <Maximize size={16} />
+      </SmallButton>
     </div>
   );
 }

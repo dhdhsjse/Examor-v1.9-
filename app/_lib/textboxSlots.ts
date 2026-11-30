@@ -8,6 +8,7 @@ import type { JSONContent } from "@tiptap/core";
 import { createBlock, questionNumbers, type BlockPreset } from "./blocks";
 import { blockHeight, fitTextboxes, layoutTextbox, textboxPad } from "./blockLayout";
 import { newId } from "./id";
+import { rescaled, scaleOf, unscaled } from "./scale";
 import { BLOCK_SLOT, slotsOf, textboxDoc, updateSlots } from "./textboxDoc";
 import type { Block, BlockType, ExamDoc, Lang, TextboxBlock } from "./types";
 
@@ -156,25 +157,29 @@ export function syncEmbedded(d: ExamDoc): ExamDoc {
   let blocks = [...d.blocks, ...added].filter(alive);
   blocks = blocks.map((b) => (contents.has(b.id) ? ({ ...b, content: contents.get(b.id)! } as Block) : b));
 
-  // 3. Each block as wide as the text of its box; the rooms as tall as the blocks; the blocks in their rooms.
-  const widthOf = (box: TextboxBlock) => Math.max(20, box.layout.width - textboxPad(box) * 2);
+  // 3. Each block as wide as the text of its box; the rooms as tall as the blocks; the blocks in their rooms. (A box drawn shrunk, scale.ts, is laid out
+  // at its own size: its blocks are shrunk as much, and their rooms in its text are their own heights.)
+  const widthOf = (box: TextboxBlock) => Math.max(20, unscaled(box).layout.width - textboxPad(box) * 2);
   const boxById = new Map(blocks.filter((b): b is TextboxBlock => b.type === "textbox").map((b) => [b.id, b]));
   blocks = blocks.map((b) => {
     const box = b.meta?.slot ? boxById.get(b.meta.slot) : undefined;
-    if (!box || b.layout.width === widthOf(box)) return b;
-    return { ...b, layout: { ...b.layout, width: widthOf(box) } } as Block;
+    if (!box) return b;
+    const k = scaleOf(box);
+    if (Math.abs(unscaled(b).layout.width - widthOf(box)) < 1e-6 && Math.abs(scaleOf(b) - k) < 1e-9) return b;
+    return rescaled({ ...unscaled(b), layout: { ...unscaled(b).layout, width: widthOf(box) } } as Block, k);
   });
   // (only the blocks in the boxes are measured: this runs on every change, every key typed)
   const numbers = questionNumbers(blocks, d.pages);
-  const heights = new Map(blocks.filter((b) => b.meta?.slot).map((b) => [b.id, blockHeight(b, numbers.get(b.id) ?? 1, d.meta)]));
+  const heights = new Map(blocks.filter((b) => b.meta?.slot).map((b) => [b.id, blockHeight(unscaled(b), numbers.get(b.id) ?? 1, d.meta)]));
   const placed = new Map<string, Block["layout"]>();
   blocks = blocks.map((b) => {
     if (b.type !== "textbox" || !b.content || !slotsOf(b.content).length) return b;
     const content = updateSlots(b.content, (s) => ({ ...s, h: Math.round(heights.get(s.id) ?? s.h) }));
     const box: TextboxBlock = content === b.content ? b : { ...b, content };
-    const L = layoutTextbox(box, d.meta);
+    const k = scaleOf(box);
+    const L = layoutTextbox(unscaled(box), d.meta);
     for (const p of L.paragraphs) {
-      if (p.slot) placed.set(p.slot.id, { ...box.layout, x: box.layout.x + p.x, y: box.layout.y + L.y + p.y, width: p.width, height: 0 });
+      if (p.slot) placed.set(p.slot.id, { ...box.layout, x: box.layout.x + p.x * k, y: box.layout.y + (L.y + p.y) * k, width: p.width, height: 0 });
     }
     return box;
   });

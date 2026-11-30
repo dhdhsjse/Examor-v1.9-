@@ -8,7 +8,8 @@
 import { fontStack } from "./fonts";
 import type { words } from "./i18n";
 import { measureText } from "./measure";
-import type { HeaderFields } from "./types";
+import { plainText } from "./richText";
+import type { HeaderFields, Lang } from "./types";
 
 export type Words = ReturnType<typeof words>;
 type Align = "left" | "right" | "center";
@@ -52,7 +53,7 @@ export const DESIGN_CATEGORIES: { id: DesignCategory; name: string }[] = [
 ];
 
 /** The extra texts a design shows (keys of HeaderFields), besides the usual ones */
-type Extra = "authority" | "date" | "instructions" | "motto" | "directorate";
+type Extra = "republic" | "authority" | "date" | "instructions" | "motto" | "directorate" | "district";
 
 export interface HeaderDesign {
   id: string;
@@ -61,7 +62,10 @@ export interface HeaderDesign {
   color: string; // its own color
   height: number;
   extra?: Extra[];
-  defaults?: "motto"; // own default texts
+  defaults?: "motto" | "algeria" | "primary"; // own default texts: the Basmala, the top lines of an Algerian exam (and of a primary school)
+  // The language it is drawn in, whatever the exam's, until its texts are typed in another one (the Algerian designs: Arabic headers,
+  // also on an exam left in French)
+  lang?: Lang;
   draw: (k: Kit, c: DesignCtx) => void;
 }
 
@@ -872,20 +876,65 @@ export const HEADER_DESIGNS: HeaderDesign[] = [
     k.text(`${t.name} : ${DOTS}${DOTS}`, 0, 156, W * 0.56, 13);
     k.text(`${t.studentId} : ${DOTS_S}`, W * 0.56, 156, W * 0.44, 13, { align: "end" });
   }, { extra: ["authority", "date"] }),
-  d("exam-arabic-official", "Arabic official", "exam", "#065f46", 162, (k, c) => {
+  // The header of an Algerian school exam: the Republic and the Ministry in the middle, the directorate and the school at the start, the year,
+  // the level and the duration at the end, the framed "<exam> in <subject>", then the student's name and the grade.
+  d("exam-arabic-official", "School exam (Algeria)", "exam", "#1f2937", 172, (k, c) => {
     const W = k.W;
     const t = c.t;
-    k.text(c.f.authority ?? "", 0, 0, W, 13, { bold: true, align: "center" });
-    k.text(c.f.school, 0, 26, W * 0.55, 12, { bold: true });
-    k.text(`${t.level} : ${c.f.level}`, 0, 44, W * 0.55, 11);
-    k.text(k.yearText, W * 0.55, 26, W * 0.45, 12, { align: "end" });
-    k.text(`${t.duration} : ${c.f.duration}`, W * 0.55, 44, W * 0.45, 11, { align: "end" });
-    k.rect(W * 0.16, 68, W * 0.68, 38, { fill: alpha(k.A, "1a"), stroke: k.A, sw: 1.4, r: 19 });
-    k.text(c.title, W * 0.16 + 14, 78, W * 0.68 - 28, 18, { bold: true, color: k.At, align: "center" });
-    k.text(`${t.subject} : ${c.f.subject}`, 0, 118, W * 0.6, 12, { bold: true });
-    k.text(k.scoreText, W * 0.6, 118, W * 0.4, 12, { bold: true, align: "end" });
-    k.nameLine(142);
-  }, { extra: ["authority"] }),
+    k.text(c.f.republic ?? "", 0, 0, W, 13, { bold: true, align: "center" });
+    k.text(c.f.authority ?? "", 0, 19, W, 12, { bold: true, align: "center" });
+    k.text(c.f.directorate ?? "", 0, 44, W * 0.58, 12, { bold: true });
+    k.text(c.f.school, 0, 63, W * 0.58, 12, { bold: true });
+    k.text(k.yearText, W * 0.58, 44, W * 0.42, 12, { align: "end" });
+    k.text(`${t.level} : ${c.f.level}`, W * 0.58, 63, W * 0.42, 12, { align: "end" });
+    k.text(`${t.duration} : ${c.f.duration}`, W * 0.58, 82, W * 0.42, 12, { align: "end" });
+    k.rect(W * 0.08, 104, W * 0.84, 36, { stroke: k.A, sw: 1.6, r: 3 });
+    k.text([c.title, c.f.subject].filter(Boolean).join(` ${t.inSubject} `), W * 0.08 + 10, 113, W * 0.84 - 20, 17, { bold: true, align: "center" });
+    k.text(`${t.name} : ${DOTS}${DOTS}      ${t.class} : ${DOTS_S}`, 0, 152, W * 0.7, 13);
+    k.text(k.scoreText, W * 0.7, 152, W * 0.3, 13, { bold: true, align: "end" });
+  }, { extra: ["republic", "authority", "directorate"], defaults: "algeria", lang: "ar" }),
+  // The header of an Algerian primary school exam: the Republic and the Ministry in the middle, the school, the district and the level at the
+  // start, the school year and the student's name (a dashed line to write it on) at the end, then "<exam> in <subject>" in a rounded frame.
+  d("exam-primary-dz", "Primary school exam (Algeria)", "exam", "#1f2937", 158, (k, c) => {
+    const W = k.W;
+    const t = c.t;
+    const s = W * 0.55;
+    k.text(c.f.republic ?? "", 0, 0, W, 13, { bold: true, align: "center" });
+    k.text(c.f.authority ?? "", 0, 19, W, 12, { bold: true, align: "center" });
+    k.text(c.f.school, 0, 48, s, 12, { bold: true });
+    k.text(`${t.district} : ${c.f.district ?? ""}`, 0, 68, s, 12, { bold: true });
+    k.text(`${t.level} : ${c.f.level}`, 0, 88, s, 12, { bold: true });
+    k.text(`${t.season} : ${c.f.year}`, s, 48, W - s, 12, { bold: true, align: "end" });
+    // "الاسم واللقب : ..........": dotted to the end of the line
+    const label = `${t.name} : `;
+    const room = W - s - 20 - k.width(label, 12, true) - 4;
+    k.text(`${label}${".".repeat(Math.max(8, Math.floor(room / k.width(".", 12, true))))}`, s + 20, 72, W - s - 20, 12, { bold: true });
+    k.rect(W * 0.14, 112, W * 0.72, 38, { stroke: k.A, sw: 1.4, r: 12 });
+    // ("اختبار الفصل الأول في مادة اللغة العربية": the words of the paper, without the colon; a title that already names its subject
+    // this way is shown as it is)
+    const inSubject = t.inSubject.replace(/\s*:$/, "");
+    const framed = inSubject.length > 1 && plainText(c.title).includes(inSubject) ? c.title : [c.title, c.f.subject].filter(Boolean).join(` ${inSubject} `);
+    k.text(framed, W * 0.14 + 12, 122, W * 0.72 - 24, 17, { bold: true, align: "center" });
+  }, { extra: ["republic", "authority", "district"], defaults: "primary", lang: "ar" }),
+  // The header of the Algerian national exams (BAC, BEM), for a school exam too: the Republic in the middle, the Ministry and the directorate
+  // side by side, the exam and its session, the level, then "<subject>" and the duration between two rules.
+  d("exam-bac", "BAC style (Algeria)", "exam", "#1f2937", 152, (k, c) => {
+    const W = k.W;
+    const t = c.t;
+    k.text(c.f.republic ?? "", 0, 0, W, 13, { bold: true, align: "center" });
+    k.text(c.f.authority ?? "", 0, 26, W * 0.5, 12, { bold: true });
+    k.text(c.f.directorate ?? "", W * 0.5, 26, W * 0.5, 12, { bold: true, align: "end" });
+    k.text(c.title, 0, 46, W * 0.6, 13, { bold: true });
+    k.text(k.yearText, W * 0.6, 46, W * 0.4, 12, { align: "end" });
+    k.text(`${t.level} : ${c.f.level}`, 0, 66, W * 0.6, 12);
+    k.text(c.f.school, W * 0.6, 66, W * 0.4, 12, { align: "end" });
+    k.line([0, 88, W, 88], { color: k.A, sw: 1.4 });
+    k.text(`${t.testIn} : ${c.f.subject}`, 0, 96, W * 0.6, 14, { bold: true });
+    k.text(`${t.duration} : ${c.f.duration}`, W * 0.6, 97, W * 0.4, 13, { bold: true, align: "end" });
+    k.line([0, 118, W, 118], { color: k.A, sw: 1.4 });
+    k.text(`${t.name} : ${DOTS}${DOTS}      ${t.class} : ${DOTS_S}`, 0, 130, W * 0.7, 13);
+    k.text(k.scoreText, W * 0.7, 130, W * 0.3, 13, { bold: true, align: "end" });
+  }, { extra: ["republic", "authority", "directorate"], defaults: "algeria", lang: "ar" }),
   d("exam-basmala", "With Basmala", "exam", "#065f46", 166, (k, c) => {
     const W = k.W;
     const t = c.t;
@@ -899,29 +948,34 @@ export const HEADER_DESIGNS: HeaderDesign[] = [
     k.nameScore(126);
     k.text(`${t.class} : ${DOTS_S}      ${t.number} : ${DOTS_S}`, 0, 148, W, 13);
   }, { extra: ["motto"], defaults: "motto" }),
-  d("exam-arabic-table", "Arabic table", "exam", "#1f2937", 144, (k, c) => {
+  // An Algerian exam in a table: the Republic and the Ministry above it; the directorate, the school and the year | the exam and the subject |
+  // the level and the duration; then the student's lines and the grade.
+  d("exam-arabic-table", "Arabic table", "exam", "#1f2937", 184, (k, c) => {
     const W = k.W;
     const t = c.t;
     const a = W * 0.34;
     const b = W * 0.66;
-    k.rect(0, 0, W, 80, { fill: alpha(k.A, "0d") });
-    k.rect(0, 0, W, 142, { stroke: INK, sw: 1.2 });
-    k.line([a, 0, a, 80], { color: INK });
-    k.line([b, 0, b, 80], { color: INK });
-    k.line([0, 80, W, 80], { color: INK });
-    k.line([W * 0.74, 80, W * 0.74, 142], { color: INK });
-    k.text(c.f.authority ?? "", 8, 9, a - 16, 10, { color: MUTED });
-    k.text(c.f.school, 8, 30, a - 16, 13, { bold: true });
-    k.text(k.yearText, 8, 54, a - 16, 11, { color: MUTED });
-    k.text(c.title, a + 8, 18, b - a - 16, 17, { bold: true, align: "center" });
-    k.text(c.f.subject, a + 8, 48, b - a - 16, 13, { color: k.At, bold: true, align: "center" });
-    k.text(`${t.level} : ${c.f.level}`, b + 8, 18, W - b - 16, 12);
-    k.text(`${t.duration} : ${c.f.duration}`, b + 8, 46, W - b - 16, 12);
-    k.text(`${t.name} : ${DOTS}${DOTS}`, 10, 92, W * 0.74 - 20, 13);
-    k.text(`${t.class} : ${DOTS_S}      ${t.number} : ${DOTS_S}`, 10, 116, W * 0.74 - 20, 13);
-    k.text(t.score, W * 0.74, 90, W * 0.26, 12, { bold: true, align: "center" });
-    k.text(k.scoreValue, W * 0.74, 114, W * 0.26, 15, { bold: true, align: "center", ltr: true });
-  }, { extra: ["authority"] }),
+    k.text(c.f.republic ?? "", 0, 0, W, 12, { bold: true, align: "center" });
+    k.text(c.f.authority ?? "", 0, 18, W, 11, { bold: true, align: "center" });
+    const y = 40;
+    k.rect(0, y, W, 80, { fill: alpha(k.A, "0d") });
+    k.rect(0, y, W, 142, { stroke: INK, sw: 1.2 });
+    k.line([a, y, a, y + 80], { color: INK });
+    k.line([b, y, b, y + 80], { color: INK });
+    k.line([0, y + 80, W, y + 80], { color: INK });
+    k.line([W * 0.74, y + 80, W * 0.74, y + 142], { color: INK });
+    k.text(c.f.directorate ?? "", 8, y + 9, a - 16, 10, { color: MUTED });
+    k.text(c.f.school, 8, y + 30, a - 16, 13, { bold: true });
+    k.text(k.yearText, 8, y + 54, a - 16, 11, { color: MUTED });
+    k.text(c.title, a + 8, y + 18, b - a - 16, 17, { bold: true, align: "center" });
+    k.text(c.f.subject, a + 8, y + 48, b - a - 16, 13, { color: k.At, bold: true, align: "center" });
+    k.text(`${t.level} : ${c.f.level}`, b + 8, y + 18, W - b - 16, 12);
+    k.text(`${t.duration} : ${c.f.duration}`, b + 8, y + 46, W - b - 16, 12);
+    k.text(`${t.name} : ${DOTS}${DOTS}`, 10, y + 92, W * 0.74 - 20, 13);
+    k.text(`${t.class} : ${DOTS_S}      ${t.number} : ${DOTS_S}`, 10, y + 116, W * 0.74 - 20, 13);
+    k.text(t.score, W * 0.74, y + 90, W * 0.26, 12, { bold: true, align: "center" });
+    k.text(k.scoreValue, W * 0.74, y + 114, W * 0.26, 15, { bold: true, align: "center", ltr: true });
+  }, { extra: ["republic", "authority", "directorate"], defaults: "algeria", lang: "ar" }),
   d("exam-compact", "Compact exam", "exam", "#1f2937", 82, (k, c) => {
     const W = k.W;
     const t = c.t;
@@ -1004,9 +1058,22 @@ const BY_ID = new Map(HEADER_DESIGNS.map((x) => [x.id, x]));
 export const headerDesign = (id: string) => BY_ID.get(id);
 export const isDesignStyle = (style: string) => BY_ID.has(style);
 
-/** The default texts a design adds (the Basmala of "With Basmala") */
-export function designDefaults(id: string): Partial<HeaderFields> {
-  return headerDesign(id)?.defaults === "motto" ? { motto: "بسم الله الرحمن الرحيم" } : {};
+// The top lines of an Algerian exam
+const ALGERIA: Record<Lang, Partial<HeaderFields>> = {
+  ar: { republic: "الجمهورية الجزائرية الديمقراطية الشعبية", authority: "وزارة التربية الوطنية", directorate: "مديرية التربية لولاية ..." },
+  fr: { republic: "République Algérienne Démocratique et Populaire", authority: "Ministère de l'Éducation Nationale", directorate: "Direction de l'Éducation de la wilaya de ..." },
+};
+
+// ... and of a primary school exam
+const PRIMARY: Record<Lang, Partial<HeaderFields>> = {
+  ar: { school: "ابتدائية ...", district: "...", level: "السنة الثانية ابتدائي", subject: "اللغة العربية", duration: "ساعة واحدة" },
+  fr: { school: "École primaire ...", district: "...", level: "2ème année primaire", subject: "Langue française", duration: "1 heure" },
+};
+
+/** The default texts a design adds (the Basmala of "With Basmala", the top lines of the Algerian exams) */
+export function designDefaults(id: string, lang: Lang = "ar"): Partial<HeaderFields> {
+  const own = headerDesign(id)?.defaults;
+  return own === "motto" ? { motto: "بسم الله الرحمن الرحيم" } : own === "algeria" ? ALGERIA[lang] : own === "primary" ? { ...ALGERIA[lang], ...PRIMARY[lang] } : {};
 }
 
 /** What a design draws, for a header of `ctx` */

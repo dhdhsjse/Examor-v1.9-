@@ -5,6 +5,7 @@ import { fileMyExamsAction } from "@/app/_features/actions/file-my-exams";
 import { fileHomeAction } from "@/app/_features/actions/file-home";
 import { fileElectricityLabAction } from "@/app/_features/actions/file-electricity-lab";
 import { fileNewAction } from "@/app/_features/actions/file-new";
+import { fileNewBlankAction } from "@/app/_features/actions/file-new-blank";
 import { fileReconfigureAction } from "@/app/_features/actions/file-reconfigure";
 import { fileOpenAction } from "@/app/_features/actions/file-open";
 import { filePreviewAction } from "@/app/_features/actions/file-preview";
@@ -37,6 +38,7 @@ export const fileGroup: Group = {
     fileHomeAction,
     fileMyExamsAction,
     fileElectricityLabAction,
+    fileNewBlankAction,
     fileNewAction,
     fileReconfigureAction,
     fileOpenAction,

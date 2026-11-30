@@ -88,7 +88,17 @@ export function linkReport(full: ExamDoc): SheetReport | null {
   // A row of the sheet against the points of the questions whose marks are in it
   const diffs: MarksDiff[] = [];
   const covered = new Set<string>();
-  for (const row of sheetScores(sheet).rows) {
+  // (a row with no total holds nothing that puts its marks together: each question is compared with its own marks — a copy of the exam has no
+  // lines until the teacher draws them, its marks are all one row)
+  const compared = sheetScores(sheet).rows.flatMap((row) => {
+    const owners = [...new Set(row.marks.flatMap((m) => (m.meta?.source && byId.has(m.meta.source.id) ? [m.meta.source.id] : [])))];
+    if (row.totals.length || owners.length < 2) return [row];
+    return owners.map((id) => {
+      const marks = row.marks.filter((m) => m.meta?.source?.id === id);
+      return { ...row, marks, score: round3(marks.reduce((s, m) => s + (m.kind === "number" ? (m.value ?? 0) : 0), 0)) };
+    });
+  });
+  for (const row of compared) {
     const ids = [...new Set([...row.marks, ...row.totals].flatMap((b) => (b.meta?.source && byId.has(b.meta.source.id) ? [b.meta.source.id] : [])))];
     if (!ids.length) continue;
     ids.forEach((id) => covered.add(id));
