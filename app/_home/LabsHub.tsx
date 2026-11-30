@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import "./home.css";
 import "./labArt.css";
-import { Chem3dArt, ChemArt, Elec2dArt, ElecArt, follow, MechArt, unfollow, VideoArt } from "./labArt";
+import { BioArt, Chem3dArt, ChemArt, Elec2dArt, ElecArt, follow, MechArt, unfollow, VideoArt } from "./labArt";
 import { LabLoading } from "./LabLoading";
 import { Arrow, BackArrow, rise } from "./parts";
 import type { Strings } from "./strings";
@@ -12,7 +12,7 @@ import { useHomeLang } from "./useHomeLang";
 import { WindowButtons } from "./WindowButtons";
 
 // The Labs hub (/labs): every lab, grouped by subject. Each lab is a page of its own (its code: app/_lab, app/_electricity,
-// app/_chemistry, and the video lessons in app/_lessons). To add a lab, add a tile to its subject here.
+// app/_chemistry, app/_biology, and the video lessons in app/_lessons). To add a lab, add a tile to its subject here.
 export default function LabsHub() {
   const { ready, s, dir, lang } = useHomeLang();
   // a lab with two versions (3D, 2D) clicked: which one
@@ -67,6 +67,13 @@ export default function LabsHub() {
         </div>
 
         <section className="hub-section home-rise" style={rise(5)}>
+          <h2>{s.biology}</h2>
+          <div className="hub-grid">
+            <Tile href="/biology" loading={s.bioOpening} onOpen={setOpening} color="#d6457a" title={s.bioTitle} tag={s.bioTag} open={s.open} art={<BioArt />} />
+          </div>
+        </section>
+
+        <section className="hub-section home-rise" style={rise(6)}>
           <h2>{s.videos}</h2>
           <div className="hub-grid">
             <Tile href="/lessons" color="#7a68d8" title={s.videosTitle} open={s.open} art={<VideoArt />} />
@@ -177,7 +184,18 @@ function LabChooser(p: {
   );
 }
 
-function Tile(p: { href?: string; onClick?: () => void; color: string; title: string; tag?: string; open: string; art: React.ReactNode }) {
+function Tile(p: {
+  href?: string;
+  onClick?: () => void;
+  color: string;
+  title: string;
+  tag?: string;
+  open: string;
+  art: React.ReactNode;
+  /** a 3D lab: a plain click shows the loading screen with this text while its page comes */
+  loading?: string;
+  onOpen?: (loading: string) => void;
+}) {
   const inner = (
     <>
       <div className="hub-band">{p.art}</div>
@@ -195,7 +213,14 @@ function Tile(p: { href?: string; onClick?: () => void; color: string; title: st
   );
   const style = { "--c": p.color } as React.CSSProperties;
   return p.href ? (
-    <a href={p.href} className="hub-card" style={style} onPointerMove={follow} onPointerLeave={unfollow}>
+    <a
+      href={p.href}
+      className="hub-card"
+      style={style}
+      onPointerMove={follow}
+      onPointerLeave={unfollow}
+      onClick={(e) => p.loading && e.button === 0 && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && p.onOpen?.(p.loading)}
+    >
       {inner}
     </a>
   ) : (

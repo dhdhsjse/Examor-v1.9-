@@ -29,12 +29,12 @@
 
 /* paused loops start when the tile is hovered */
 .la-arc, .la-ball, .la-block, .la-mass, .la-spoke, .la-rope-slope, .la-rope-hang,
-.la-flow, .la-drop, .la-swirl, .la-steam, .la-bub, .la-wave {
+.la-flow, .la-drop, .la-swirl, .la-steam, .la-bub, .la-wave, .la-ribo {
   animation-play-state: paused !important;
 }
 :is(.hub-card, .hub-option):is(:hover, :focus-visible) :is(
   .la-arc, .la-ball, .la-block, .la-mass, .la-spoke, .la-rope-slope, .la-rope-hang,
-  .la-flow, .la-drop, .la-swirl, .la-steam, .la-bub, .la-wave
+  .la-flow, .la-drop, .la-swirl, .la-steam, .la-bub, .la-wave, .la-ribo
 ) { animation-play-state: running !important; }
 
 /* ---------- mechanics ---------- */
@@ -128,6 +128,11 @@
 .hub-card:hover .la-progress { stroke-dashoffset: 0.15; transition: stroke-dashoffset 3s linear; }
 /* a tile not made yet plays without the pointer light (its band has no colour of its own) */
 .hub-card--soon .hub-band::after { display: none; }
+
+.la-ribo { animation: la-ribo 3.2s ease-in-out infinite; }
+@keyframes la-ribo { 0% { transform: translateX(0); } 85%, 100% { transform: translateX(66px); } }
+.la-chain circle { opacity: 0.3; transition: opacity 0.4s; }
+:is(.hub-card, .hub-option):is(:hover, :focus-visible) .la-chain circle { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   .hub-band svg { transform: none !important; }

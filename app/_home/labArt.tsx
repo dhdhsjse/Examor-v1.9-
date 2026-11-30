@@ -231,6 +231,41 @@ export function Chem3dArt() {
   );
 }
 
+// Biology: a cell with its nucleus and an mRNA leaving it; the zoom lines open on one ribosome sliding along the mRNA,
+// the peptide chain growing behind it.
+export function BioArt() {
+  const codons = [182, 204, 226, 248, 270, 292];
+  return (
+    <svg {...sheet}>
+      {/* the cell, its nucleus and pores, the rough reticulum around it */}
+      <ellipse cx="66" cy="66" rx="54" ry="50" fill="currentColor" fillOpacity="0.06" />
+      <circle cx="58" cy="64" r="20" fill="currentColor" fillOpacity="0.14" />
+      <path d="M58 44v3M78 64h-3M58 84v-3" strokeWidth="1.4" strokeOpacity="0.6" />
+      <path d="M84 40q12 10 12 28M90 34q16 12 16 36" strokeOpacity="0.45" strokeDasharray="1 4" />
+      <path d="M38 64q4 -10 10 -4t10 -4M46 74q6 -6 12 0" strokeWidth="1.4" strokeOpacity="0.55" />
+      <path d="M78 66q14 4 20 16t14 18" strokeWidth="1.6" strokeDasharray="3 3" />
+      <circle cx="104" cy="92" r="2.6" fill="currentColor" stroke="none" />
+      {/* the zoom lines */}
+      <path d="M104 92L170 26M104 92L170 112" strokeOpacity="0.3" strokeWidth="1.2" strokeDasharray="2 4" />
+      {/* the mRNA and its codons */}
+      <path d="M170 92H310" strokeWidth="2.4" />
+      {codons.map((x) => (
+        <path key={x} d={`M${x} 92v6`} strokeWidth="1.4" strokeOpacity="0.6" />
+      ))}
+      {/* the ribosome sliding, the chain behind it */}
+      <g className="la-ribo">
+        <ellipse cx="206" cy="72" rx="20" ry="15" fill="currentColor" fillOpacity="0.85" stroke="none" />
+        <ellipse cx="206" cy="96" rx="15" ry="8" fill="currentColor" fillOpacity="0.55" stroke="none" />
+        <g className="la-chain">
+          {[0, 1, 2, 3].map((n) => (
+            <circle key={n} cx={198 - n * 7} cy={52 - n * 6} r="3.6" fill="var(--home-card)" />
+          ))}
+        </g>
+      </g>
+    </svg>
+  );
+}
+
 // Video lessons: a player in front of two more lessons; the lesson's wave runs and the progress bar fills.
 export function VideoArt() {
   return (
