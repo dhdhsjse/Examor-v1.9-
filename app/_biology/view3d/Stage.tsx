@@ -12,6 +12,8 @@ import { type Lesson, type LevelDef, levelPath, type Vec3 } from "../core/lesson
 import { fmtLength, niceLength } from "../core/math";
 import { type Move, useView, view } from "../core/view";
 import { LessonCtx } from "./Pick";
+import { photoView } from "../core/photo";
+import { type Quality, useQuality } from "../core/quality";
 
 /** the black veil over the canvas and the scale bar's parts, written to directly (no React render per frame) */
 export const overlay = {
@@ -22,6 +24,7 @@ export const overlay = {
 
 export default function Stage({ lesson }: { lesson: Lesson }) {
   const level = useView((s) => s.level);
+  const q = useQuality();
   const def = lesson.levels[level];
   const down = useRef<[number, number] | null>(null);
   return (
@@ -31,9 +34,13 @@ export default function Stage({ lesson }: { lesson: Lesson }) {
       data-testid="bio-stage"
     >
       <Canvas
-        dpr={[1, 2]}
+        // (a new canvas when the quality goes to or from low: edge smoothing is set when it starts)
+        key={q === "low" ? "low" : "fine"}
+        dpr={q === "low" ? 1 : [1, 2]}
         camera={{ fov: 35, near: 0.05, far: 600, position: [0, 6, 34] }}
-        gl={{ antialias: true, preserveDrawingBuffer: true }}
+        gl={{ antialias: q !== "low", preserveDrawingBuffer: true }}
+        // cells cut away: their parts are clipped by planes of their own
+        onCreated={({ gl }) => void (gl.localClippingEnabled = true)}
         raycaster={{ params: { Points: { threshold: 0.18 }, Line: { threshold: 0.1 }, Mesh: {}, LOD: {}, Sprite: {} } }}
         onPointerMissed={(e) => {
           // a click on nothing (not the end of a turn of the camera) clears the selection
@@ -47,6 +54,8 @@ export default function Stage({ lesson }: { lesson: Lesson }) {
         <directionalLight position={[10, 14, 12]} intensity={1.8} />
         <directionalLight position={[-12, -4, -10]} intensity={0.5} color="#9d8cff" />
         <LessonCtx.Provider value={lesson}>
+          <PhotoReg />
+          <Speed q={q} />
           <Rig lesson={lesson} />
           {def && <def.Scene key={def.id} />}
         </LessonCtx.Provider>
@@ -54,6 +63,60 @@ export default function Stage({ lesson }: { lesson: Lesson }) {
       <Cursor />
     </div>
   );
+}
+
+/**
+ * Keeps the lab smooth on a weak computer. Auto and low: when frames come too slowly the view is drawn with fewer pixels,
+ * and with more again once they come fast (never above the screen's); if even the fewest are too slow (auto), or always
+ * (low), it is drawn at most 30 times a second, taking over the drawing (a frame too soon is skipped).
+ */
+function Speed({ q }: { q: Quality }) {
+  const setDpr = useThree((s) => s.setDpr);
+  const st = useRef({ dpr: 0, last: 0, sum: 0, n: 0, slow: 0, capped: false, drawn: 0 });
+  useFrame(({ gl, scene, camera }) => {
+    const s = st.current;
+    const now = performance.now();
+    const top = q === "low" ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    const floor = q === "low" ? 0.6 : 0.7;
+    if (!s.dpr) s.dpr = top;
+    // the frames' pace (a frame after a pause says nothing of how fast it draws)
+    const gap = now - s.last;
+    s.last = now;
+    if (q !== "high" && gap < 250) {
+      s.sum += gap;
+      s.n++;
+      if (s.n >= 40) {
+        const avg = s.sum / s.n;
+        s.sum = 0;
+        s.n = 0;
+        const next = avg > 40 ? Math.max(floor, s.dpr * 0.8) : avg < 22 ? Math.min(top, s.dpr * 1.15) : s.dpr;
+        if (Math.abs(next - s.dpr) > 0.01) {
+          s.dpr = next;
+          setDpr(next);
+        }
+        // already at the fewest pixels and still slow: the frames are capped (auto), until it is fast again
+        s.slow = avg > 45 && s.dpr <= floor + 0.01 ? s.slow + 1 : avg < 24 ? 0 : s.slow;
+        s.capped = s.slow >= 2;
+      }
+    }
+    const cap = q === "low" || (q === "auto" && s.capped);
+    if (cap && now - s.drawn < 1000 / 30 - 2) return;
+    s.drawn = now;
+    gl.render(scene, camera);
+  }, 1);
+  return null;
+}
+
+/** the canvas and camera, for pictures for exams */
+function PhotoReg() {
+  const gl = useThree((s) => s.gl);
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    const c = gl.domElement;
+    photoView.register(c, camera);
+    return () => photoView.unregister(c);
+  }, [gl, camera]);
+  return null;
 }
 
 /** the pointer becomes a hand over anything that can be clicked */
@@ -88,8 +151,9 @@ const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x 
 
 const v3 = (a: Vec3) => new THREE.Vector3(...a);
 
-function homeOf(def: LevelDef): Pose {
-  return { p: v3(def.camera.position), t: v3(def.camera.target) };
+function homeOf(def: LevelDef, zoom = 1): Pose {
+  const t = v3(def.camera.target);
+  return { p: v3(def.camera.position).sub(t).multiplyScalar(zoom).add(t), t };
 }
 
 function Rig({ lesson }: { lesson: Lesson }) {
@@ -130,7 +194,7 @@ function Rig({ lesson }: { lesson: Lesson }) {
   const planMove = (m: Move, from: string, target: LevelDef, start: Pose): Leg[] => {
     const home = homeOf(target);
     if (m.kind === "home") {
-      return [{ from: start, to: home, dur: 0.8, fade: [0, 0, 0, 1], ease: easeInOut }];
+      return [{ from: start, to: homeOf(target, view.get().homeZoom), dur: 0.8, fade: [0, 0, 0, 1], ease: easeInOut }];
     }
     const arrive = (from: Pose): Leg => ({
       from,
@@ -142,6 +206,8 @@ function Rig({ lesson }: { lesson: Lesson }) {
         limits(target);
         placed.current = target.id;
         view.set({ moving: false });
+        // the new level asked to be framed from farther while the camera was on its way
+        if (Math.abs(view.get().homeZoom - 1) > 1e-3) view.home();
       },
     });
     const switchTo = () => {

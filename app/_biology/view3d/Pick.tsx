@@ -2,7 +2,7 @@
 // Makes what it wraps clickable as one element of the lesson: hover lights it, a click selects it (the corner window),
 // a double-click dives into its level. Every copy of a kind (all the mitochondria) is one element, so they light together.
 
-import type { ThreeEvent } from "@react-three/fiber";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { deeperOf, type Lesson } from "../core/lesson";
@@ -54,6 +54,17 @@ function onRim(e: ThreeEvent<PointerEvent | MouseEvent>, rim: number): boolean {
   return Math.abs(world.dot(e.ray.direction)) < rim;
 }
 
+/** the point hit is cut away (a cell cut open: clipped by its material's planes) or the thing is hidden: not a hit */
+function unseen(e: ThreeEvent<PointerEvent | MouseEvent>): boolean {
+  for (let o: THREE.Object3D | null = e.object; o; o = o.parent) if (!o.visible) return true;
+  const m = (e.object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+  const mat = Array.isArray(m) ? m[0] : m;
+  const planes = mat?.clippingPlanes;
+  if (!planes?.length) return false;
+  const out = (pl: THREE.Plane) => pl.distanceToPoint(e.point) < 0;
+  return mat!.clipIntersection ? planes.every(out) : planes.some(out);
+}
+
 export function Pick({
   id,
   rim,
@@ -68,11 +79,16 @@ export function Pick({
   const ref = useRef<THREE.Group>(null);
   const selected = useView((s) => s.selected?.id === id);
   const hovered = useView((s) => s.hovered === id);
-  const k = selected ? 1 : hovered ? 0.45 : 0;
+  const marked = useView((s) => !!s.marked?.includes(id));
+  const k = selected ? 1 : marked ? 0.85 : hovered ? 0.45 : 0;
   useEffect(() => {
     if (ref.current) highlight(ref.current, k);
   });
-  const ok = (e: ThreeEvent<PointerEvent | MouseEvent>) => !view.get().moving && (rim === undefined || onRim(e, rim));
+  // marked (a row of a comparison): it pulses, to be found at a glance
+  useFrame(() => {
+    if (marked && !selected && ref.current) highlight(ref.current, 1.1 + 0.6 * Math.sin(performance.now() / 180));
+  });
+  const ok = (e: ThreeEvent<PointerEvent | MouseEvent>) => !view.get().moving && !unseen(e) && (rim === undefined || onRim(e, rim));
   return (
     <group
       ref={ref}
@@ -102,4 +118,20 @@ export function Pick({
       {children}
     </group>
   );
+}
+
+/** lights what it holds as much as `k()` says (the lesson pointing at it) or as the pointer does, whichever is more */
+export function Lit({ id, k, children }: { id: string; k: () => number; children: ReactNode }) {
+  const ref = useRef<THREE.Group>(null);
+  const last = useRef(0);
+  useFrame(() => {
+    const g = ref.current;
+    const v = k();
+    if (!g || (v <= 0.001 && last.current <= 0.001)) return;
+    const s = view.get();
+    const pick = s.selected?.id === id ? 1 : s.marked?.includes(id) ? 0.85 : s.hovered === id ? 0.45 : 0;
+    highlight(g, Math.max(v, pick));
+    last.current = v;
+  });
+  return <group ref={ref}>{children}</group>;
 }

@@ -12,6 +12,7 @@ import { tx, useLang } from "../i18n";
 import { BASE_COLOR } from "../lessons/proteins/bubble";
 import { AA_NAME, aaColor, type AA, START_CODON, translate } from "../lessons/proteins/code";
 import { STRINGS } from "../strings";
+import { AddTable, type TableOut } from "./AddTable";
 
 const B = "UCAG";
 const STOP_RED = "#ff453a";
@@ -120,6 +121,7 @@ export function CodeTable({ lesson, onLesson }: { lesson: Lesson; onLesson: (id:
             {w("lesson")}
           </button>
         )}
+        <AddTable make={(blank) => codeTableOut(lang, blank)} />
         <button
           type="button"
           aria-expanded={!folded}
@@ -295,4 +297,29 @@ function Line({ codon, reading, readAa, picked }: { codon: string; reading: stri
       </span>
     </button>
   );
+}
+
+const CODE_WORDS = {
+  first: { en: "1st letter", fr: "1re lettre", ar: "الحرف الأول" },
+  third: { en: "3rd letter", fr: "3e lettre", ar: "الحرف الثالث" },
+  title: { en: "The genetic code", fr: "Le code génétique", ar: "الشفرة الوراثية" },
+} satisfies Record<string, Tx>;
+
+/** the classic table for an exam: first letter in rows, second in columns, third on the right; each cell a codon and its
+ *  amino acid (left out for the students in the blank one) */
+export function codeTableOut(lang: "en" | "fr" | "ar", blank: boolean): TableOut {
+  const head = [`${tx(CODE_WORDS.first, lang)}`, "U", "C", "A", "G", tx(CODE_WORDS.third, lang)];
+  const rows: string[][] = [];
+  for (const f of B)
+    for (const th of B)
+      rows.push([
+        th === "U" ? f : "",
+        ...[...B].map((sc) => {
+          const codon = f + sc + th;
+          const aa = translate(codon);
+          return blank ? `${codon} …` : `${codon} ${aa === "Stop" ? "Stop" : aa}`;
+        }),
+        th,
+      ]);
+  return { id: "bio-code-table", name: tx(CODE_WORDS.title, lang), cells: [head, ...rows] };
 }

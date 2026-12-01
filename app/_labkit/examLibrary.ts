@@ -20,6 +20,17 @@ export interface ExamImage {
   ratio: number;
 }
 
+/** an item of the exam editor's library: a table (its cells, the first row its header), put on the page as an
+ *  ordinary table the teacher edits */
+export interface ExamTable {
+  id: string;
+  name: string;
+  kind: "table";
+  subjects: string[];
+  cycles: string[];
+  cells: string[][];
+}
+
 // ---- Browser: the exam app's IndexedDB ----
 
 function openDb(): Promise<IDBDatabase> {
@@ -64,7 +75,7 @@ async function idbPut(value: unknown): Promise<void> {
 }
 
 /** Puts the picture in the exam editor's library; one with the same id (the same lab and channel) is replaced. */
-export async function saveToExamLibrary(item: ExamImage): Promise<"added" | "updated" | "failed"> {
+export async function saveToExamLibrary(item: ExamImage | ExamTable): Promise<"added" | "updated" | "failed"> {
   try {
     const raw = isDesktop() ? await readFileJson<unknown>(FILE) : await idbGet();
     const list = Array.isArray(raw) ? (raw as { id?: unknown }[]) : [];

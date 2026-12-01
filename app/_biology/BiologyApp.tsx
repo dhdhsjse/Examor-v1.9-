@@ -5,12 +5,15 @@
 
 import "./biology.css";
 import { useEffect, useRef, useState } from "react";
-import { clock, startClock } from "./core/clock";
+import { clock, startClock, usePhase } from "./core/clock";
 import { view } from "./core/view";
 import { useAppLang } from "./i18n";
 import { LESSONS } from "./lessons";
 import { LevelBar, PhaseTitle, ScaleBar, TopBar } from "./ui/Bars";
 import { CodeTable } from "./ui/CodeTable";
+import { CompareTable } from "./ui/CompareTable";
+import { SidePanels } from "./ui/SidePanel";
+import { BenchBar } from "./ui/Benches";
 import { InfoCard } from "./ui/InfoCard";
 import { NextLesson } from "./ui/NextLesson";
 import { Timeline } from "./ui/Timeline";
@@ -51,6 +54,23 @@ export default function BiologyApp() {
 
   useEffect(() => startClock(), []);
 
+  // the microscope turns to the one of each phase (at once when the lesson opens, with a fade after)
+  const phase = usePhase(lesson.phases);
+  const opened = useRef("");
+  useEffect(() => {
+    if (!lesson.scope) return;
+    const first = opened.current !== lesson.id;
+    opened.current = lesson.id;
+    view.setScope(lesson.scope.at(clock.get().t), first);
+  }, [lesson, phase]);
+
+  // while the lesson plays, the view goes where the new phase happens
+  useEffect(() => {
+    const to = lesson.phaseLevel?.[phase.id];
+    if (!to || !lesson.levels[to] || !clock.get().playing || view.get().bench) return;
+    if (view.get().level !== to) view.dive(to, [0, 0, 0]);
+  }, [lesson, phase]);
+
   // keys: space plays or pauses, the arrows move in time, Escape closes the window
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -84,13 +104,18 @@ export default function BiologyApp() {
         </div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 top-16 flex justify-center">
-        <PhaseTitle lesson={lesson} />
+        <div className="flex flex-col items-center">
+          <PhaseTitle lesson={lesson} />
+          <BenchBar lesson={lesson} />
+        </div>
       </div>
-      <div className="pointer-events-none absolute start-3 top-[104px] bottom-[150px] flex flex-col items-start overflow-y-auto">
+      <div className="pointer-events-none absolute start-3 top-[104px] bottom-[150px] flex flex-col items-start gap-2 overflow-y-auto">
         <CodeTable key={lesson.id} lesson={lesson} onLesson={(id) => openLesson(id)} />
+        <CompareTable lesson={lesson} />
+        <SidePanels lesson={lesson} />
       </div>
       <div className="pointer-events-none absolute end-3 top-[104px] bottom-[110px] flex flex-col items-end overflow-y-auto">
-        <InfoCard lesson={lesson} />
+        <InfoCard lesson={lesson} lessons={LESSONS} onLesson={openLesson} />
       </div>
       <div className="pointer-events-none absolute start-4 bottom-[104px]">
         <ScaleBar />

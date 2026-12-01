@@ -17,6 +17,12 @@ function keep<T extends THREE.BufferGeometry>(key: string, make: () => T): T {
   return g;
 }
 
+/** how far a blob's surface is pushed out (× its amplitude) in the direction (x, y, z), a unit vector */
+export function blobBump(x: number, y: number, z: number, seed: number): number {
+  const a = seed * 1.7;
+  return Math.sin(x * 2.1 + a) * Math.cos(y * 1.7 - a) * 0.6 + Math.sin(z * 3.3 + a * 2) * 0.25 + Math.cos(x * 4.1 - z * 2.3 + a) * 0.15;
+}
+
 /** a smooth, slightly uneven sphere (the same for the same seed) */
 export function blobGeometry(r: number, amp: number, seed: number, detail = 5): THREE.BufferGeometry {
   return keep(`blob|${r}|${amp}|${seed}|${detail}`, () => {
@@ -26,15 +32,10 @@ export function blobGeometry(r: number, amp: number, seed: number, detail = 5): 
     g = mergeVertices(g);
     const p = g.attributes.position as THREE.BufferAttribute;
     const v = new THREE.Vector3();
-    const a = seed * 1.7;
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
       const n = v.clone().normalize();
-      const d =
-        Math.sin(n.x * 2.1 + a) * Math.cos(n.y * 1.7 - a) * 0.6 +
-        Math.sin(n.z * 3.3 + a * 2) * 0.25 +
-        Math.cos(n.x * 4.1 - n.z * 2.3 + a) * 0.15;
-      v.addScaledVector(n, d * amp);
+      v.addScaledVector(n, blobBump(n.x, n.y, n.z, seed) * amp);
       p.setXYZ(i, v.x, v.y, v.z);
     }
     g.computeVertexNormals();
