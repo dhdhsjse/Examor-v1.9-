@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import "./home.css";
 import { LangSwitch } from "./LangSwitch";
 import { Arrow, Mark, rise } from "./parts";
@@ -7,7 +8,8 @@ import { useHomeLang } from "./useHomeLang";
 import { WindowButtons } from "./WindowButtons";
 
 // The start screen: the first thing the app shows. Two ways in: the exam editor (/exams) and the labs (/labs).
-// Plain links: each part is a page of its own, opened with a full load (they share no state).
+// The Labs link switches without reloading the page (Next.js navigation: the hub shows at once, its code already loaded); the
+// exam editor is opened with a full load (a page of its own, it shares no state).
 export default function HomeScreen() {
   const { ready, s, dir, lang } = useHomeLang();
   if (!ready) return <div className="home" />;
@@ -47,7 +49,7 @@ export default function HomeScreen() {
             </div>
           </a>
 
-          <a
+          <Link
             href="/labs"
             className="home-choice home-choice--lab home-rise"
             style={rise(4)}
@@ -64,7 +66,7 @@ export default function HomeScreen() {
                 <Arrow />
               </span>
             </div>
-          </a>
+          </Link>
         </div>
       </main>
 

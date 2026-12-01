@@ -76,7 +76,7 @@ export default function LabsHub() {
         <section className="hub-section home-rise" style={rise(6)}>
           <h2>{s.videos}</h2>
           <div className="hub-grid">
-            <Tile href="/lessons" color="#7a68d8" title={s.videosTitle} open={s.open} art={<VideoArt />} />
+            <Tile href="/lessons" soft color="#7a68d8" title={s.videosTitle} open={s.open} art={<VideoArt />} />
           </div>
         </section>
       </main>
@@ -186,6 +186,8 @@ function LabChooser(p: {
 
 function Tile(p: {
   href?: string;
+  /** opened without reloading the page (a light page, like the video lessons); the labs themselves are opened with a full load */
+  soft?: boolean;
   onClick?: () => void;
   color: string;
   title: string;
@@ -212,6 +214,12 @@ function Tile(p: {
     </>
   );
   const style = { "--c": p.color } as React.CSSProperties;
+  if (p.href && p.soft)
+    return (
+      <Link href={p.href} className="hub-card" style={style} onPointerMove={follow} onPointerLeave={unfollow}>
+        {inner}
+      </Link>
+    );
   return p.href ? (
     <a
       href={p.href}
