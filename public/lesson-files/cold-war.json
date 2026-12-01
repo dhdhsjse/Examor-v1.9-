@@ -8,6 +8,7 @@
   "scenes": [
     {
       "id": "t-intro",
+      "audio": "cold-war-voice/01.mp3",
       "type": "title",
       "kicker": "الحرب الباردة",
       "title": "كيف بدأت الحرب الباردة؟",
@@ -15,6 +16,7 @@
     },
     {
       "id": "m-1945",
+      "audio": "cold-war-voice/02.mp3",
       "type": "map",
       "camera": {
         "from": {
@@ -130,6 +132,7 @@
     },
     {
       "id": "c-blocs",
+      "audio": "cold-war-voice/03.mp3",
       "type": "compare",
       "title": "نظامان متناقضان",
       "sides": [
@@ -178,6 +181,7 @@
     },
     {
       "id": "m-race",
+      "audio": "cold-war-voice/04.mp3",
       "type": "map",
       "camera": {
         "from": {
@@ -219,6 +223,7 @@
     },
     {
       "id": "c-nukes",
+      "audio": "cold-war-voice/05.mp3",
       "type": "compare",
       "title": "السباق نحو التسلح",
       "sides": [
@@ -254,6 +259,7 @@
     },
     {
       "id": "c-leaders",
+      "audio": "cold-war-voice/06.mp3",
       "type": "compare",
       "title": "قيادة متشددة في المعسكرين",
       "sides": [
@@ -286,6 +292,7 @@
     },
     {
       "id": "m-curtain",
+      "audio": "cold-war-voice/07.mp3",
       "type": "map",
       "camera": {
         "from": {
@@ -366,6 +373,7 @@
     },
     {
       "id": "m-expansion",
+      "audio": "cold-war-voice/08.mp3",
       "type": "map",
       "camera": {
         "from": {
@@ -491,6 +499,7 @@
     },
     {
       "id": "m-truman",
+      "audio": "cold-war-voice/09.mp3",
       "type": "map",
       "camera": {
         "from": {
@@ -578,6 +587,7 @@
     },
     {
       "id": "m-marshall",
+      "audio": "cold-war-voice/10.mp3",
       "type": "map",
       "camera": {
         "from": {
@@ -659,6 +669,7 @@
     },
     {
       "id": "m-alliances",
+      "audio": "cold-war-voice/11.mp3",
       "type": "map",
       "camera": {
         "from": {
@@ -719,6 +730,7 @@
     },
     {
       "id": "c-goals",
+      "audio": "cold-war-voice/12.mp3",
       "type": "compare",
       "title": "أهداف الأحلاف العسكرية",
       "order": "sides",
@@ -785,6 +797,7 @@
     },
     {
       "id": "m-next",
+      "audio": "cold-war-voice/13.mp3",
       "type": "map",
       "camera": {
         "from": {

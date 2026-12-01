@@ -1,5 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { isTauri } from "./storage";
+import { isTauri } from "./isTauri";
 
 // The desktop window has no native title bar (tauri.conf.json: "decorations": false).
 // The top bar draws the minimize / maximize / close buttons (app/_components/window-buttons) and acts as the drag area.

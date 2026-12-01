@@ -8,6 +8,7 @@
   "scenes": [
     {
       "id": "t-intro",
+      "audio": "1-november-voice/01.mp3",
       "type": "title",
       "kicker": "1 نوفمبر 1954",
       "title": "اندلاع الثورة التحريرية",
@@ -15,6 +16,7 @@
     },
     {
       "id": "m-1945",
+      "audio": "1-november-voice/02.mp3",
       "type": "map",
       "camera": {
         "from": {
@@ -169,6 +171,7 @@
     },
     {
       "id": "m-dead-end",
+      "audio": "1-november-voice/03.mp3",
       "type": "map",
       "intro": "none",
       "camera": {
@@ -341,6 +344,7 @@
     },
     {
       "id": "c-crisis",
+      "audio": "1-november-voice/04.mp3",
       "type": "compare",
       "title": "أزمة حركة الانتصار 1953 – 1954",
       "order": "pairs",
@@ -382,6 +386,7 @@
     },
     {
       "id": "m-world",
+      "audio": "1-november-voice/05.mp3",
       "type": "map",
       "camera": {
         "from": {
@@ -577,6 +582,7 @@
     },
     {
       "id": "m-22",
+      "audio": "1-november-voice/06.mp3",
       "type": "map",
       "camera": {
         "from": {
@@ -681,6 +687,7 @@
     },
     {
       "id": "m-zones",
+      "audio": "1-november-voice/07.mp3",
       "type": "map",
       "intro": "none",
       "camera": {
@@ -940,6 +947,7 @@
     },
     {
       "id": "m-cairo",
+      "audio": "1-november-voice/08.mp3",
       "type": "map",
       "intro": "none",
       "camera": {
@@ -1091,6 +1099,7 @@
     },
     {
       "id": "m-aures",
+      "audio": "1-november-voice/09.mp3",
       "type": "diorama",
       "model": "aures-relief",
       "camera": {
@@ -1192,6 +1201,7 @@
     },
     {
       "id": "d-dechra",
+      "audio": "1-november-voice/10.mp3",
       "type": "diorama",
       "model": "aures-1954",
       "intro": "clouds",
@@ -1336,6 +1346,7 @@
     },
     {
       "id": "m-night",
+      "audio": "1-november-voice/11.mp3",
       "type": "map",
       "camera": {
         "from": {
@@ -1775,6 +1786,7 @@
     },
     {
       "id": "m-radio",
+      "audio": "1-november-voice/12.mp3",
       "type": "map",
       "intro": "none",
       "camera": {
@@ -1958,6 +1970,7 @@
     },
     {
       "id": "c-goals",
+      "audio": "1-november-voice/13.mp3",
       "type": "compare",
       "title": "أهداف بيان أول نوفمبر",
       "order": "pairs",
@@ -1989,6 +2002,7 @@
     },
     {
       "id": "m-reaction",
+      "audio": "1-november-voice/14.mp3",
       "type": "map",
       "camera": {
         "from": {
@@ -2185,6 +2199,7 @@
     },
     {
       "id": "c-said",
+      "audio": "1-november-voice/15.mp3",
       "type": "compare",
       "title": "«أحداث» أم ثورة؟",
       "order": "pairs",
