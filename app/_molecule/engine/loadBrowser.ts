@@ -2,6 +2,7 @@
 // network: the script and the .wasm are files of the app (copied to public/rdkit, see THIRD_PARTY_LICENSES).
 import type { MainModule } from "@rdkit/rdkit";
 import { createRdkitEngine } from "./rdkitEngine";
+import { createWorkerEngine } from "./rdkitWorker";
 import type { ChemEngine } from "./ChemEngine";
 
 declare global {
@@ -30,8 +31,12 @@ async function loadModule(): Promise<MainModule> {
 
 let shared: ChemEngine | null = null;
 
-// One engine for the whole app: the WASM is loaded once, on first use.
+// One engine for the whole app: the WASM is loaded once, on first use. RDKit runs in a background thread (rdkitWorker.ts) when
+// the browser has workers, in the page otherwise or if the worker fails.
 export function getBrowserEngine(): ChemEngine {
-  shared ??= createRdkitEngine(loadModule);
+  shared ??=
+    typeof Worker !== "undefined"
+      ? createWorkerEngine("/rdkit-worker.js", () => createRdkitEngine(loadModule))
+      : createRdkitEngine(loadModule);
   return shared;
 }

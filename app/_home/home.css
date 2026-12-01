@@ -40,7 +40,7 @@
 /* ---------- entrance: each part rises in, one after the other (--d is its delay) ---------- */
 .home-rise {
   opacity: 0;
-  animation: home-rise 0.7s var(--ease-out) forwards;
+  animation: home-rise 0.4s var(--ease-out) forwards;
   animation-delay: var(--d, 0ms);
 }
 @keyframes home-rise {
@@ -61,8 +61,8 @@
 .home-mark { width: 30px; height: 30px; flex: none; border-radius: 9px; box-shadow: 0 1px 2px rgb(30 40 90 / 0.18), 0 6px 14px -6px rgb(47 90 224 / 0.55); }
 [data-theme="dark"] .home-mark { box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 16px -6px rgb(60 120 240 / 0.6); }
 /* the stroke writes itself in, then the spark lands */
-.home-mark-stroke { stroke-dasharray: 30; stroke-dashoffset: 30; animation: home-mark-draw 0.8s var(--ease-out) 0.25s forwards; }
-.home-mark-spark { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: home-mark-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) 0.9s forwards; }
+.home-mark-stroke { stroke-dasharray: 30; stroke-dashoffset: 30; animation: home-mark-draw 0.45s var(--ease-out) 0.12s forwards; }
+.home-mark-spark { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: home-mark-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4) 0.45s forwards; }
 @keyframes home-mark-draw { to { stroke-dashoffset: 0; } }
 @keyframes home-mark-pop { to { transform: scale(1); } }
 .home-back {
@@ -149,11 +149,11 @@
 .ex-back, .ex-front { transition: transform 0.5s var(--ease-out); transform-box: fill-box; transform-origin: center; }
 .home-choice--exam:hover .ex-back { transform: translate(-10px, 4px) rotate(-3deg); }
 .home-choice--exam:hover .ex-front { transform: translate(6px, -6px) rotate(1.5deg); }
-.ex-line { stroke-dasharray: 200; stroke-dashoffset: 200; animation: ex-draw 0.9s var(--ease-out) forwards; animation-delay: calc(450ms + var(--i) * 70ms); }
+.ex-line { stroke-dasharray: 200; stroke-dashoffset: 200; animation: ex-draw 0.5s var(--ease-out) forwards; animation-delay: calc(220ms + var(--i) * 35ms); }
 @keyframes ex-draw { to { stroke-dashoffset: 0; } }
 .ex-tick { stroke-dasharray: 40; stroke-dashoffset: 40; transition: stroke-dashoffset 0.45s var(--ease-out) 0.1s; }
 .home-choice--exam:hover .ex-tick { stroke-dashoffset: 0; }
-.ex-curve { stroke-dasharray: 160; stroke-dashoffset: 160; animation: ex-draw 1.4s var(--ease-out) forwards 0.9s; }
+.ex-curve { stroke-dasharray: 160; stroke-dashoffset: 160; animation: ex-draw 0.75s var(--ease-out) forwards 0.45s; }
 
 /* lab art: a ball flies on its arc, the bulb breathes, bubbles rise */
 .lab-arc { stroke-dasharray: 3 6; animation: lab-dash 2.4s linear infinite; }
@@ -445,7 +445,7 @@ a.hub-option:hover .hub-open { gap: 10px; }
   align-items: flex-start;
   gap: 8px;
   opacity: 0;
-  animation: home-rise 0.7s var(--ease-out) 0.45s forwards;
+  animation: home-rise 0.4s var(--ease-out) 0.22s forwards;
 }
 [data-theme="dark"] .lang-switch {
   --glass: rgb(44 44 48 / 0.62);

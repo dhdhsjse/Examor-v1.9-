@@ -8,6 +8,8 @@
   --ls-line: rgba(239, 230, 210, 0.14);
   --ls-serif: var(--font-ls-serif), var(--font-ls-arabic), "Times New Roman", serif;
   --ls-ui: var(--font-ls-ui), system-ui, "Segoe UI", sans-serif;
+  /* captions and map labels: a bold sans (Cairo for Arabic) */
+  --ls-sans: var(--font-ls-ui), var(--font-ls-arabic-ui), system-ui, sans-serif;
   background: var(--ls-bg);
   color: var(--ls-ink);
   font-family: var(--ls-ui);
@@ -45,10 +47,24 @@
    draw them) */
 .ls-player [lang="ar"] {
   --ls-serif: var(--font-ls-arabic), var(--font-ls-serif), serif;
+  --ls-sans: var(--font-ls-arabic-ui), var(--font-ls-ui), sans-serif;
 }
 .ls-scene {
   position: absolute;
   inset: 0;
+}
+/* Speed: what the scenes fade, scale and slide (with GSAP, from script) gets a layer of its own, so each frame of that only moves
+   the layer on the GPU instead of painting it again (and the map under it) */
+.ls-title,
+.ls-tl,
+.ls-cmp,
+.ls-word,
+.ls-caption,
+.ls-outro,
+.ls-year,
+.ls-year-shade,
+.ls-card {
+  will-change: transform, opacity;
 }
 .ls-vignette {
   position: absolute;
@@ -56,23 +72,34 @@
   pointer-events: none;
   /* the edges darkened, and a shade under the caption so it reads over a light map */
   background:
-    linear-gradient(transparent 72%, rgba(0, 0, 0, 0.5)),
-    radial-gradient(120% 95% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55));
+    linear-gradient(transparent 70%, rgba(0, 0, 0, 0.55)),
+    radial-gradient(115% 95% at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.72));
 }
 
-/* the caption under the picture */
+/* the caption under the picture: a light box, the words faded but the one being read, which is dark (--k: 0 to 1, set by the player) */
 .ls-caption {
   position: absolute;
-  inset-inline: 12cqw;
-  bottom: 3.6cqw;
+  inset-inline: 10cqw;
+  bottom: 3.2cqw;
   text-align: center;
-  font-size: 2.1cqw;
-  line-height: 1.45;
-  font-weight: 600;
-  color: #fff;
-  text-shadow: 0 0.15cqw 0.8cqw rgba(0, 0, 0, 0.85);
   z-index: 3;
   animation: ls-cap-in 0.8s 0.3s ease both;
+}
+/* quiet: small light text on a soft shade, no box; the word being read is only a little brighter */
+.ls-cap-box {
+  display: inline-block;
+  max-width: 62cqw;
+  font-family: var(--ls-sans);
+  font-size: 1.45cqw;
+  line-height: 1.55;
+  font-weight: 600;
+  text-wrap: balance;
+  text-shadow:
+    0 0 0.6cqw rgba(0, 0, 0, 0.9),
+    0 0.1cqw 0.3cqw rgba(0, 0, 0, 0.9);
+}
+.ls-cap-w {
+  color: color-mix(in srgb, #fff calc(var(--k) * 100%), rgba(240, 234, 222, 0.82));
 }
 @keyframes ls-cap-in {
   from {
@@ -153,6 +180,7 @@
 }
 .ls-tl-ev {
   --hl: 0;
+  min-width: 0; /* a long label wraps inside its column instead of running into the next */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -177,89 +205,367 @@
   z-index: 1;
 }
 .ls-tl-label {
+  max-width: 100%;
+  padding-inline: 1cqw;
+  text-align: center;
   margin-top: 1.4cqw;
   font-size: 2.2cqw;
   font-weight: 700;
   color: color-mix(in srgb, var(--ls-gold) calc(var(--hl) * 100%), var(--ls-dim));
 }
 
-/* map */
-.ls-map svg {
+/* comparison: two columns (--c: a column's colour) */
+.ls-cmp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.6cqw;
+  padding: 0 7cqw 7cqw;
+  background:
+    radial-gradient(60% 60% at 25% 40%, rgba(63, 127, 224, 0.07), transparent 70%),
+    radial-gradient(60% 60% at 75% 40%, rgba(216, 57, 47, 0.07), transparent 70%),
+    linear-gradient(#1a1f21, #0f1314);
+}
+.ls-cmp-title {
+  margin: 0;
+  font-size: 3.6cqw;
+  font-weight: 600;
+  text-align: center;
+}
+.ls-cmp-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5cqw;
+  width: 100%;
+}
+.ls-cmp-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.3cqw;
+  text-align: center;
+}
+.ls-cmp-col + .ls-cmp-col {
+  border-inline-start: 1px solid var(--ls-line);
+}
+.ls-cmp-kicker {
+  font-family: var(--ls-sans);
+  font-weight: 700;
+  font-size: 1.5cqw;
+  color: var(--ls-dim);
+}
+.ls-cmp-name-big {
+  font-size: 3.4cqw;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--c);
+}
+.ls-cmp-rule {
+  width: 12cqw;
+  height: 0.18cqw;
+  border-radius: 1cqw;
+  background: var(--c);
+}
+.ls-cmp-person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8cqw;
+}
+.ls-cmp-medal {
+  width: 9cqw;
+  height: 9cqw;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 0.3cqw solid var(--c);
+  background: radial-gradient(circle at 50% 35%, #3a3f42, #1a1d1f);
+  box-shadow: 0 0 2.4cqw color-mix(in srgb, var(--c) 45%, transparent);
+}
+.ls-cmp-medal img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ls-cmp-medal svg {
+  width: 100%;
+  height: 100%;
+  fill: color-mix(in srgb, var(--c) 55%, #0d0f10);
+}
+.ls-cmp-plate {
+  padding: 0.5cqw 1.4cqw;
+  border-radius: 0.4cqw;
+  background: color-mix(in srgb, var(--c) 22%, #121516);
+  border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+}
+.ls-cmp-pname {
+  font-family: var(--ls-sans);
+  font-weight: 800;
+  font-size: 1.8cqw;
+}
+.ls-cmp-role {
+  font-family: var(--ls-sans);
+  font-weight: 600;
+  font-size: 1.25cqw;
+  color: var(--ls-dim);
+}
+.ls-cmp-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ls-cmp-num {
+  font-family: var(--font-ls-serif), serif;
+  font-size: 8cqw;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--c);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ls-cmp-unit {
+  font-family: var(--ls-sans);
+  font-weight: 700;
+  font-size: 1.5cqw;
+  color: var(--ls-dim);
+}
+.ls-cmp-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9cqw;
+}
+.ls-cmp-items li {
+  font-family: var(--ls-sans);
+  font-weight: 700;
+  font-size: 1.75cqw;
+  line-height: 1.4;
+  padding: 0.6cqw 1.4cqw;
+  border-radius: 0.5cqw;
+  background: rgba(255, 255, 255, 0.04);
+  border-inline-start: 0.3cqw solid var(--c);
+}
+
+/* map: drawn on the graphics card (player/mapgl.ts, its colours in player/MapView.tsx); here only what is around it */
+.ls-map-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  background: #10262b;
+  display: block;
+  background: #10262b; /* the parchment look's sea */
 }
-.ls-land {
-  fill: #cbb68c;
+/* the atlas look: a dark blue sea lit near the middle */
+.ls-map--atlas .ls-map-canvas {
+  background: radial-gradient(90% 90% at 50% 45%, #15395a, #0a1c2e 70%, #06111d);
 }
-.ls-region {
-  fill: var(--c);
-  fill-opacity: 0.55;
+.ls-map--painted .ls-map-canvas {
+  background: #06111d;
 }
-.ls-region-edge {
-  fill: none;
-  stroke: var(--c);
-  stroke-width: 2.2;
-  vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 3px var(--c));
+
+/* the camera rig: the map leans back and turns in perspective (set by the scene); leaning, its far edge fades */
+.ls-rig {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 62%;
+  will-change: transform;
 }
-.ls-water {
-  fill: #12303a;
-  stroke: #6d5a3a;
-  stroke-width: 1.3;
-  vector-effect: non-scaling-stroke;
-  stroke-linejoin: round;
+.ls-rig--lean {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--horizon, 0%));
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--horizon, 0%));
 }
-.ls-island {
-  fill: #cbb68c;
-  stroke: #6d5a3a;
-  stroke-width: 1.3;
-  vector-effect: non-scaling-stroke;
+/* behind a leaning map: the sky over the horizon, a thin glow of atmosphere at the limb */
+.ls-map--painted {
+  background:
+    radial-gradient(90% 30% at 50% 22%, rgba(90, 150, 200, 0.28), transparent 70%),
+    linear-gradient(#02050a, #071321 45%, #0b1c2c);
 }
-.ls-river {
-  fill: none;
-  stroke: #2f5f6a;
-  stroke-width: 1.6;
-  vector-effect: non-scaling-stroke;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.85;
+/* the dark a map scene rises out of, and dives into when it leaves */
+.ls-outro {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 60% at 50% 50%, #0b0f12, #000);
+  visibility: hidden;
+  pointer-events: none;
 }
-.ls-rlabel {
+
+/* into the clouds (a map scene diving into a diorama): puffs rushing past, then white; the diorama opens out of the same white */
+.ls-cloudfly {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ls-cloudpuff {
+  position: absolute;
+  width: 46cqw;
+  aspect-ratio: 1;
+  margin: -23cqw 0 0 -23cqw;
+  background: center / contain no-repeat;
+  visibility: hidden;
+  will-change: transform, opacity;
+}
+.ls-cloudwash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 70% at 50% 50%, #fbf8f1, #e9e5dc);
+  visibility: hidden;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* the diorama: its canvas, and the name plates standing on points of the model */
+.ls-dio {
+  background: #dccfb4;
+}
+.ls-dio-host,
+.ls-dio-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ls-dlabels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ls-dlabel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.ls-dlabel-in {
+  position: absolute;
+  bottom: 6.2cqw;
+  left: 0;
+  translate: -50% 0;
+  white-space: nowrap;
+  text-align: center;
+  padding: 0.7cqw 1.3cqw 0.8cqw;
+  border-radius: 0.4cqw;
+  background: linear-gradient(rgba(16, 14, 11, 0.86), rgba(16, 14, 11, 0.74));
+  border-top: 0.14cqw solid var(--ls-gold);
+  box-shadow: 0 0.8cqw 2cqw rgba(0, 0, 0, 0.3);
+  visibility: hidden;
+}
+.ls-dlabel-kicker {
+  color: var(--ls-gold);
+  font-family: var(--ls-ui);
+  font-weight: 800;
+  font-size: 0.9cqw;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 0.25cqw;
+}
+[dir="rtl"] .ls-dlabel-kicker {
   font-family: var(--ls-serif);
-  font-weight: 700;
-  font-size: calc(var(--inv) * 46px);
-  fill: #5a3f12;
-  fill-opacity: 0.6;
-  text-anchor: middle;
-  dominant-baseline: middle;
+  letter-spacing: 0;
+  font-size: 1.25cqw;
 }
-.ls-dot {
-  r: calc(var(--inv) * 7px);
-  fill: #1b1408;
-  stroke: #fff4dc;
-  stroke-width: calc(var(--inv) * 2.5px);
+.ls-dlabel-text {
+  color: #f4efe4;
+  font-size: 1.85cqw;
+  font-weight: 600;
+  line-height: 1.15;
 }
-.ls-ring {
-  r: calc(var(--inv) * 16px);
-  fill: none;
-  stroke: #1b1408;
-  stroke-width: calc(var(--inv) * 1.5px);
-  opacity: 0.35;
+.ls-dlabel-stem {
+  position: absolute;
+  left: -0.07cqw;
+  bottom: 0;
+  width: 0.14cqw;
+  height: 6.2cqw;
+  background: linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.5));
+  transform-origin: 50% 100%;
 }
-.ls-place {
-  font-family: var(--ls-serif);
-  font-weight: 700;
-  font-size: calc(var(--inv) * 27px);
-  fill: #1b1408;
-  text-anchor: middle;
-  paint-order: stroke;
-  stroke: rgba(240, 226, 190, 0.85);
-  stroke-width: calc(var(--inv) * 5px);
-  stroke-linejoin: round;
-  transform: translateY(calc(var(--inv) * -22px));
+.ls-dlabel--below .ls-dlabel-in {
+  bottom: auto;
+  top: 6.2cqw;
+}
+.ls-dlabel--below .ls-dlabel-stem {
+  bottom: auto;
+  top: 0;
+  transform-origin: 50% 0;
+}
+.ls-dlabel-dot {
+  position: absolute;
+  left: -0.45cqw;
+  top: -0.45cqw;
+  width: 0.9cqw;
+  height: 0.9cqw;
+  border-radius: 50%;
+  background: #ffd23f;
+  border: 0.15cqw solid #10141a;
+}
+/* the sources of a relief's data (its imagery's licence asks for it), small in a top corner */
+.ls-dcredit {
+  position: absolute;
+  top: 0.8cqw;
+  right: 1cqw;
+  color: rgba(255, 255, 255, 0.62);
+  font: 500 0.72cqw/1.2 system-ui, sans-serif;
+  text-shadow: 0 0 0.3cqw rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.ls-dcredit:empty {
+  display: none;
+}
+.ls-dstats {
+  position: absolute;
+  top: 1cqw;
+  left: 1cqw;
+  padding: 0.35cqw 0.7cqw;
+  border-radius: 0.3cqw;
+  background: rgba(0, 0, 0, 0.55);
+  color: #b8f0b0;
+  font: 600 0.95cqw/1.3 ui-monospace, Consolas, monospace;
+  pointer-events: none;
+}
+
+/* haze drifting over the map, two layers at two speeds. (No blend mode: the haze is white, its shape all in its alpha, and white
+   drawn plainly gives the very pixels "screen" would, without a blend's extra pass over the picture.) */
+.ls-haze {
+  position: absolute;
+  inset: 0 -60% 0 0;
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+  pointer-events: none;
+  will-change: transform;
+}
+.ls-haze--far {
+  opacity: 0.22;
+}
+.ls-haze--near {
+  opacity: 0.16;
+  background-size: auto 140%;
+}
+
+/* the big year over the darkened map */
+.ls-year-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 70% at 50% 50%, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.8));
+  visibility: hidden;
+}
+.ls-year {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-ls-serif), "Times New Roman", serif;
+  font-weight: 500;
+  font-size: 27cqw;
+  font-variant-numeric: lining-nums;
+  letter-spacing: 0.02em;
+  color: #f4f1ea;
+  text-shadow: 0 1cqw 4cqw rgba(0, 0, 0, 0.6);
+  visibility: hidden;
 }
 
 /* the cards beside the map */
@@ -270,13 +576,15 @@
 }
 .ls-card {
   position: absolute;
-  top: 5cqw;
-  width: 26cqw;
-  padding: 1.8cqw 2cqw;
-  border-radius: 0.8cqw;
-  background: rgba(16, 18, 19, 0.92);
-  border: 1px solid rgba(239, 230, 210, 0.12);
-  box-shadow: 0 1.2cqw 3cqw rgba(0, 0, 0, 0.45);
+  top: 4.5cqw;
+  width: 22cqw;
+  padding: 1.3cqw 1.6cqw;
+  border-radius: 0.5cqw;
+  /* (no backdrop blur: over a moving map it is redone on every frame; a denser shade reads as well) */
+  background: linear-gradient(rgba(12, 14, 16, 0.84), rgba(12, 14, 16, 0.72));
+  border: 1px solid rgba(239, 230, 210, 0.1);
+  border-top: 0.15cqw solid var(--ls-gold);
+  box-shadow: 0 1cqw 2.6cqw rgba(0, 0, 0, 0.35);
 }
 .ls-card--start {
   inset-inline-start: 4cqw;
@@ -299,7 +607,7 @@
   font-size: 1.5cqw;
 }
 .ls-card-title {
-  font-size: 2.9cqw;
+  font-size: 2.4cqw;
   font-weight: 600;
   line-height: 1.15;
 }
@@ -665,4 +973,20 @@
   .ls-player--full .ls-controls {
     transition: none;
   }
+}
+
+/* a painted map waits under this (the dark it rises from) until the world's picture is on the graphics card, so a first showing,
+   before anything is loaded, never shows holes where tiles will be */
+.ls-map-wait {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 60% at 50% 50%, #0b0f12, #000);
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.ls-map-wait--off {
+  opacity: 0;
+}
+.ls-map-wait--now {
+  transition: none;
 }

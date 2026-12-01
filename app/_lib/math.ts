@@ -1,31 +1,61 @@
 // Turns LaTeX (typed in MathLive) into a self-contained SVG drawing with MathJax,
 // so equations can be drawn on the canvas and printed in the PDF.
+import type { MathReply, MathRequest } from "./math.worker";
+import type { Converter } from "./mathjaxConvert";
 
-type Converter = (latex: string, display?: boolean) => string;
-let converter: Promise<Converter> | null = null;
+// LaTeX -> the SVG's text. MathJax runs in a background thread (math.worker.ts), so drawing the exam's equations never freezes
+// the page. Without workers (tests), or when the worker cannot start or breaks, it runs in the page as it used to (same drawing).
+type Convert = (latex: string, display: boolean) => Promise<string>;
+let convert: Convert | null = null;
 
-// Load MathJax only the first time an equation is used (it is big).
-function getConverter(): Promise<Converter> {
-  converter ??= (async () => {
-    // MathJax reads its version from this global; without it, it calls Node's `require` and fails in the app.
-    (globalThis as { PACKAGE_VERSION?: string }).PACKAGE_VERSION ??= "3.2.1";
-    const [{ mathjax }, { TeX }, { SVG }, { liteAdaptor }, { RegisterHTMLHandler }, { AllPackages }] = await Promise.all([
-      import("mathjax-full/js/mathjax.js"),
-      import("mathjax-full/js/input/tex.js"),
-      import("mathjax-full/js/output/svg.js"),
-      import("mathjax-full/js/adaptors/liteAdaptor.js"),
-      import("mathjax-full/js/handlers/html.js"),
-      import("mathjax-full/js/input/tex/AllPackages.js"),
-    ]);
-    const adaptor = liteAdaptor();
-    RegisterHTMLHandler(adaptor);
-    const doc = mathjax.document("", {
-      InputJax: new TeX({ packages: AllPackages }),
-      OutputJax: new SVG({ fontCache: "none" }), // no shared glyphs: each svg stands alone
+// In the page: MathJax loaded the first time an equation is used (it is big).
+let inPage: Promise<Converter> | null = null;
+const convertInPage: Convert = async (latex, display) => {
+  inPage ??= import("./mathjaxConvert").then((m) => m.makeConverter());
+  return (await inPage)(latex, display);
+};
+
+function startWorker(): Convert {
+  let worker: Worker;
+  try {
+    worker = new Worker(new URL("./math.worker.ts", import.meta.url), { type: "module" });
+  } catch {
+    return convertInPage;
+  }
+  let broken = false;
+  let next = 0;
+  const waiting = new Map<number, { req: MathRequest; resolve: (svg: string) => void; reject: (e: Error) => void }>();
+  // the worker could not start or broke: what was waiting, and everything after, is drawn in the page
+  const fallBack = () => {
+    if (broken) return;
+    broken = true;
+    worker.terminate();
+    for (const { req, resolve, reject } of waiting.values()) convertInPage(req.latex, req.display).then(resolve, reject);
+    waiting.clear();
+  };
+  worker.onerror = fallBack;
+  worker.onmessageerror = fallBack;
+  worker.onmessage = (e: MessageEvent<MathReply>) => {
+    const r = e.data;
+    const w = waiting.get(r.id);
+    if (!w) return;
+    waiting.delete(r.id);
+    if ("svg" in r) w.resolve(r.svg);
+    else w.reject(new Error(r.error));
+  };
+  return (latex, display) => {
+    if (broken) return convertInPage(latex, display);
+    return new Promise<string>((resolve, reject) => {
+      const req: MathRequest = { id: next++, latex, display };
+      waiting.set(req.id, { req, resolve, reject });
+      worker.postMessage(req);
     });
-    return (latex: string, display = true) => adaptor.innerHTML(doc.convert(latex, { display }));
-  })();
-  return converter;
+  };
+}
+
+function getConvert(): Convert {
+  convert ??= typeof window !== "undefined" && typeof Worker !== "undefined" ? startWorker() : convertInPage;
+  return convert;
 }
 
 export interface RenderedEquation {
@@ -40,15 +70,13 @@ const fillPlaceholders = (latex: string) =>
   latex.replace(/\\placeholder(?:\[[^\]]*\])?\{([^{}]*)\}/g, (_, inner: string) => (inner.trim() ? inner : "{\\color{#a1a1aa}{\\square}}"));
 
 export async function renderEquation(latex: string): Promise<RenderedEquation> {
-  const convert = await getConverter();
   // An empty equation shows a light hint box, so it can still be seen and clicked on the page.
-  return sized(convert(fillPlaceholders(latex).trim() || "\\color{#a1a1aa}{\\boxed{\\text{ Équation }}}"));
+  return sized(await getConvert()(fillPlaceholders(latex).trim() || "\\color{#a1a1aa}{\\boxed{\\text{ Équation }}}", true));
 }
 
 // A formula in a line of text (inlineMath.ts): drawn the way it is in a sentence (fractions and limits kept small).
 export async function renderInlineEquation(latex: string): Promise<RenderedEquation> {
-  const convert = await getConverter();
-  return sized(convert(fillPlaceholders(latex), false));
+  return sized(await getConvert()(fillPlaceholders(latex), false));
 }
 
 function sized(drawn: string): RenderedEquation {

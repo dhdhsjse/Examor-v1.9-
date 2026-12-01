@@ -21,10 +21,44 @@ const files = labFiles<never>("Examor lesson");
 const INDEX = "imported/index.json";
 const fileOf = (id: string) => `imported/${id}.json`;
 
-/** a narration path written relative to the lesson's folder made absolute (the app's lessons only; imported ones need full links) */
+/** the shared world maps' indexes, each read once */
+const worlds = new Map<string, Promise<NonNullable<NonNullable<Lesson["map"]>["tiles"]> | null>>();
+/** a lesson that names a shared world map (`map.world`) gets that map's tiles, read from its own index.json, so the lesson file
+ * never holds a copy that a new picture of the world would leave behind */
+async function withWorld(lesson: Lesson): Promise<Lesson> {
+  const name = lesson.map?.world;
+  if (!lesson.map || !name || lesson.map.tiles) return lesson;
+  const dir = `${BUILT_IN}maps/${name}/`;
+  if (!worlds.has(name))
+    worlds.set(
+      name,
+      fetch(dir + "index.json")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((index) => (index ? { ...index, dir } : null))
+        .catch(() => null),
+    );
+  const tiles = await worlds.get(name)!;
+  return tiles ? { ...lesson, map: { ...lesson.map, tiles } } : lesson;
+}
+
+/** the paths written relative to the lesson's folder (narration, sounds, the map's pictures) made absolute (the app's lessons only;
+ * imported ones need full links) */
 function withBase(lesson: Lesson, base: string): Lesson {
   const abs = (u: string) => (/^([a-z][a-z0-9+.-]*:|\/)/i.test(u) ? u : base + u);
-  return { ...lesson, scenes: lesson.scenes.map((s) => (s.type !== "checkpoint" && s.audio ? { ...s, audio: abs(s.audio) } : s)) };
+  const map = lesson.map && {
+    ...lesson.map,
+    ...(lesson.map.tiles && { tiles: { ...lesson.map.tiles, dir: abs(lesson.map.tiles.dir) } }),
+    ...(lesson.map.haze && { haze: abs(lesson.map.haze) }),
+  };
+  return {
+    ...lesson,
+    map,
+    scenes: lesson.scenes.map((s) =>
+      s.type === "checkpoint"
+        ? s
+        : { ...s, ...(s.audio && { audio: abs(s.audio) }), ...(s.sounds && { sounds: s.sounds.map((x) => ({ ...x, src: abs(x.src) })) }) },
+    ),
+  };
 }
 
 /** the app's own lessons, and what is wrong with any that could not be read */
@@ -50,7 +84,7 @@ async function loadBuiltIn(): Promise<{ entries: Entry[]; errors: string[] }> {
   );
   const entries: Entry[] = [];
   for (const { name, parsed } of read) {
-    if (parsed.ok) entries.push({ lesson: withBase(parsed.lesson, BUILT_IN), source: "app" });
+    if (parsed.ok) entries.push({ lesson: withBase(await withWorld(parsed.lesson), BUILT_IN), source: "app" });
     else errors.push(`${name}: ${parsed.errors[0]}`);
   }
   return { entries, errors };
@@ -65,7 +99,7 @@ async function loadImported(): Promise<Entry[]> {
   const out: Entry[] = [];
   for (const id of await importedIds()) {
     const parsed = parseLesson(await store.readJson<unknown>(fileOf(id)));
-    if (parsed.ok) out.push({ lesson: parsed.lesson, source: "imported" });
+    if (parsed.ok) out.push({ lesson: await withWorld(parsed.lesson), source: "imported" });
   }
   return out;
 }
@@ -90,7 +124,7 @@ export async function importLesson(appIds: ReadonlySet<string>): Promise<ImportR
   const ids = await importedIds();
   await store.writeJson(fileOf(lesson.id), lesson, { backup: false });
   if (!ids.includes(lesson.id)) await store.writeJson(INDEX, [...ids, lesson.id]);
-  return { ok: true, lesson, replaced: ids.includes(lesson.id) };
+  return { ok: true, lesson: await withWorld(lesson), replaced: ids.includes(lesson.id) };
 }
 
 export async function removeImported(id: string): Promise<void> {

@@ -1,5 +1,5 @@
 import { problems } from "./progress";
-import { SUBJECTS, type Lesson, type LonLat } from "./types";
+import { DIORAMA_PATHS, DIORAMAS, SUBJECTS, type Lesson, type LonLat } from "./types";
 
 // A lesson file read from anywhere (the app's own files, or one the user imports) is only played once it is known to be a lesson:
 // every field of the right kind, then its content consistent (core/progress.ts `problems`). The errors say where, for whoever wrote it.
@@ -47,10 +47,19 @@ export function parseLesson(raw: unknown): Parsed {
     if (!Array.isArray(o[k])) return bad(where, `"${k}" must be a list`);
     (o[k] as unknown[]).forEach((x, i) => (isObj(x) ? each(x, `${where} ${k} ${i + 1}`) : bad(where, `${k} ${i + 1} must be an object`)));
   };
+  const color = (o: Record<string, unknown>, where: string) => {
+    if (o.color !== undefined && (typeof o.color !== "string" || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(o.color))) bad(where, '"color" must be like "#d9a441"');
+  };
   const camera = (v: unknown, where: string) => {
     if (!isObj(v)) return bad(where, "must be { center, span }");
     point(v.center, `${where} center`);
     if (typeof v.span !== "number" || !(v.span > 0)) bad(where, '"span" must be a number above 0');
+    num(v, "tilt", where);
+    num(v, "rotate", where);
+    if (typeof v.tilt === "number" && (v.tilt < 0 || v.tilt > 60)) bad(where, '"tilt" must be from 0 to 60 degrees');
+  };
+  const ease = (o: Record<string, unknown>, where: string) => {
+    if (o.ease !== undefined && o.ease !== "smooth" && o.ease !== "whip" && o.ease !== "gentle" && o.ease !== "arrive") bad(where, '"ease" must be "smooth", "whip", "gentle" or "arrive"');
   };
 
   if (!isObj(raw)) return { ok: false, errors: ["the file is not a lesson (it must be one JSON object)"] };
@@ -67,6 +76,7 @@ export function parseLesson(raw: unknown): Parsed {
     else {
       bool(L.settings, "skipAhead", "settings");
       bool(L.settings, "requireAnswers", "settings");
+      bool(L.settings, "sounds", "settings");
     }
   }
 
@@ -74,7 +84,33 @@ export function parseLesson(raw: unknown): Parsed {
     if (!isObj(L.map)) bad("lesson", '"map" must be an object');
     else {
       const M = L.map;
+      if (M.look !== undefined && M.look !== "parchment" && M.look !== "atlas") bad("map", '"look" must be "parchment" or "atlas"');
+      str(M, "haze", "map", true);
+      if (M.world !== undefined && (typeof M.world !== "string" || !/^[a-z0-9-]+$/.test(M.world)))
+        bad("map", '"world" must be the name of a shared world map, like "earth"');
+      if (M.tiles !== undefined) {
+        const T = M.tiles;
+        if (!isObj(T) || typeof T.dir !== "string" || !isObj(T.world) || typeof T.world.src !== "string" || !Array.isArray(T.levels))
+          bad("map", '"tiles" must be { dir, world: { src, ppd }, levels }');
+        else
+          objList(T, "levels", "map tiles", (l, lw) => {
+            num(l, "z", lw, false);
+            num(l, "ppd", lw, false);
+            num(l, "deg", lw, false);
+            strList(l, "tiles", lw, false);
+          });
+        if (isObj(T)) str(T, "credit", "map tiles", true);
+      }
+      objList(M, "labels", "map", (l, lw) => {
+        str(l, "text", lw);
+        point(l.at, `${lw} at`);
+        num(l, "size", lw);
+        num(l, "rotate", lw);
+        if (l.kind !== undefined && l.kind !== "sea" && l.kind !== "land") bad(lw, '"kind" must be "sea" or "land"');
+      });
       lines(M, "water", "map", 3, false);
+      lines(M, "land", "map", 3);
+      lines(M, "borders", "map", 2);
       lines(M, "islands", "map", 3);
       lines(M, "rivers", "map", 2);
       if (!isObj(M.regions)) bad("map", '"regions" must be an object');
@@ -85,8 +121,12 @@ export function parseLesson(raw: unknown): Parsed {
             bad(w, "must be an object");
             continue;
           }
-          line(r.shape, `${w} shape`, 3);
+          // one outline, or a list of outlines
+          if (Array.isArray(r.shape) && Array.isArray(r.shape[0]) && Array.isArray(r.shape[0][0]))
+            r.shape.forEach((ring: unknown, j: number) => line(ring, `${w} shape ${j + 1}`, 3));
+          else line(r.shape, `${w} shape`, 3);
           point(r.from, `${w} from`);
+          bool(r, "hatch", w);
           if (typeof r.color !== "string" || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(r.color)) bad(w, '"color" must be like "#d9a441"');
           if (r.label !== undefined) {
             if (!isObj(r.label)) bad(w, '"label" must be { text, at }');
@@ -120,6 +160,11 @@ export function parseLesson(raw: unknown): Parsed {
         str(s, "caption", w, true);
         str(s, "audio", w, true);
         num(s, "hold", w);
+        objList(s, "sounds", w, (x, xw) => {
+          str(x, "src", xw);
+          num(x, "at", xw, false);
+          num(x, "volume", xw);
+        });
       }
       switch (s.type) {
         case "title":
@@ -139,6 +184,18 @@ export function parseLesson(raw: unknown): Parsed {
             if (s.camera.to !== undefined) camera(s.camera.to, `${w} camera to`);
             num(s.camera, "at", `${w} camera`);
             num(s.camera, "duration", `${w} camera`);
+            ease(s.camera, `${w} camera`);
+            objList(s.camera, "then", `${w} camera`, (m, mw) => {
+              camera(m.to, `${mw} to`);
+              num(m, "at", mw, false);
+              num(m, "duration", mw);
+              ease(m, mw);
+            });
+          }
+          if (s.intro !== undefined && s.intro !== "rise" && s.intro !== "none") bad(w, '"intro" must be "rise" or "none"');
+          if (s.outro !== undefined) {
+            if (!isObj(s.outro) || (s.outro.kind !== "dive" && s.outro.kind !== "clouds")) bad(w, '"outro" must be { kind: "dive" or "clouds", at? }');
+            else num(s.outro, "at", `${w} outro`);
           }
           strList(s, "shown", w);
           strList(s, "known", w);
@@ -152,6 +209,130 @@ export function parseLesson(raw: unknown): Parsed {
             str(c, "text", cw, true);
             if (c.side !== undefined && c.side !== "start" && c.side !== "end") bad(cw, '"side" must be "start" or "end"');
           });
+          if (s.year !== undefined) {
+            if (!isObj(s.year)) bad(w, '"year" must be { text, at?, until? }');
+            else {
+              str(s.year, "text", `${w} year`);
+              num(s.year, "at", `${w} year`);
+              num(s.year, "until", `${w} year`);
+            }
+          }
+          if (s.focus !== undefined) {
+            if (!isObj(s.focus)) bad(w, '"focus" must be { keep, at? }');
+            else {
+              strList(s.focus, "keep", `${w} focus`, false);
+              num(s.focus, "at", `${w} focus`);
+            }
+          }
+          objList(s, "lines", w, (l, lw) => {
+            line(l.points, `${lw} points`, 2);
+            num(l, "at", lw);
+            num(l, "duration", lw);
+            num(l, "bend", lw);
+            bool(l, "arrow", lw);
+            color(l, lw);
+            if (l.label !== undefined) {
+              if (!isObj(l.label)) bad(lw, '"label" must be { text, at }');
+              else {
+                str(l.label, "text", `${lw} label`);
+                point(l.label.at, `${lw} label at`);
+              }
+            }
+          });
+          objList(s, "pulses", w, (p, pw) => (str(p, "place", pw), num(p, "at", pw), num(p, "count", pw), bool(p, "big", pw), color(p, pw)));
+          objList(s, "points", w, (p, pw) => (str(p, "place", pw), str(p, "title", pw), str(p, "n", pw, true), num(p, "at", pw), bool(p, "below", pw)));
+          break;
+        case "diorama": {
+          const anchors: readonly string[] | undefined = (DIORAMAS as Record<string, readonly string[]>)[s.model as string];
+          if (!anchors) bad(w, `"model" must be ${Object.keys(DIORAMAS).map((x) => `"${x}"`).join(", ")}`);
+          const dcam = (v: unknown, cw: string) => {
+            if (!isObj(v)) return bad(cw, "must be { look, dist, tilt?, turn?, fov? }");
+            if (!Array.isArray(v.look) || v.look.length !== 2 || !v.look.every((n) => typeof n === "number" && Number.isFinite(n))) bad(cw, '"look" must be [east, south] in metres');
+            if (typeof v.dist !== "number" || !(v.dist > 0)) bad(cw, '"dist" must be a number above 0');
+            num(v, "tilt", cw);
+            num(v, "turn", cw);
+            num(v, "fov", cw);
+            if (typeof v.tilt === "number" && (v.tilt < 0 || v.tilt > 80)) bad(cw, '"tilt" must be from 0 to 80 degrees');
+            if (typeof v.fov === "number" && (v.fov < 15 || v.fov > 90)) bad(cw, '"fov" must be from 15 to 90 degrees');
+          };
+          if (!isObj(s.camera)) bad(w, '"camera" must be { from, to?, at?, duration? }');
+          else {
+            dcam(s.camera.from, `${w} camera from`);
+            if (s.camera.to !== undefined) dcam(s.camera.to, `${w} camera to`);
+            num(s.camera, "at", `${w} camera`);
+            num(s.camera, "duration", `${w} camera`);
+            ease(s.camera, `${w} camera`);
+            objList(s.camera, "then", `${w} camera`, (m, mw) => (dcam(m.to, `${mw} to`), num(m, "at", mw, false), num(m, "duration", mw), ease(m, mw)));
+          }
+          if (s.intro !== undefined && s.intro !== "rise" && s.intro !== "clouds") bad(w, '"intro" must be "rise" or "clouds"');
+          if (s.outro !== undefined) {
+            if (!isObj(s.outro) || (s.outro.kind !== "dive" && s.outro.kind !== "clouds")) bad(w, '"outro" must be { kind: "dive" or "clouds", at? }');
+            else num(s.outro, "at", `${w} outro`);
+          }
+          bool(s, "stats", w);
+          objList(s, "labels", w, (l, lw) => {
+            str(l, "anchor", lw);
+            if (anchors && typeof l.anchor === "string" && !anchors.includes(l.anchor)) bad(lw, `"anchor" must be one of ${anchors.join(", ")}`);
+            str(l, "text", lw);
+            str(l, "kicker", lw, true);
+            num(l, "at", lw);
+            num(l, "until", lw);
+          });
+          const paths: readonly string[] = (DIORAMA_PATHS as Record<string, readonly string[]>)[s.model as string] ?? [];
+          objList(s, "lines", w, (l, lw) => {
+            str(l, "path", lw);
+            if (anchors && typeof l.path === "string" && !paths.includes(l.path))
+              bad(lw, paths.length ? `"path" must be one of ${paths.join(", ")}` : `"path": the model "${s.model}" has no lines`);
+            num(l, "at", lw);
+            num(l, "duration", lw);
+            color(l, lw);
+          });
+          objList(s, "pulses", w, (p, pw) => {
+            str(p, "anchor", pw);
+            if (anchors && typeof p.anchor === "string" && !anchors.includes(p.anchor)) bad(pw, `"anchor" must be one of ${anchors.join(", ")}`);
+            num(p, "at", pw);
+            num(p, "count", pw);
+            color(p, pw);
+          });
+          objList(s, "cards", w, (c, cw) => {
+            num(c, "at", cw, false);
+            num(c, "until", cw);
+            str(c, "kicker", cw, true);
+            str(c, "title", cw);
+            str(c, "text", cw, true);
+            if (c.side !== undefined && c.side !== "start" && c.side !== "end") bad(cw, '"side" must be "start" or "end"');
+          });
+          break;
+        }
+        case "compare":
+          str(s, "title", w, true);
+          num(s, "step", w);
+          if (s.order !== undefined && s.order !== "pairs" && s.order !== "sides") bad(w, '"order" must be "pairs" or "sides"');
+          if (!Array.isArray(s.sides) || s.sides.length !== 2) bad(w, '"sides" must be a list of two columns');
+          else
+            objList(s, "sides", w, (c, cw) => {
+              str(c, "title", cw);
+              str(c, "kicker", cw, true);
+              color(c, cw);
+              num(c, "at", cw);
+              strList(c, "items", cw);
+              if (c.person !== undefined) {
+                if (!isObj(c.person)) bad(cw, '"person" must be { name, role?, image? }');
+                else {
+                  str(c.person, "name", `${cw} person`);
+                  str(c.person, "role", `${cw} person`, true);
+                  str(c.person, "image", `${cw} person`, true);
+                }
+              }
+              if (c.count !== undefined) {
+                if (!isObj(c.count)) bad(cw, '"count" must be { from, to, label? }');
+                else {
+                  num(c.count, "from", `${cw} count`, false);
+                  num(c.count, "to", `${cw} count`, false);
+                  str(c.count, "label", `${cw} count`, true);
+                }
+              }
+            });
           break;
         case "checkpoint":
           str(s, "question", w);
@@ -161,7 +342,7 @@ export function parseLesson(raw: unknown): Parsed {
           str(s, "replay", w, true);
           break;
         default:
-          bad(w, '"type" must be "title", "map", "timeline" or "checkpoint"');
+          bad(w, '"type" must be "title", "map", "diorama", "timeline", "compare" or "checkpoint"');
       }
     });
 

@@ -1,11 +1,12 @@
 import type { Asset } from "./library";
 import { keepStorage, readJson, writeJson } from "./appStore";
 import { newId } from "./id";
+import { isTauri } from "./isTauri";
 import { hasContent, keepExam, syncExam } from "./myExams";
 import type { ExamDoc } from "./types";
 
-// True when running inside the Tauri desktop window (not a normal browser).
-export const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+// True when running inside the Tauri desktop window (not a normal browser). It lives in isTauri.ts; kept here for the editor's imports.
+export { isTauri };
 
 interface FileFilter {
   name: string;

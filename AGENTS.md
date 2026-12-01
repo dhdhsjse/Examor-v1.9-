@@ -7,3 +7,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Video lessons (/lessons)
+
+Making or changing a lesson: follow `app/_lessons/README.md` (section 1, the steps) and the subject's guide in `app/_lessons/styles/`.
+3D (diorama) scenes and anything in `app/_lessons/player/diorama/`: follow `app/_lessons/player/diorama/PERFORMANCE.md`;
+`npm run check:diorama` must pass.

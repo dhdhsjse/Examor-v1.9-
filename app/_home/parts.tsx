@@ -73,4 +73,4 @@ export function BackArrow() {
 
 /** the delay of the n-th part of the entrance */
 export const rise = (n: number) =>
-  ({ "--d": `${n * 90}ms` }) as React.CSSProperties;
+  ({ "--d": `${n * 45}ms` }) as React.CSSProperties;

@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { enterFullscreen, exitFullscreen } from "@/app/_labkit/fullscreen";
 
 // The screen's layout: whether the side panels (Properties, the components' shelf) are shown — kept for next time — and
 // full screen (the browser's, as in the physics Lab: it needs no permission in the desktop app).
@@ -44,12 +45,8 @@ export const usePanels = () => useSyncExternalStore(panels.subscribe, get, () =>
 
 /** full screen on or off */
 export async function toggleFullscreen() {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen();
-  } catch {
-    // (refused: nothing to do)
-  }
+  if (document.fullscreenElement) await exitFullscreen();
+  else await enterFullscreen();
 }
 
 export function useFullscreen(): boolean {

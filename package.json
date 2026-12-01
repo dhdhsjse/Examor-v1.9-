@@ -12,7 +12,8 @@
     "test": "vitest run",
     "check:molecules": "tsx scripts/check-molecules.mts",
     "gen:isomers": "tsx scripts/gen-isomers.mts",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "check:diorama": "tsx scripts/check-diorama-perf.mts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -50,6 +51,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",

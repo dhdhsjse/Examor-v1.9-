@@ -29,18 +29,15 @@ export function createRdkitEngine(load: () => Promise<MainModule>): ChemEngine {
     }
   };
 
-  // Heavy-atom molecule -> molfile with explicit hydrogens, plus the depiction WITHOUT hydrogens for the skeletal
-  // formula (with hydrogens in the way the chains come out straight). Hydrogens are added after the heavy atoms,
-  // so atom i of one block is atom i of the other.
   const explicitH = (m: Mol): MolGraph => {
-    const g = parseMolfile(m.add_hs());
+    const withH = m.add_hs();
+    let heavy: string | null = null;
     try {
-      const heavy = parseMolfile(m.get_molblock());
-      if (heavy.atoms.length <= g.atoms.length) heavy.atoms.forEach((a, i) => ((g.atoms[i].sx = a.x), (g.atoms[i].sy = a.y)));
+      heavy = m.get_molblock();
     } catch {
       // no second depiction: the skeletal formula falls back to the first one
     }
-    return g;
+    return withSkeletalPositions(withH, heavy);
   };
 
   return {
@@ -75,4 +72,19 @@ export function createRdkitEngine(load: () => Promise<MainModule>): ChemEngine {
     valence,
     perceiveRings,
   };
+}
+
+// Heavy-atom molecule -> molfile with explicit hydrogens (`withH`), plus the depiction WITHOUT hydrogens (`heavy`) for the
+// skeletal formula (with hydrogens in the way the chains come out straight). Hydrogens are added after the heavy atoms, so atom i
+// of one block is atom i of the other. Also used with the two molfiles RDKit writes in the background thread (rdkitWorker.ts).
+export function withSkeletalPositions(withH: string, heavy: string | null): MolGraph {
+  const g = parseMolfile(withH);
+  if (heavy === null) return g;
+  try {
+    const h = parseMolfile(heavy);
+    if (h.atoms.length <= g.atoms.length) h.atoms.forEach((a, i) => ((g.atoms[i].sx = a.x), (g.atoms[i].sy = a.y)));
+  } catch {
+    // no second depiction: the skeletal formula falls back to the first one
+  }
+  return g;
 }

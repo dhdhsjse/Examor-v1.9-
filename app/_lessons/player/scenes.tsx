@@ -2,15 +2,14 @@
 
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { useId, useRef } from "react";
-import { pathOf, project, reachOf, scaleOf, transformOf, VIEW_H, VIEW_W } from "../core/geo";
-import type { Camera, MapData, MapScene, TimelineScene, TitleScene } from "../core/types";
+import { useRef } from "react";
+import type { CompareScene, TimelineScene, TitleScene } from "../core/types";
 
 gsap.registerPlugin(useGSAP);
 
-// The animated scenes. Each one builds its animation as one paused GSAP timeline and hands it to the player, which plays, pauses and
-// times it (and so the whole lesson); the scenes themselves never decide when to go on. Everything is drawn inside a 16:9 stage, sized in
-// `cqw` (hundredths of the stage's width) so a lesson looks the same at any window size.
+// The animated scenes (the map scene is in MapView.tsx). Each one builds its animation as one paused GSAP timeline and hands it to the
+// player, which plays, pauses and times it (and so the whole lesson); the scenes themselves never decide when to go on. Everything is
+// drawn inside a 16:9 stage, sized in `cqw` (hundredths of the stage's width) so a lesson looks the same at any window size.
 
 export type OnTimeline = (tl: gsap.core.Timeline) => void;
 type Dir = "ltr" | "rtl";
@@ -20,10 +19,11 @@ export function TitleView({ scene, onTimeline }: { scene: TitleScene; onTimeline
   useGSAP(
     () => {
       const tl = gsap.timeline({ paused: true });
+      rise(tl, root.current!);
       tl.from(".ls-title-rule", { scaleX: 0, duration: 1, ease: "power2.inOut" }, 0)
         .from(".ls-kicker", { autoAlpha: 0, y: 14, duration: 0.7, ease: "power2.out" }, 0.3)
         // whole words (letters would break Arabic's joined writing)
-        .from(".ls-word", { autoAlpha: 0, y: "0.35em", filter: "blur(10px)", duration: 1, stagger: 0.16, ease: "power3.out" }, 0.6);
+        .from(".ls-word", { autoAlpha: 0, y: "0.35em", duration: 1, stagger: 0.16, ease: "power3.out" }, 0.6);
       onTimeline(tl);
     },
     { scope: root },
@@ -49,11 +49,14 @@ export function TimelineView({ scene, dir, onTimeline }: { scene: TimelineScene;
   useGSAP(
     () => {
       const tl = gsap.timeline({ paused: true });
+      rise(tl, root.current!);
       const lineTime = 0.45 * n;
+      const every = lineTime / Math.max(1, n - 1);
       tl.from(".ls-tl-title", { autoAlpha: 0, y: 16, duration: 0.8, ease: "power2.out" }, 0)
         .from(".ls-tl-line", { scaleX: 0, transformOrigin: dir === "rtl" ? "right center" : "left center", duration: lineTime, ease: "none" }, 0.5)
         // each event shows as the line reaches it
-        .from(".ls-tl-ev", { autoAlpha: 0, y: 10, duration: 0.5, stagger: lineTime / Math.max(1, n - 1), ease: "power2.out" }, 0.45);
+        .from(".ls-tl-ev", { autoAlpha: 0, y: 10, duration: 0.5, stagger: every, ease: "power2.out" }, 0.45);
+
       if (scene.highlight !== undefined) tl.to(`.ls-tl-ev[data-i="${scene.highlight}"]`, { "--hl": 1, duration: 0.8, ease: "power2.out" }, ">0.2");
       onTimeline(tl);
     },
@@ -76,56 +79,50 @@ export function TimelineView({ scene, dir, onTimeline }: { scene: TimelineScene;
   );
 }
 
-const LAND_EXTENT = pathOf([
-  [-20, 70],
-  [100, 70],
-  [100, -20],
-  [-20, -20],
-]);
+const GOLD = "#d9a441";
 
-export function MapView({ scene, map, dir, onTimeline }: { scene: MapScene; map: MapData; dir: Dir; onTimeline: OnTimeline }) {
+export function CompareView({ scene, onTimeline }: { scene: CompareScene; onTimeline: OnTimeline }) {
   const root = useRef<HTMLDivElement>(null);
-  const world = useRef<SVGGElement>(null);
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const growing = (scene.regions ?? []).map((r) => r.region);
-  const regions = [...(scene.shown ?? []).filter((r) => !growing.includes(r)), ...growing];
-  const appearing = (scene.places ?? []).map((p) => p.place);
-  const places = [...(scene.known ?? []).filter((p) => !appearing.includes(p)), ...appearing];
+  const step = scene.step ?? 1.4;
+  const [a, b] = scene.sides;
+  const na = a.items?.length ?? 0;
+  // when each column comes in, and each of its points
+  const startA = a.at ?? 0.3;
+  const startB = b.at ?? (scene.order === "sides" ? startA + 1.2 + na * step + 0.4 : 0.65);
+  const extraA = (a.person ? 0.6 : 0) + (a.count ? 2.6 : 0);
+  const extraB = (b.person ? 0.6 : 0) + (b.count ? 2.6 : 0);
+  const itemAt = (j: number, i: number) => {
+    if (scene.order === "sides") return (j ? startB + extraB : startA + extraA) + 1.1 + i * step;
+    const base = Math.max(startA + extraA, startB + extraB) + 1.1;
+    return base + (2 * i + j) * step;
+  };
 
   useGSAP(
     () => {
       const tl = gsap.timeline({ paused: true });
-      const g = world.current!;
-      const { from, to, at = 0, duration = 4 } = scene.camera;
-      const cam = { lon: from.center[0], lat: from.center[1], span: from.span };
-      const apply = () => {
-        const c: Camera = { center: [cam.lon, cam.lat], span: cam.span };
-        g.setAttribute("transform", transformOf(c));
-        // labels and dots keep their size on screen whatever the zoom
-        g.style.setProperty("--inv", String(1 / scaleOf(c)));
-      };
-      apply();
-      if (to) tl.to(cam, { lon: to.center[0], lat: to.center[1], span: to.span, duration, ease: "power2.inOut", onUpdate: apply }, at);
-
-      for (const r of scene.regions ?? []) {
-        const def = map.regions[r.region];
-        const t = r.at ?? 0;
-        const d = r.duration ?? 3;
-        tl.fromTo(`[data-clip="${r.region}"]`, { attr: { r: 0 } }, { attr: { r: reachOf(def.from, def.shape) }, duration: d, ease: "power1.inOut" }, t);
-        tl.from(`[data-region="${r.region}"] .ls-region-edge`, { opacity: 0, duration: 0.6 }, t);
-        if (def.label) tl.from(`[data-rlabel="${r.region}"]`, { autoAlpha: 0, duration: 1 }, t + d * 0.7);
-      }
-      for (const p of scene.places ?? []) {
-        const t = p.at ?? 0;
-        tl.from(`[data-place="${p.place}"] .ls-dot`, { scale: 0, transformOrigin: "50% 50%", duration: 0.55, ease: "back.out(3)" }, t);
-        tl.from(`[data-place="${p.place}"] .ls-ring`, { scale: 0.2, opacity: 0.9, transformOrigin: "50% 50%", duration: 1.2, ease: "power2.out" }, t);
-        tl.from(`[data-place="${p.place}"] text`, { autoAlpha: 0, duration: 0.6 }, t + 0.15);
-      }
-      (scene.cards ?? []).forEach((c, i) => {
-        const fromStart = (c.side ?? "end") === "start";
-        const x = fromStart === (dir === "ltr") ? -40 : 40;
-        tl.from(`[data-card="${i}"]`, { autoAlpha: 0, x, duration: 0.8, ease: "power3.out" }, c.at);
-        if (c.until !== undefined) tl.to(`[data-card="${i}"]`, { autoAlpha: 0, x: x / 2, duration: 0.5, ease: "power2.in" }, c.until);
+      rise(tl, root.current!);
+      tl.from(".ls-cmp-title", { autoAlpha: 0, y: 14, duration: 0.8, ease: "power2.out" }, 0);
+      scene.sides.forEach((c, j) => {
+        const t = j ? startB : startA;
+        const col = `[data-side="${j}"]`;
+        tl.from(`${col} .ls-cmp-head`, { autoAlpha: 0, y: 18, duration: 0.7, ease: "power3.out" }, t);
+        tl.from(`${col} .ls-cmp-rule`, { scaleX: 0, duration: 0.8, ease: "power2.inOut" }, t + 0.1);
+        if (c.person) {
+          tl.from(`${col} .ls-cmp-medal`, { autoAlpha: 0, scale: 0.7, duration: 0.7, ease: "back.out(2)" }, t + 0.3);
+          tl.from(`${col} .ls-cmp-plate`, { autoAlpha: 0, y: 10, duration: 0.6, ease: "power2.out" }, t + 0.6);
+        }
+        if (c.count) {
+          const el = root.current!.querySelector<HTMLElement>(`${col} .ls-cmp-num`)!;
+          const o = { v: c.count.from };
+          const show = () => (el.textContent = String(Math.round(o.v)));
+          const ct = t + (c.person ? 0.9 : 0.4);
+          tl.from(`${col} .ls-cmp-count`, { autoAlpha: 0, duration: 0.5 }, ct);
+          tl.to(o, { v: c.count.to, duration: 2.4, ease: "power2.out", onUpdate: show, onReverseComplete: show }, ct + 0.2);
+        }
+        (c.items ?? []).forEach((_, i) => {
+          const it = itemAt(j, i);
+          tl.from(`[data-item="${j}-${i}"]`, { autoAlpha: 0, y: 12, duration: 0.6, ease: "power2.out" }, it);
+        });
       });
       onTimeline(tl);
     },
@@ -133,72 +130,63 @@ export function MapView({ scene, map, dir, onTimeline }: { scene: MapScene; map:
   );
 
   return (
-    <div ref={root} className="ls-scene ls-map">
-      <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          {growing.map((r) => {
-            const [cx, cy] = project(map.regions[r].from);
-            return (
-              <clipPath key={r} id={`${uid}-${r}`}>
-                <circle data-clip={r} cx={cx} cy={cy} r={0} />
-              </clipPath>
-            );
-          })}
-        </defs>
-        <g ref={world}>
-          <path d={LAND_EXTENT} className="ls-land" />
-          {regions.map((r) => {
-            const def = map.regions[r];
-            const d = pathOf(def.shape);
-            return (
-              <g key={r} data-region={r} clipPath={growing.includes(r) ? `url(#${uid}-${r})` : undefined} style={{ "--c": def.color } as React.CSSProperties}>
-                <path d={d} className="ls-region" />
-                <path d={d} className="ls-region-edge" />
-              </g>
-            );
-          })}
-          {map.water.map((w, i) => (
-            <path key={i} d={pathOf(w)} className="ls-water" />
-          ))}
-          {(map.islands ?? []).map((w, i) => (
-            <path key={i} d={pathOf(w)} className="ls-island" />
-          ))}
-          {(map.rivers ?? []).map((w, i) => (
-            <path key={i} d={pathOf(w, false)} className="ls-river" />
-          ))}
-          {regions.map((r) => {
-            const l = map.regions[r].label;
-            if (!l) return null;
-            const [x, y] = project(l.at);
-            return (
-              <text key={r} data-rlabel={r} x={x} y={y} className="ls-rlabel" style={{ "--c": map.regions[r].color } as React.CSSProperties}>
-                {l.text}
-              </text>
-            );
-          })}
-          {places.map((p) => {
-            const [x, y] = project(map.places[p].at);
-            return (
-              <g key={p} data-place={p}>
-                <circle cx={x} cy={y} className="ls-ring" />
-                <circle cx={x} cy={y} className="ls-dot" />
-                <text x={x} y={y} className="ls-place">
-                  {map.places[p].name}
-                </text>
-              </g>
-            );
-          })}
-        </g>
-      </svg>
-      <div className="ls-cards">
-        {(scene.cards ?? []).map((c, i) => (
-          <div key={i} data-card={i} className={`ls-card ls-card--${c.side ?? "end"}`}>
-            {c.kicker && <div className="ls-card-kicker">{c.kicker}</div>}
-            <div className="ls-card-title">{c.title}</div>
-            {c.text && <div className="ls-card-text">{c.text}</div>}
+    <div ref={root} className="ls-scene ls-cmp">
+      {scene.title && <h2 className="ls-cmp-title">{scene.title}</h2>}
+      <div className="ls-cmp-cols">
+        {scene.sides.map((c, j) => (
+          <div key={j} data-side={j} className="ls-cmp-col" style={{ "--c": c.color ?? GOLD } as React.CSSProperties}>
+            <div className="ls-cmp-head">
+              {c.kicker && <div className="ls-cmp-kicker">{c.kicker}</div>}
+              <div className="ls-cmp-name-big">{c.title}</div>
+            </div>
+            <div className="ls-cmp-rule" />
+            {c.person && (
+              <div className="ls-cmp-person">
+                <div className="ls-cmp-medal">
+                  {/* a picture named by the lesson file, from anywhere: next/image's optimising does not apply (the app is exported static) */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {c.person.image ? <img src={c.person.image} alt="" /> : <Silhouette />}
+                </div>
+                <div className="ls-cmp-plate">
+                  <div className="ls-cmp-pname">{c.person.name}</div>
+                  {c.person.role && <div className="ls-cmp-role">{c.person.role}</div>}
+                </div>
+              </div>
+            )}
+            {c.count && (
+              <div className="ls-cmp-count">
+                <span className="ls-cmp-num" dir="ltr">
+                  {c.count.from}
+                </span>
+                {c.count.label && <span className="ls-cmp-unit">{c.count.label}</span>}
+              </div>
+            )}
+            {c.items && (
+              <ul className="ls-cmp-items">
+                {c.items.map((it, i) => (
+                  <li key={i} data-item={`${j}-${i}`}>
+                    {it}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         ))}
       </div>
     </div>
   );
+}
+
+/** a head and shoulders, for a person with no picture */
+const Silhouette = () => (
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="38" r="19" />
+    <path d="M14 100c2-24 17-36 36-36s34 12 36 36z" />
+  </svg>
+);
+
+/** a scene comes up out of the dark, a little large, settling into place (no hard cut from the scene before). No blur: blurring the
+ * whole picture redraws all of it on every frame, where a fade and a scale only move it. */
+function rise(tl: gsap.core.Timeline, el: HTMLElement) {
+  tl.fromTo(el, { autoAlpha: 0, scale: 1.08 }, { autoAlpha: 1, scale: 1, duration: 0.9, ease: "power3.out" }, 0);
 }
