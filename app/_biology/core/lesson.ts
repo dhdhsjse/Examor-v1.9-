@@ -13,6 +13,9 @@ export interface Tx {
 
 export type Vec3 = [number, number, number];
 
+/** the microscope the cells are seen with: light (a stained slide) or electron (every organelle) */
+export type Scope = "light" | "electron";
+
 /** a part of a phase (transcription's start, elongation and end), shown under the phase's name */
 export interface Step {
   id: string;
@@ -44,6 +47,8 @@ export interface ElementDef {
   deeper?: string | Partial<Record<string, string>>;
   /** its colour in the scene (the window's accent) */
   color: string;
+  /** a lesson about it (a button in its window), opened at a level and a moment */
+  lesson?: { lesson: string; level?: string; t?: number };
   /** a small model of it, turning in the corner window (drawn about 2 units across) */
   Mini: ComponentType;
 }
@@ -77,6 +82,34 @@ export interface Lesson {
   /** the genetic code table window: the levels it can be opened at, the codon being read at time t (and its number in
    *  the gene), and the lesson about the code (a button in the window) */
   code?: { levels: string[]; reading: (t: number) => { codon: string; n: number } | null; lesson?: string; folded?: boolean };
+  /** the microscope switch: the levels it is shown at, and the microscope each moment of the lesson is seen with (the
+   *  view turns to it at each phase; the switch changes it until the next phase) */
+  scope?: { levels: string[]; at: (t: number) => Scope };
+  /** windows of the lesson's own at the side (Chargaff's results, calculations…): at the given levels, from a moment of
+   *  the lesson on, each with its switch in the top bar */
+  panels?: {
+    id: string;
+    name: Tx;
+    icon: "chart" | "calc";
+    levels: string[];
+    Panel: ComponentType;
+    from?: number;
+    /** its table for an exam (filled, or blank for the students), if it has one */
+    table?: (lang: "en" | "fr" | "ar", blank: boolean) => { id: string; name: string; cells: string[][] };
+  }[];
+  /** the lesson's experiments, each replayable on its own: its name, its phase (or step) and the level it happens at */
+  experiments?: { id: string; name: Tx; phase: string; level: string }[];
+  /** where each phase happens: while the lesson plays, the view goes to that level when the phase begins */
+  phaseLevel?: Record<string, string>;
+  /** a comparison level opened by a button in the top bar (from the levels in `from`), with its table: one column per
+   *  thing compared, one row per part (the elements it lights, and whether each column has it: yes, no, or a word) */
+  compare?: {
+    level: string;
+    name: Tx;
+    from: string[];
+    columns: Tx[];
+    groups: { name: Tx; rows: { name: Tx; ids: string[]; has: (boolean | Tx)[] }[] }[];
+  };
 }
 
 /** the levels from the root down to this one */

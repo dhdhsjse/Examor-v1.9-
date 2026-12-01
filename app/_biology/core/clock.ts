@@ -11,11 +11,15 @@ export interface ClockState {
   playing: boolean;
   speed: number;
   duration: number;
+  /** a stretch of the lesson played alone (an experiment replayed on its own): time stays inside it */
+  range: [number, number] | null;
 }
 
 export const SPEEDS = [0.25, 0.5, 1, 2, 4] as const;
 
-let state: ClockState = { t: 0, playing: false, speed: 1, duration: 60 };
+let state: ClockState = { t: 0, playing: false, speed: 1, duration: 60, range: null };
+const lo = () => state.range?.[0] ?? 0;
+const hi = () => state.range?.[1] ?? state.duration;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((f) => f());
 
@@ -32,11 +36,15 @@ export const clock = {
   },
   /** a new lesson: back to the start, paused */
   load(duration: number) {
-    set({ t: 0, playing: false, duration });
+    set({ t: 0, playing: false, duration, range: null });
   },
   play() {
-    // at the end, play starts again from the beginning
-    set({ playing: true, t: state.t >= state.duration - 1e-3 ? 0 : state.t });
+    // at the end, play starts again from the beginning (of the stretch played alone, if any)
+    set({ playing: true, t: state.t >= hi() - 1e-3 ? lo() : state.t });
+  },
+  /** play only this stretch of the lesson (null: the whole lesson again) */
+  setRange(range: [number, number] | null) {
+    set({ range, t: range ? Math.min(Math.max(state.t, range[0]), range[1]) : state.t });
   },
   pause() {
     if (state.playing) set({ playing: false });
@@ -46,7 +54,7 @@ export const clock = {
     else clock.play();
   },
   seek(t: number) {
-    set({ t: Math.min(Math.max(t, 0), state.duration) });
+    set({ t: Math.min(Math.max(t, lo()), hi()) });
   },
   setSpeed(speed: number) {
     set({ speed });
@@ -55,7 +63,7 @@ export const clock = {
   tick(dt: number) {
     if (!state.playing) return;
     const t = state.t + dt * state.speed;
-    if (t >= state.duration) set({ t: state.duration, playing: false });
+    if (t >= hi()) set({ t: hi(), playing: false });
     else set({ t });
   },
 };
@@ -105,5 +113,14 @@ export function useStep(phases: readonly Phase[]): Step | null {
     clock.subscribe,
     () => stepAt(phases, state.t),
     () => null,
+  );
+}
+
+/** whether the lesson time has reached `at`; renders only when that changes */
+export function useAfter(at: number): boolean {
+  return useSyncExternalStore(
+    clock.subscribe,
+    () => state.t >= at,
+    () => false,
   );
 }

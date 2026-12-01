@@ -13,7 +13,7 @@ import { STRINGS } from "../strings";
 export function Timeline({ lesson }: { lesson: Lesson }) {
   const lang = useLang();
   const s = STRINGS[lang];
-  const { t, playing, speed, duration } = useClock();
+  const { t, playing, speed, duration, range } = useClock();
   const phases = lesson.phases;
   const cur = phaseAt(phases, t);
   const curIdx = phases.indexOf(cur);
@@ -86,6 +86,14 @@ export function Timeline({ lesson }: { lesson: Lesson }) {
           }}
           data-testid="bio-track"
         >
+          {/* the stretch played alone (an experiment replayed on its own) */}
+          {range && (
+            <div
+              className="pointer-events-none absolute inset-y-0.5 rounded-lg border border-[#4da3ff]/70 bg-[#0a84ff]/15"
+              style={{ left: `${(range[0] / duration) * 100}%`, width: `${((range[1] - range[0]) / duration) * 100}%` }}
+              data-testid="bio-range"
+            />
+          )}
           {phases.map((p) => {
             const l = (p.start / duration) * 100;
             const w = ((p.end - p.start) / duration) * 100;

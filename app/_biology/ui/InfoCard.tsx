@@ -3,7 +3,7 @@
 // definition, and "Zoom in" when it has a level under it.
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { X, ZoomIn } from "lucide-react";
+import { BookOpen, X, ZoomIn } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import type * as THREE from "three";
 import { usePhase, useStep } from "../core/clock";
@@ -12,7 +12,15 @@ import { useView, view } from "../core/view";
 import { tx, useLang } from "../i18n";
 import { STRINGS } from "../strings";
 
-export function InfoCard({ lesson }: { lesson: Lesson }) {
+export function InfoCard({
+  lesson,
+  lessons,
+  onLesson,
+}: {
+  lesson: Lesson;
+  lessons: Lesson[];
+  onLesson: (id: string, entry?: { level?: string; t?: number }) => void;
+}) {
   const lang = useLang();
   const s = STRINGS[lang];
   const sel = useView((v) => v.selected);
@@ -24,6 +32,7 @@ export function InfoCard({ lesson }: { lesson: Lesson }) {
   const now = (step && el.now?.[step.id]) ?? el.now?.[phase.id];
   const to = deeperOf(lesson, el.id, level);
   const deeper = to ? lesson.levels[to] : null;
+  const other = el.lesson ? lessons.find((l) => l.id === el.lesson!.lesson) : null;
   return (
     <aside
       key={el.id}
@@ -74,6 +83,20 @@ export function InfoCard({ lesson }: { lesson: Lesson }) {
           >
             <ZoomIn size={15} strokeWidth={2.4} />
             {s.zoomIn} · {tx(deeper.name, lang)}
+          </button>
+        )}
+        {other && (
+          <button
+            type="button"
+            onClick={() => onLesson(other.id, { level: el.lesson!.level, t: el.lesson!.t })}
+            className="flex h-8 items-center justify-center gap-1.5 rounded-full bg-(--b-field) px-3 text-[13px] font-semibold text-(--b-ink) transition-colors hover:bg-(--b-field-hover)"
+            data-testid="bio-card-lesson"
+          >
+            <BookOpen size={15} strokeWidth={2.2} />
+            <span dir="auto">{tx(other.title, lang)}</span>
+            <span className="text-[11px] text-(--b-soft)" dir="auto">
+              {tx(other.program, lang)}
+            </span>
           </button>
         )}
       </div>

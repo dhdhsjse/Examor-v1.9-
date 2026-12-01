@@ -3,7 +3,7 @@
 // asked for (dive into a level, pull out to one, frame the level again), whether names show, and the scale bar.
 
 import { useSyncExternalStore } from "react";
-import type { Vec3 } from "./lesson";
+import type { Scope, Vec3 } from "./lesson";
 
 export interface Move {
   kind: "in" | "out" | "home";
@@ -22,8 +22,22 @@ export interface ViewState {
   phaseNames: boolean;
   /** the genetic code table window is open (where the lesson has one) */
   codeTable: boolean;
+  /** the comparison table is shown (where the lesson has a comparison) */
+  compareTable: boolean;
+  /** the lessons' side windows that were closed (by their id) */
+  panelsShut: string[];
+  /** the experiment replayed on its own, if any */
+  bench: string | null;
+  /** how much farther than its usual place the camera of this level frames it (a scene grown longer: 1 = as set) */
+  homeZoom: number;
   /** the amino acid picked in the table: all its codons light */
   codeAa: string | null;
+  /** parts lit together (a row of the comparison table) */
+  marked: string[] | null;
+  /** the microscope (lessons with cells), and when it last changed (performance.now(), for the cross-fade) */
+  scope: Scope;
+  scopeFrom: Scope;
+  scopeAt: number;
   move: Move | null;
   /** the camera is diving or pulling out: the scene does not answer clicks */
   moving: boolean;
@@ -32,12 +46,18 @@ export interface ViewState {
 
 const KEY = "examor.biology.view";
 
-function saved(): Pick<ViewState, "labels" | "phaseNames" | "codeTable"> {
+function saved(): Pick<ViewState, "labels" | "phaseNames" | "codeTable" | "compareTable" | "panelsShut"> {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<ViewState>;
-    return { labels: v.labels !== false, phaseNames: v.phaseNames !== false, codeTable: v.codeTable !== false };
+    return {
+      labels: v.labels !== false,
+      phaseNames: v.phaseNames !== false,
+      codeTable: v.codeTable !== false,
+      compareTable: v.compareTable !== false,
+      panelsShut: Array.isArray(v.panelsShut) ? v.panelsShut.filter((x) => typeof x === "string") : [],
+    };
   } catch {
-    return { labels: true, phaseNames: true, codeTable: true };
+    return { labels: true, phaseNames: true, codeTable: true, compareTable: true, panelsShut: [] };
   }
 }
 
@@ -48,7 +68,15 @@ let state: ViewState = {
   labels: true,
   phaseNames: true,
   codeTable: true,
+  compareTable: true,
+  panelsShut: [],
+  bench: null,
+  homeZoom: 1,
   codeAa: null,
+  marked: null,
+  scope: "light",
+  scopeFrom: "light",
+  scopeAt: -1e9,
   move: null,
   moving: false,
   scale: { px: 0, text: "" },
@@ -58,9 +86,10 @@ const listeners = new Set<() => void>();
 
 function set(patch: Partial<ViewState>) {
   state = { ...state, ...patch };
-  if ("labels" in patch || "phaseNames" in patch || "codeTable" in patch) {
+  if ("labels" in patch || "phaseNames" in patch || "codeTable" in patch || "compareTable" in patch || "panelsShut" in patch) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ labels: state.labels, phaseNames: state.phaseNames, codeTable: state.codeTable }));
+      const { labels, phaseNames, codeTable, compareTable, panelsShut } = state;
+      localStorage.setItem(KEY, JSON.stringify({ labels, phaseNames, codeTable, compareTable, panelsShut }));
     } catch {}
   }
   listeners.forEach((f) => f());
@@ -81,7 +110,7 @@ export const view = {
       loaded = true;
       state = { ...state, ...saved() };
     }
-    set({ level, selected: null, hovered: null, move: null, moving: false, codeAa: null });
+    set({ level, selected: null, hovered: null, move: null, moving: false, codeAa: null, marked: null, bench: null, homeZoom: 1 });
   },
   select(id: string, point: Vec3) {
     set({ selected: { id, point } });
@@ -89,19 +118,37 @@ export const view = {
   deselect() {
     if (state.selected) set({ selected: null });
   },
+  /** the microscope changed (`now`: at once, no cross-fade) */
+  setScope(scope: Scope, now = false) {
+    if (scope === state.scope) return;
+    set({ scope, scopeFrom: now ? scope : state.scope, scopeAt: now ? -1e9 : performance.now() });
+  },
+  /** open or close a lesson's side window */
+  showPanel(id: string, on: boolean) {
+    const shut = state.panelsShut.filter((x) => x !== id);
+    set({ panelsShut: on ? shut : [...shut, id] });
+  },
   hover(id: string | null) {
     if (state.hovered !== id) set({ hovered: id });
   },
   dive(level: string, point: Vec3) {
     if (state.moving) return;
-    set({ move: { kind: "in", level, point, n: ++moves }, selected: null, hovered: null });
+    set({ move: { kind: "in", level, point, n: ++moves }, selected: null, hovered: null, homeZoom: 1 });
   },
   pullOut(level: string) {
     if (state.moving || level === state.level) return;
-    set({ move: { kind: "out", level, n: ++moves }, selected: null, hovered: null });
+    set({ move: { kind: "out", level, n: ++moves }, selected: null, hovered: null, homeZoom: 1 });
   },
   home() {
     if (state.moving) return;
+    set({ move: { kind: "home", level: state.level, n: ++moves } });
+  },
+  /** frame the level from farther (or back to its usual place, 1), the camera gliding there */
+  frame(zoom: number) {
+    if (Math.abs(zoom - state.homeZoom) < 1e-3) return;
+    set({ homeZoom: zoom });
+    // a glide to the level's place may be taken over; a dive or a pull-out finishes first (and frames on arriving)
+    if (state.moving && state.move?.kind !== "home") return;
     set({ move: { kind: "home", level: state.level, n: ++moves } });
   },
 };

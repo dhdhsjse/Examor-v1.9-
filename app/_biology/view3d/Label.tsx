@@ -3,7 +3,8 @@
 // drawn over everything, and selects its element when clicked. Hidden with the "Labels" switch.
 
 import { useThree } from "@react-three/fiber";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { photoLabels, usePhotoTaking } from "../core/photo";
 import * as THREE from "three";
 import type { Vec3 } from "../core/lesson";
 import { useView, view } from "../core/view";
@@ -90,12 +91,24 @@ export function Label({ id, at, visible = true }: { id: string; at: Vec3; visibl
   const H = useThree((s) => s.size.height);
   const fov = useThree((s) => (s.camera as THREE.PerspectiveCamera).fov);
   const tag = useMemo(() => (el ? labelTexture(tx(el.name, lang), el.color, on) : null), [el, lang, on]);
-  if (!tag || !shown || !visible) return null;
+  const taking = usePhotoTaking();
+  const place = useRef<THREE.Group>(null);
+  const live = !!tag && shown && visible;
+  // named on the pictures for exams (which draw the labels themselves)
+  useEffect(() => {
+    const g = place.current;
+    if (!live || !g) return;
+    const r = { id, obj: g };
+    photoLabels.add(r);
+    return () => photoLabels.remove(r);
+  }, [live, id]);
+  if (!tag || !live) return null;
   // a sprite whose size does not change with distance: its scale is a share of the screen's height
   const k = (2 * Math.tan(((fov / 2) * Math.PI) / 180)) / Math.max(H, 1);
   return (
+    <group ref={place} position={at}>
     <sprite
-      position={at}
+      visible={!taking}
       scale={[tag.w * k, tag.h * k, 1]}
       center={[0.5, 0]}
       renderOrder={20}
@@ -107,5 +120,6 @@ export function Label({ id, at, visible = true }: { id: string; at: Vec3; visibl
     >
       <spriteMaterial map={tag.tex} sizeAttenuation={false} depthTest={false} depthWrite={false} transparent toneMapped={false} />
     </sprite>
+    </group>
   );
 }

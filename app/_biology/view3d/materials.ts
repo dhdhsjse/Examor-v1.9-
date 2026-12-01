@@ -4,14 +4,17 @@
 
 import * as THREE from "three";
 
+// (the clipping chunks let a shell be cut open like the rest: a cell cut away)
 const VERT = /* glsl */ `
+#include <clipping_planes_pars_vertex>
 varying vec3 vN;
 varying vec3 vV;
 void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   vN = normalize(normalMatrix * normal);
-  vV = normalize(-mv.xyz);
-  gl_Position = projectionMatrix * mv;
+  vV = normalize(-mvPosition.xyz);
+  gl_Position = projectionMatrix * mvPosition;
+  #include <clipping_planes_vertex>
 }`;
 
 const FRAG = /* glsl */ `
@@ -23,7 +26,9 @@ uniform float uHi;
 uniform float uFade;
 varying vec3 vN;
 varying vec3 vV;
+#include <clipping_planes_pars_fragment>
 void main() {
+  #include <clipping_planes_fragment>
   float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), uPower);
   // lit, even a shell drawn with nothing (a volume such as the cytoplasm) shows a faint fill
   float a = clamp(((uBase + f * uStrength) * (1.0 + uHi * 0.9) + uHi * 0.05) * uFade, 0.0, 1.0);
@@ -58,6 +63,7 @@ export function glowMaterial({ color, power = 2.2, strength = 0.9, base = 0.035 
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.FrontSide,
+    clipping: true,
   });
 }
 
