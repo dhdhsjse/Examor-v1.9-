@@ -201,7 +201,7 @@ const BackIcon = () => (
 );
 
 const COLOR: Record<Course, string> = { math: "#5b4ff0", history: "#b7791f", geography: "#1d8fb5", other: "#7a68d8" };
-const rise = (n: number) => ({ "--d": `${n * 70}ms` }) as React.CSSProperties;
+const rise = (n: number) => ({ "--d": `${n * 40}ms` }) as React.CSSProperties;
 
 // One session of a course: its number, its title, and where the student is in it (a bar while under way, a tick once done). The
 // title keeps its own direction (an Arabic lesson in the English interface) but lines up with the interface's side. A finished
