@@ -18,8 +18,9 @@ import { DNA_COLOR } from "./chromosome";
 import { T_BORN, T_CUT, T_DNA, T_EGG, T_GENE_IN, T_GROW, T_LOAD, T_NEEDLE_IN, T_NEEDLE_OUT, T_RAT } from "./timing";
 
 export const GENE_COLOR = "#ffd60a";
-export const RAT_COLOR = "#9c8a76";
-export const MOUSE_COLOR = "#d8d8dc";
+/** the rat in soft grey-taupe fur; the lab mice almost white */
+export const RAT_COLOR = "#a8a29b";
+export const MOUSE_COLOR = "#ecebe8";
 export const EGG_COLOR = "#ffd1dc";
 export const GLASS = "#cfe8ff";
 
@@ -35,56 +36,150 @@ const DNA_Y = 4.5;
 const DNA_X: [number, number] = [-21, -9];
 const GENE_X: [number, number] = [-16.5, -13.5];
 
-/** a rodent, stylised: body, head and snout, ears, eye, feet, tail (about 6 units long at size 1) */
-export function Rodent({ color, ear = "#f2b8c6", tail = 1 }: { color: string; ear?: string; tail?: number }) {
-  const tailGeo = useMemo(() => {
-    const pts: Vec3[] = [];
-    for (let i = 0; i <= 12; i++) {
-      const s = i / 12;
-      pts.push([-2.1 - s * 3.6 * tail, -0.3 + 0.6 * Math.sin(s * 3) - s * 0.6, 0.4 * Math.sin(s * 5)]);
+/** the rodent's colours: soft fur, pink skin (ears inside, nose, feet), the tail's darker skin */
+const SKIN = "#f2a596";
+const NOSE = "#f08a8f";
+const FEET = "#f3b4a4";
+const TAIL = "#a3806d";
+
+/** a tail that thins to its tip: a tube along the points, each ring narrower than the one before */
+function taperedTail(pts: THREE.Vector3[], r0: number, r1: number): THREE.TubeGeometry {
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const N = 96;
+  const R = 10;
+  const g = new THREE.TubeGeometry(curve, N, 1, R, false);
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const c = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  for (let i = 0; i <= N; i++) {
+    curve.getPointAt(i / N, c);
+    const r = r0 + (r1 - r0) * (i / N);
+    for (let j = 0; j <= R; j++) {
+      const k = i * (R + 1) + j;
+      v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(r).add(c);
+      pos.setXYZ(k, v.x, v.y, v.z);
     }
-    return tubeGeometry(`rodentTail${tail}`, pts, 0.09, 6, 4);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * A rodent, soft and rounded (about 6 units long at size 1, facing +x): a pear-shaped body, the head running into a short
+ * snout with a pink nose, big round ears pink inside, glossy black eyes, whiskers, pink feet with little toes, and a
+ * long tail thinning as it curls round to the front.
+ */
+export function Rodent({ color, tail = 1 }: { color: string; tail?: number }) {
+  const tailGeo = useMemo(() => {
+    const k = tail;
+    const pts = [
+      [-2.05, -0.35, -0.1],
+      [-2.75, -0.75, 0.15],
+      [-3.2 - 0.3 * (k - 1), -1.05, 0.9],
+      [-2.9 - 0.4 * (k - 1), -1.18, 1.9],
+      [-1.8, -1.2, 2.55 + 0.3 * (k - 1)],
+      [-0.4, -1.2, 2.75 + 0.4 * (k - 1)],
+      [0.7 + 0.8 * (k - 1), -1.18, 2.5 + 0.3 * (k - 1)],
+    ].map(([x, y, z]) => new THREE.Vector3(x, y, z));
+    return taperedTail(pts, 0.17, 0.035);
   }, [tail]);
-  const fur = <meshStandardMaterial color={color} roughness={0.8} />;
+  const whiskers = useMemo(() => {
+    const out: { p: Vec3; q: THREE.Quaternion; len: number }[] = [];
+    for (const side of [-1, 1])
+      for (const [up, len] of [
+        [0.22, 1.05],
+        [0.02, 1.15],
+        [-0.2, 1.0],
+      ] as const) {
+        const d = new THREE.Vector3(-0.15, up, side * 1).normalize();
+        const root = new THREE.Vector3(3.0, 0.3 + up * 0.25, side * 0.32);
+        const mid = root.addScaledVector(d, len / 2);
+        out.push({ p: [mid.x, mid.y, mid.z], q: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d), len });
+      }
+    return out;
+  }, []);
+  // fur: matte and soft at the edges (a little sheen)
+  const fur = <meshPhysicalMaterial color={color} roughness={0.85} sheen={0.7} sheenRoughness={0.6} sheenColor="#ffffff" />;
+  const skin = (c: string) => <meshStandardMaterial color={c} roughness={0.6} />;
   return (
     <group>
-      <mesh scale={[2.3, 1.35, 1.25]}>
-        <sphereGeometry args={[1, 32, 20]} />
+      {/* the body: round haunches behind, the chest in front, the head */}
+      <mesh position={[-0.7, 0.2, 0]} scale={[1.55, 1.4, 1.35]}>
+        <sphereGeometry args={[1, 40, 28]} />
         {fur}
       </mesh>
-      <mesh position={[2.3, 0.45, 0]} scale={[1.05, 0.85, 0.85]}>
+      <mesh position={[0.6, 0.05, 0]} scale={[1.35, 1.12, 1.08]}>
+        <sphereGeometry args={[1, 36, 24]} />
+        {fur}
+      </mesh>
+      <mesh position={[1.85, 0.5, 0]} scale={[1.0, 0.92, 0.92]}>
+        <sphereGeometry args={[1, 36, 24]} />
+        {fur}
+      </mesh>
+      {/* the snout and the nose */}
+      <mesh position={[2.65, 0.32, 0]} scale={[0.72, 0.5, 0.52]}>
         <sphereGeometry args={[1, 28, 18]} />
         {fur}
       </mesh>
-      <mesh position={[3.35, 0.25, 0]} rotation={[0, 0, -Math.PI / 2]}>
-        <coneGeometry args={[0.45, 0.9, 20]} />
-        {fur}
-      </mesh>
-      <mesh position={[3.8, 0.22, 0]}>
-        <sphereGeometry args={[0.13, 12, 8]} />
-        <meshStandardMaterial color="#ff8fa3" roughness={0.5} />
+      <mesh position={[3.33, 0.3, 0]} scale={[0.75, 0.85, 1]}>
+        <sphereGeometry args={[0.16, 16, 12]} />
+        {skin(NOSE)}
       </mesh>
       {[-1, 1].map((s) => (
         <group key={s}>
-          <mesh position={[2.0, 1.3, s * 0.55]} rotation={[s * 0.3, 0, 0.2]}>
-            <cylinderGeometry args={[0.45, 0.45, 0.08, 20]} />
-            <meshStandardMaterial color={ear} roughness={0.6} />
-          </mesh>
-          <mesh position={[2.85, 0.75, s * 0.48]}>
-            <sphereGeometry args={[0.12, 12, 8]} />
-            <meshStandardMaterial color="#111114" roughness={0.3} />
-          </mesh>
-          {[-1.2, 1.1].map((x) => (
-            <mesh key={x} position={[x, -1.25, s * 0.7]} scale={[0.45, 0.18, 0.25]}>
-              <sphereGeometry args={[1, 12, 8]} />
-              <meshStandardMaterial color={ear} roughness={0.6} />
+          {/* a big round ear: fur behind, pink inside */}
+          {/* turned to face forward and out, the pink side to the front */}
+          <group position={[1.5, 1.38, s * 0.66]} rotation={[0, s > 0 ? 0.55 : Math.PI - 0.55, 0.12]}>
+            <mesh scale={[1, 1, 0.22]}>
+              <sphereGeometry args={[0.78, 28, 18]} />
+              {fur}
             </mesh>
+            <mesh position={[0, 0.02, 0.1]} scale={[1, 1, 0.12]}>
+              <sphereGeometry args={[0.6, 24, 16]} />
+              {skin(SKIN)}
+            </mesh>
+          </group>
+          {/* a glossy eye, a spark of light in it */}
+          {/* (on the head's surface: half of it stands out) */}
+          <mesh position={[2.45, 0.74, s * 0.58]}>
+            <sphereGeometry args={[0.18, 20, 14]} />
+            <meshStandardMaterial color="#0b0b0e" roughness={0.08} metalness={0.1} />
+          </mesh>
+          <mesh position={[2.56, 0.83, s * 0.7]}>
+            <sphereGeometry args={[0.04, 10, 8]} />
+            <meshBasicMaterial color="#ffffff" toneMapped={false} />
+          </mesh>
+          {/* the feet: pink, a few toes */}
+          {(
+            [
+              [1.55, -0.92, 0.42, 0.34],
+              [-1.0, -1.0, 0.72, 0.46],
+            ] as const
+          ).map(([x, y, z, r]) => (
+            <group key={x} position={[x, y, s * z]}>
+              <mesh scale={[r * 1.3, r * 0.32, r * 0.75]}>
+                <sphereGeometry args={[1, 18, 12]} />
+                {skin(FEET)}
+              </mesh>
+              {[-1, 0, 1].map((t) => (
+                <mesh key={t} position={[r * 1.15, -0.02, t * r * 0.42]}>
+                  <sphereGeometry args={[r * 0.24, 12, 8]} />
+                  {skin(FEET)}
+                </mesh>
+              ))}
+            </group>
           ))}
         </group>
       ))}
-      <mesh geometry={tailGeo}>
-        <meshStandardMaterial color={ear} roughness={0.6} />
-      </mesh>
+      {/* whiskers, fine and dark */}
+      {whiskers.map((w, i) => (
+        <mesh key={i} position={w.p} quaternion={w.q}>
+          <cylinderGeometry args={[0.018, 0.008, w.len, 5, 1]} />
+          {/* light, to show on the lab's black (they print dark on the white pictures) */}
+          <meshStandardMaterial color="#d6d0ca" roughness={0.6} />
+        </mesh>
+      ))}
+      <mesh geometry={tailGeo}>{skin(TAIL)}</mesh>
     </group>
   );
 }
@@ -150,7 +245,7 @@ export function MouseScene() {
   return (
     <group>
       <Fade k={ratK}>
-        <group position={RAT_AT} scale={0.75}>
+        <group position={RAT_AT} scale={0.75} rotation={[0, -0.45, 0]}>
           <Pick id="rat">
             <Rodent color={RAT_COLOR} tail={1.2} />
           </Pick>
