@@ -37,6 +37,7 @@ const en = {
   videosTitle: "Video lessons",
   soon: "Coming soon",
   open: "Open",
+  language: "Language",
 };
 
 export type Strings = typeof en;
@@ -77,6 +78,7 @@ const fr: Strings = {
   videosTitle: "Leçons vidéo",
   soon: "Bientôt",
   open: "Ouvrir",
+  language: "Langue",
 };
 
 const ar: Strings = {
@@ -115,6 +117,7 @@ const ar: Strings = {
   videosTitle: "دروس بالفيديو",
   soon: "قريبًا",
   open: "فتح",
+  language: "اللغة",
 };
 
 export const HOME_STRINGS: Record<UiLang, Strings> = { en, fr, ar };

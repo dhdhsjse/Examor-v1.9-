@@ -1,6 +1,7 @@
 "use client";
 
 import "./home.css";
+import { LangSwitch } from "./LangSwitch";
 import { Arrow, Mark, rise } from "./parts";
 import { useHomeLang } from "./useHomeLang";
 import { WindowButtons } from "./WindowButtons";
@@ -66,6 +67,8 @@ export default function HomeScreen() {
           </a>
         </div>
       </main>
+
+      <LangSwitch lang={lang} s={s} />
     </div>
   );
 }
