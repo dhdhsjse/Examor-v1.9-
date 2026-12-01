@@ -1,16 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useAppLang } from "@/app/_lang/appLang";
 import { importLesson, loadLibrary, removeImported, type Entry } from "./core/library";
 import { loadProgress, reached, resetProgress } from "./core/progress";
 import { SUBJECTS, type Lesson, type Subject } from "./core/types";
 import { CourseArt } from "./CourseArt";
 import { dirOf, makeT } from "./i18n";
-import { Player } from "./player/Player";
 import "./lessons.css";
 import "./courses.css";
+
+// The player (3D scenes, maps, sounds: most of this section's code) is loaded only when a session opens, so the list of courses shows
+// without waiting for it. Once the list is up it is fetched in the background, so opening a session is not slower than before.
+const loadPlayer = () => import("./player/Player");
+const Player = lazy(() => loadPlayer().then((m) => ({ default: m.Player })));
 
 // The Videos section of the Labs (/lessons), in the Labs hub's look: one course per subject (math, history, geography, and "Other" when
 // a lesson has none). A course opens its own page (/lessons?course=history, so Back returns to the list) with its sessions in order and
@@ -28,6 +32,10 @@ export default function LessonsApp() {
   useEffect(() => {
     void reload();
   }, [reload]);
+  useEffect(() => {
+    const later = window.setTimeout(() => void loadPlayer().catch(() => {}), 800);
+    return () => window.clearTimeout(later);
+  }, []);
 
   const add = async () => {
     const appIds = new Set((lib?.entries ?? []).filter((e) => e.source === "app").map((e) => e.lesson.id));
@@ -58,7 +66,13 @@ export default function LessonsApp() {
     await reload();
   };
 
-  if (open) return <Player lesson={open} t={t} uiDir={dir} onClose={() => setOpen(null)} />;
+  if (open)
+    return (
+      // while its code comes (a click before the background fetch ended): the player's dark page
+      <Suspense fallback={<div className="ls-player" />}>
+        <Player lesson={open} t={t} uiDir={dir} onClose={() => setOpen(null)} />
+      </Suspense>
+    );
   const entries = lib?.entries ?? [];
   const courses: Course[] = [...SUBJECTS, ...(entries.some((e) => !e.lesson.subject) ? (["other"] as const) : [])];
   const sessionsOf = (c: Course) => entries.filter((e) => (e.lesson.subject ?? "other") === c);
