@@ -6,5 +6,6 @@ import { cellUnit } from "./cells";
 import { dnaUnity } from "./dna";
 import { geneticCode } from "./code";
 import { proteinSynthesis } from "./proteins";
+import { proteinStructure } from "./structure";
 
-export const LESSONS: Lesson[] = [cellUnit, dnaUnity, proteinSynthesis, geneticCode, activation];
+export const LESSONS: Lesson[] = [cellUnit, dnaUnity, proteinSynthesis, geneticCode, activation, proteinStructure];

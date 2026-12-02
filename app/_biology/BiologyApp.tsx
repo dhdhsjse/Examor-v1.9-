@@ -5,7 +5,7 @@
 
 import "./biology.css";
 import { useEffect, useRef, useState } from "react";
-import { clock, startClock, usePhase } from "./core/clock";
+import { clock, startClock, usePhase, useStep } from "./core/clock";
 import { view } from "./core/view";
 import { useAppLang } from "./i18n";
 import { LESSONS } from "./lessons";
@@ -64,12 +64,13 @@ export default function BiologyApp() {
     view.setScope(lesson.scope.at(clock.get().t), first);
   }, [lesson, phase]);
 
-  // while the lesson plays, the view goes where the new phase happens
+  // while the lesson plays, the view goes where the new phase (or step, if it names its own level) happens
+  const step = useStep(lesson.phases);
   useEffect(() => {
-    const to = lesson.phaseLevel?.[phase.id];
+    const to = (step && lesson.phaseLevel?.[step.id]) || lesson.phaseLevel?.[phase.id];
     if (!to || !lesson.levels[to] || !clock.get().playing || view.get().bench) return;
     if (view.get().level !== to) view.dive(to, [0, 0, 0]);
-  }, [lesson, phase]);
+  }, [lesson, phase, step]);
 
   // keys: space plays or pauses, the arrows move in time, Escape closes the window
   useEffect(() => {

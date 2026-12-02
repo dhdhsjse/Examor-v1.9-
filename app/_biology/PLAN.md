@@ -229,3 +229,60 @@ Build (the user tests each):
   off to frame it (`view.frame`, `homeZoom`). Engine: `Lesson.panels` (several side windows, each with its top-bar
   switch; closed ones remembered in `panelsShut`).
 - then step 6 above (exam pictures + polish).
+
+## 3AS — unit 2 «العلاقة بين بنية ووظيفة البروتين» (decided 2026-12-01)
+
+Program (2020 progression, read from a teacher's unit file): proteins have varied 3D shapes set by the number, kind
+and order of their amino acids; an amino acid = an amine (–NH₂) and an acid (–COOH) on carbon α + a side chain R (20
+kinds: acidic, basic, neutral); amphoteric: its charge depends on the pH (cation / dipolar ion at pHi / anion),
+electrophoresis separates them; the peptide bond CO–NH; the levels of structure (primary, secondary, tertiary,
+quaternary); the bonds holding the shape (disulfide, ionic, hydrogen, hydrophobic) at precise places of the chain as the
+genetic message sets them; RasTop models; insulin and glucagon compared.
+
+Decided with the user (one question at a time):
+1. Both proteins: **hemoglobin** the main one (its β chain = the β-globin of the protein synthesis lesson's HBB gene;
+   2α + 2β, heme, carries O₂) and **insulin** (A 21 + B 30 amino acids, disulfide bridges; compared with glucagon).
+2. **Electrophoresis as a bench you control**: gel tank, wells, + and − electrodes, buffer pH set by the user;
+   amino acids or proteins move toward the anode or the cathode, or stay, by their charge; bands as in exam documents.
+3. **A pH window**: a pH slider, the amino acid shown changing form (–NH₃⁺ / –COO⁻), its overall charge, its pHi; a
+   table of pHi.
+4. **Denaturation as an experiment**: heat (or a strong acid) breaks the bonds of the 3D shape one kind after another,
+   the protein unfolds and loses its function; the sequence stays.
+5. **Sickle cell, the whole chain of causes**: codon GAG → GUG (linked to the protein synthesis lesson's gene), Glu →
+   Val at position 6 of β, hemoglobin S molecules sticking into fibres, the red cell bent into a sickle blocking a
+   small vessel.
+6. **Beads, then ribbons**: primary structure as beads with short names; secondary / tertiary as ribbons (α helices
+   as spirals, β sheets as arrows, bonds marked); down to the atoms of a peptide bond and of side chains.
+
+Build (the user tests each):
+- U1. Lesson + levels (Proteins › Chain › Amino acids): shapes and functions, amino acids and their classes, the
+  peptide bond, the levels of structure, the bonds, the quaternary structure; insulin beside hemoglobin.
+  **Built 2026-12-01** (`lessons/structure/`): seq.ts (real HBB/HBA/insulin sequences, helices, classes), fold.ts
+  (primary snake → secondary helices → tertiary up-and-down helix bundle, heme pocket; pure, tested), timing.ts (8
+  phases, 142 s), proteins.tsx (hemoglobin's 4 chains apart/together, hemes, O₂; insulin A/B beads + S–S),
+  chain.tsx (the β chain folding, H-bonds, ionic bonds, heme), molecules.tsx (general formula, Gly/Val/Ser/Glu/Lys by
+  class, peptide bond with water leaving, trans N–H, a third joining), minis.tsx, index.ts (`protein-structure`).
+  β sheets are not drawn (globins have none).
+- U2. The pH window (amphoteric) and the electrophoresis bench.
+  **Built 2026-12-01**: two phases put after the amino acids (program order): "charge" (42–60, the pH sweeps 1 → 13
+  then back to the pHi) and "electrophoresis" (60–84, steps deposit / run / reveal); later phases moved by 42 s
+  (lesson 184 s). ph.ts (pure, tested: pKa table of 9 amino acids, pHi from the pKa, the course's forms: cation below
+  the pHi, dipolar ion at pHi ± 0.2, anion above; the other groups at their own pKa, so Lys +2 / Glu −2 at the ends;
+  mobility = charge × √(75 / mass); the shared store: pH by hand or the lesson's, the amino acid shown, 4 lanes).
+  molecules.tsx: the picked amino acid at the medium's pH (extra H on –NH₃⁺, H gone from –COO⁻, ± marks, pH and form
+  words). gel.tsx: the bench (tank, buffer, gel, cathode − left / anode + right, generator 200 V, wells, pipette,
+  ninhydrin spray, violet spots). phPanel.tsx: "pH and charge" window (slider, picker, formula, pH scale, pHi table,
+  exam table: charge at pH 2 / 6 / 11) and "Electrophoresis" window (buffer pH, 4 wells, Run, which way each goes,
+  exam table). Experiments menu: "An amino acid at different pH", "Electrophoresis of amino acids".
+- U3. Denaturation, the sickle-cell chain of causes, insulin vs glucagon.
+  **Built 2026-12-02**: three phases after "function" (lesson 282 s, 13 phases). "denature" (chain level: 37 → 70 °C,
+  ionic then hydrogen bonds break, helices unwind, the chain opens into a loose coil (fold.ts `coil`), the heme falls
+  out; then the names come back: same sequence, work lost). "sickle" with steps that name their own level (BiologyApp
+  now follows `phaseLevel[step.id]` first): mutation.tsx (codons 1–8 of the HBB gene from the protein synthesis
+  lesson, healthy vs sick, GAG → GTG / GUG, Glu → Val at 6), fibres.tsx (HbA stays apart; HbS without O₂ lines into a
+  fibre by its valine patches), blood.tsx (capillaries with a narrow place: biconcave discs fold through, sickles jam
+  and block), hbgel on the bench at pH 8.6 (healthy HbA, sick HbS, carrier both; HbS less far toward the anode;
+  hemoglobin red, no ninhydrin). Bench runs keyed "aa" / "hb" (timing GEL_RUNS, own lanes and own hand-set pH each).
+  "hormones": hormones.tsx (insulin globule, two chains + S–S; glucagon rod, 29 aa, real sequence; each docks into its
+  own receptor on a liver cell membrane; blood sugar ↓ / ↑) + hormonePanel.tsx (comparison window + exam table).
+  Experiments: denaturation by heat, electrophoresis of HbA and HbS.

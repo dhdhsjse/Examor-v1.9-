@@ -90,7 +90,7 @@ export interface Lesson {
   panels?: {
     id: string;
     name: Tx;
-    icon: "chart" | "calc";
+    icon: "chart" | "calc" | "ph" | "bench";
     levels: string[];
     Panel: ComponentType;
     from?: number;
@@ -99,7 +99,8 @@ export interface Lesson {
   }[];
   /** the lesson's experiments, each replayable on its own: its name, its phase (or step) and the level it happens at */
   experiments?: { id: string; name: Tx; phase: string; level: string }[];
-  /** where each phase happens: while the lesson plays, the view goes to that level when the phase begins */
+  /** where each phase happens: while the lesson plays, the view goes to that level when the phase begins (a step may
+   *  name its own level too) */
   phaseLevel?: Record<string, string>;
   /** a comparison level opened by a button in the top bar (from the levels in `from`), with its table: one column per
    *  thing compared, one row per part (the elements it lights, and whether each column has it: yes, no, or a word) */

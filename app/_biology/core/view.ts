@@ -145,6 +145,8 @@ export const view = {
   },
   /** frame the level from farther (or back to its usual place, 1), the camera gliding there */
   frame(zoom: number) {
+    // asked by the level being left (the view on its way to another one): not for the next level
+    if (state.move && state.move.kind !== "home" && state.move.level !== state.level) return;
     if (Math.abs(zoom - state.homeZoom) < 1e-3) return;
     set({ homeZoom: zoom });
     // a glide to the level's place may be taken over; a dive or a pull-out finishes first (and frames on arriving)

@@ -3,7 +3,7 @@
 // moment of the lesson on: each scrolls when the screen is short, folds to its title, and closes (its switch in the top
 // bar opens it again).
 
-import { BarChart3, Calculator, ChevronDown, X } from "lucide-react";
+import { BarChart3, Calculator, ChevronDown, Droplets, SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { useAfter } from "../core/clock";
 import type { Lesson } from "../core/lesson";
@@ -14,7 +14,7 @@ import { AddTable } from "./AddTable";
 
 type PanelDef = NonNullable<Lesson["panels"]>[number];
 
-export const PANEL_ICON = { chart: BarChart3, calc: Calculator } as const;
+export const PANEL_ICON = { chart: BarChart3, calc: Calculator, ph: Droplets, bench: SlidersHorizontal } as const;
 
 /** whether a window of the lesson can be shown now (its level, its moment) */
 export function usePanelHere(p: PanelDef): boolean {

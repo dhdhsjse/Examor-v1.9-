@@ -111,11 +111,12 @@ function Speed({ q }: { q: Quality }) {
 function PhotoReg() {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
+  const scene = useThree((s) => s.scene);
   useEffect(() => {
     const c = gl.domElement;
-    photoView.register(c, camera);
+    photoView.register(c, camera, gl, scene);
     return () => photoView.unregister(c);
-  }, [gl, camera]);
+  }, [gl, camera, scene]);
   return null;
 }
 

@@ -1,25 +1,68 @@
 // Pictures of the 3D view for exams. The view registers its canvas and camera, every label shown registers its element
 // and the point it names; a capture hides the on-screen labels, takes the canvas, turns the glowing picture on black into
 // a textbook picture on white (black → white, glows → clean colours, dark outlines where things end), draws the labels
-// itself (with names, with numbers and a key, or none), and crops round what is shown.
+// itself (with names, with numbers and a key, or none), and crops round what is shown. Words written in the scene (letters
+// of bases, names of amino acids, titles) are drawn apart and laid on top as ink: through the filter they would come out
+// hollow and blurred.
 
 import { useSyncExternalStore } from "react";
 import * as THREE from "three";
 
-const reg: { canvas: HTMLCanvasElement | null; camera: THREE.Camera | null } = { canvas: null, camera: null };
+const reg: { canvas: HTMLCanvasElement | null; camera: THREE.Camera | null; gl: THREE.WebGLRenderer | null; scene: THREE.Scene | null } = {
+  canvas: null,
+  camera: null,
+  gl: null,
+  scene: null,
+};
 
 export const photoView = {
-  register(canvas: HTMLCanvasElement, camera: THREE.Camera) {
+  register(canvas: HTMLCanvasElement, camera: THREE.Camera, gl?: THREE.WebGLRenderer, scene?: THREE.Scene) {
     reg.canvas = canvas;
     reg.camera = camera;
+    reg.gl = gl ?? null;
+    reg.scene = scene ?? null;
   },
   unregister(canvas: HTMLCanvasElement) {
     if (reg.canvas === canvas) {
       reg.canvas = null;
       reg.camera = null;
+      reg.gl = null;
+      reg.scene = null;
     }
   },
 };
+
+/** the words written in the scene: sprites of text (textMaterial marks its materials with their aspect) */
+function wordsIn(scene: THREE.Scene): THREE.Sprite[] {
+  const out: THREE.Sprite[] = [];
+  scene.traverse((o) => {
+    const s = o as THREE.Sprite;
+    if (s.isSprite && s.visible && (s.material as THREE.SpriteMaterial)?.userData?.aspect !== undefined && seen(s)) out.push(s);
+  });
+  return out;
+}
+
+/** words as ink on paper: white and grey letters dark, their dark edge a white halo, coloured words kept, darker */
+export function ink(src: ImageData): ImageData {
+  const d = src.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const mx = Math.max(d[i], d[i + 1], d[i + 2]);
+    const mn = Math.min(d[i], d[i + 1], d[i + 2]);
+    const sat = mx > 0 ? (mx - mn) / mx : 0;
+    if (sat < 0.3) {
+      const v = 255 * (1 - (mx / 255) * 0.93);
+      d[i] = d[i + 1] = d[i + 2] = v;
+    } else {
+      d[i] *= 0.72;
+      d[i + 1] *= 0.72;
+      d[i + 2] *= 0.72;
+    }
+  }
+  return src;
+}
+
+const WORDS_LAYER = 31;
 
 export interface LabelReg {
   /** the element named */
@@ -122,8 +165,45 @@ export async function capture(mode: LabelMode, nameOf: (id: string) => string, r
     const g = c.getContext("2d", { willReadFrequently: true })!;
     g.fillStyle = "#000000";
     g.fillRect(0, 0, W, H);
+    // the scene without its words, through the filter; then the words alone, as ink, on top
+    const { gl, scene } = reg;
+    const words = gl && scene ? wordsIn(scene) : [];
+    if (gl && scene && words.length) {
+      for (const w of words) w.visible = false;
+      gl.render(scene, reg.camera);
+    }
     g.drawImage(src, 0, 0);
     g.putImageData(textbook(g.getImageData(0, 0, W, H)), 0, 0);
+    if (gl && scene && words.length) {
+      const cam = reg.camera;
+      const mask = cam.layers.mask;
+      const bg = scene.background;
+      const clear = gl.getClearColor(new THREE.Color());
+      const alpha = gl.getClearAlpha();
+      for (const w of words) {
+        w.visible = true;
+        w.layers.enable(WORDS_LAYER);
+      }
+      cam.layers.set(WORDS_LAYER);
+      scene.background = null;
+      gl.setClearColor(0x000000, 0);
+      try {
+        gl.render(scene, cam);
+        const wc = document.createElement("canvas");
+        wc.width = W;
+        wc.height = H;
+        const wg = wc.getContext("2d", { willReadFrequently: true })!;
+        wg.drawImage(src, 0, 0);
+        wg.putImageData(ink(wg.getImageData(0, 0, W, H)), 0, 0);
+        g.drawImage(wc, 0, 0);
+      } finally {
+        cam.layers.mask = mask;
+        for (const w of words) w.layers.disable(WORDS_LAYER);
+        scene.background = bg;
+        gl.setClearColor(clear, alpha);
+        gl.render(scene, cam);
+      }
+    }
 
     // what is shown: the parts not white
     const data = g.getImageData(0, 0, W, H).data;
