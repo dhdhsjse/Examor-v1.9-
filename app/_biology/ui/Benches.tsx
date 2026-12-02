@@ -10,12 +10,13 @@ import { useView, view } from "../core/view";
 import { tx, useLang } from "../i18n";
 import { STRINGS } from "../strings";
 
-/** the stretch of time of an experiment (its phase, or its step) */
+/** the stretch of time of an experiment (its phase, or its step), ending just before the next one begins (stopped
+ *  on its very end, the view would show the next phase's first moment) */
 function rangeOf(lesson: Lesson, phase: string): [number, number] | null {
   for (const p of lesson.phases) {
-    if (p.id === phase) return [p.start, p.end];
+    if (p.id === phase) return [p.start, p.end - 0.05];
     const st = p.steps?.find((s) => s.id === phase);
-    if (st) return [st.start, st.end];
+    if (st) return [st.start, st.end - 0.05];
   }
   return null;
 }

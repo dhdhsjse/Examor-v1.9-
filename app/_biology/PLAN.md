@@ -286,3 +286,51 @@ Build (the user tests each):
   "hormones": hormones.tsx (insulin globule, two chains + S–S; glucagon rod, 29 aa, real sequence; each docks into its
   own receptor on a liver cell membrane; blood sugar ↓ / ↑) + hormonePanel.tsx (comparison window + exam table).
   Experiments: denaturation by heat, electrophoresis of HbA and HbS.
+
+## 3AS — unit 3 «النشاط الإنزيمي للبروتينات» (decided 2026-12-02)
+
+Program (teacher's unit sheet «البطاقة الفنية رقم 3», 5 h): the enzyme's role through illnesses (lactase missing:
+lactose intolerance; glucose-6-phosphatase missing: low blood sugar); enzyme activity shown by classic experiments
+(germinating wheat seeds on starch agar + iodine) and by ExAO (glucose oxidase, oxygen probe: O₂ used when glucose is
+added, again after a second dose: the enzyme is not used up; speed vs [glucose] levels off: saturation of the active
+sites; fructose: nothing, specificity); RasTop models: active site (binding + catalytic amino acids), enzyme–substrate
+complex, complementary shapes; kinds of action (breaking down, building up; glucose oxidase, catalase); effect of pH
+(optimum 7: charges of the site's side chains) and of temperature (optimum 35 °C, slow at 10 °C, none at 60–70 °C:
+the shape of the site lost), alike and different.
+
+Decided with the user (one question at a time):
+1. Both enzymes: **glucose oxidase** the main one (ExAO, site, specificity, pH, temperature), **amylase** for starch.
+2. **The ExAO bench you control**: what to inject (glucose at a concentration, fructose, enzyme, a second dose), pH,
+   temperature; the O₂ curve drawn live on the computer's screen.
+3. **The enzyme as beads, then atoms in the active site** (binding and catalytic amino acids, glucose held).
+4. Classic experiments: **wheat seeds on starch agar** (iodine, halo) and **the illnesses as the introduction**.
+5. **A results window**: each run's initial speed collected; Vi against [glucose], pH or temperature drawn as in the
+   course; curve and table to exams (filled or blank).
+6. **Lock and key** as the course: glucose fits, fructose does not.
+
+Build (the user tests each):
+- N1. Lesson + levels: the illnesses (intro), the enzyme (folded chain, its pocket), the active site (atoms; glucose
+  fits and is changed, fructose does not; the enzyme comes out unchanged), the wheat-seed experiment.
+  **Built 2026-12-02** (`lessons/enzymes/`, lesson `enzymes`, 92 s): timing.ts (phases built from lengths: role,
+  seeds, enzyme, site; `span`/`T` helpers so N2 can insert the ExAO phase after "seeds"), sugars.tsx (rings for sugars,
+  `Rings` pool, glucose and fructose in atoms with real bond lengths), illness.tsx (intestine: lactase / lactose
+  intolerance; liver: glucose-6-phosphatase / low blood sugar), seeds.tsx (two dishes, 48 h, iodine, halos round living
+  seeds only), enzyme.tsx (glucose oxidase: chain inside a surface with a pocket; glucose after glucose, counter;
+  fructose turned away), site.tsx (Arg, Asn, Glu, Tyr hold glucose's OH by H-bonds; two His + FAD take 2 H; O₂ → H₂O₂;
+  fructose: no fit). Levels: Enzymes in the body (root) › Glucose oxidase › Active site; Wheat seeds.
+- N2. The ExAO bench (beaker, stirrer, O₂ probe, syringes, screen with the live curve) and the results window.
+  **Built 2026-12-02**: phase "exao" put after the seeds (lesson 142 s; the site's fructose step renamed "nofit"),
+  steps o2 / again / speed / fructose = the course's experiments 1–4, time-lapsed runs of 240 s. exao.ts (pure,
+  tested: O₂ 8 mg/L, Vmax 14 mg/L/min, Km 0.3 mmol/L, O₂-limited, pH factor peaked at 7, temperature factor peaked
+  near 35 °C and nil above ~50 °C; injections at 30 s and 130 s; initial speed = O₂ used in 15 s), exaoState.ts (draft,
+  the user's run replacing experiment 1 while the bench is on, results), chart.ts (O₂ and speed graphs on canvas: screen,
+  window, paper), exaoScene.tsx (vessel, stirrer, probe, syringes, computer whose screen texture draws live),
+  exaoPanel.tsx (bench + results windows; curve and table to exams). Benches now stop 0.05 s before their end.
+- N3. pH and temperature at the active site (charges changed; the site's shape lost by heat), alike and different;
+  exam pictures and polish.
+  **Built 2026-12-02** (lesson 215 s, 7 phases): "ph" (phcurve on the bench: pH 4…10 series; phsite at the site:
+  pH 7 held, pH 3 (Glu loses its charge, His gains one) and pH 10 (Tyr –O⁻) not held, back to 7 held: reversible) and
+  "temp" (tcurve: 10…60 °C series; tsite: 10 °C slow but held, 60 °C the site's amino acids shake apart, cooled to
+  35 °C still broken: irreversible; compare: comparePanel.tsx window + exam table). timing `siteCondition`,
+  `runAt` over all bench steps; results add each series once run, the curve keeps the rows with one factor changed.
+  Exam pictures checked (bench, illnesses, site); the site shows glucose in place when visited outside its phase.
