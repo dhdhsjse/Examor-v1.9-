@@ -8,5 +8,9 @@ import { geneticCode } from "./code";
 import { proteinSynthesis } from "./proteins";
 import { proteinStructure } from "./structure";
 import { enzymeActivity } from "./enzymes";
+import { immunityStyle } from "./immunity";
+import { humoral } from "./humoral";
+import { cellular } from "./cellular";
+import { selfNonSelf } from "./self";
 
-export const LESSONS: Lesson[] = [cellUnit, dnaUnity, proteinSynthesis, geneticCode, activation, proteinStructure, enzymeActivity];
+export const LESSONS: Lesson[] = [cellUnit, dnaUnity, proteinSynthesis, geneticCode, activation, proteinStructure, enzymeActivity, selfNonSelf, humoral, cellular, immunityStyle];

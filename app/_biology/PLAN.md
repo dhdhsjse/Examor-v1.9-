@@ -334,3 +334,244 @@ Build (the user tests each):
   35 °C still broken: irreversible; compare: comparePanel.tsx window + exam table). timing `siteCondition`,
   `runAt` over all bench steps; results add each series once run, the curve keeps the rows with one factor changed.
   Exam pictures checked (bench, illnesses, site); the site shows glucose in place when visited outside its phase.
+
+## 3AS — immunity «دور البروتينات في الدفاع عن الذات» (decided 2026-12-02)
+
+The unit's documents could not be read online (eddirasa booklet: redirect loop; lycée summary: bad certificate): built
+from the official program as known — self/non-self (CMH/HLA I and II, ABO and Rhesus, graft rejection), the humoral
+response (antibody structure, antigen–antibody complex, Ouchterlony, B cells → plasma cells, memory), the cell-mediated
+response (presentation by CMH, T4 helpers and interleukins, T8 and perforin, cooperation), HIV/AIDS. Ask the user for
+their course sheets when a detail is unsure.
+
+Decided with the user (one question at a time):
+1. **Three lessons**: (1) self and non-self; (2) the humoral response; (3) the cell-mediated response + HIV.
+2. Lesson 1 shows **all four**: skin grafts in mice (same strain accepted, other strain rejected ~10 days, second graft
+   faster: memory), **ABO + Rhesus**, **CMH (HLA) molecules** (class I everywhere, class II on presenting cells, the groove
+   with its peptide, codominant), **a family's HLA** (haplotypes, 1 in 4 siblings match).
+3. **The blood-group test is a bench you control**: choose a group (A, B, AB, O, Rh+/−), drop anti-A, anti-B, anti-D
+   sera on a card: agglutination where the antigen is; a transfusion check donor → receiver.
+4. **The look: the usual lab look, richer** (from the user's reference pictures): proteins as space-filling clusters of
+   small spheres coloured by domain (antibody: VL/VH purple, CL cyan, CH blue, gold S–S, domains named); viruses as
+   glowing bumpy spheres with crowned spikes, HIV also in an exploded layered view; bacteria cut away (capsule, wall,
+   membrane, nucleoid, pili, flagellum); cells translucent and slightly bumpy with granules and nucleus inside, few
+   receptors; glossy biconcave red cells; a see-through body with glowing immune organs for the intro; flat documents
+   (blood card, family tree) where the course has documents.
+
+Lesson 1 build (the user tests each):
+- I1. Lesson + levels: the body (immune organs, cells), the graft experiment (mice, days, rejection and memory).
+  **Built 2026-12-02** (`lessons/self/`, lesson `self`, 72 s; style prototype `immunity-style` kept for now, it holds
+  the antibody and HIV for lessons 2 and 3): body.tsx (see-through glowing body; bone marrow, thymus, lymph nodes on
+  vessels with lymphocytes travelling, spleen, tonsils, each lit in turn), lessons/immunity/cells.tsx (shared
+  Lymphocyte B/T, Macrophage, RedCells in the new look), blood.tsx, grafts.tsx (strain A receiver; donors A, B, B
+  again, C; days 0–14; accepted: fur regrows; rejected: inflamed, scab, falls, lymphocytes gathering; day 10 / 5 / 10),
+  graftPanel.tsx (results table, filled step by step, exam table). Instances got a `tinted` glow option.
+- I2. The identity markers: cells with CMH I / II, the CMH molecule (space-filling, groove, peptide); the HLA family
+  (chromosome 6, haplotypes, children, 1 in 4).
+  **Built 2026-12-02** (lesson now 126 s): phases markers (cmhcells, cmhmol) and family (haplo, children). Levels
+  markers (markers.tsx: body cell CMH I, macrophage CMH I + II, red cell none; `Markers`/`BodyCell` in
+  immunity/cells.tsx), cmh (cmh.tsx, Å: beads built with the groove along z then drawn turned so it runs left–right,
+  camera from above so the peptides show in the grooves; class II's peptide sticks out of the open ends), family
+  (family.tsx: parents a/b × c/d, haplotype inset with DP…A genes, children's chromosomes fly down, comparison with
+  child 1; familyPanel.tsx table, also an exam table). Scene words (`textMaterial`) with Arabic now draw right to
+  left (a Latin word at the end of an Arabic line was on the wrong side, in every lesson).
+- I3. Blood groups: red cells with A/B antigens and Rh, plasma antibodies; the card bench (sera, agglutination) and the
+  transfusion check; exam pictures and polish.
+  **Built 2026-12-02** (lesson now 190 s): phases bloodgroups (abo, rh, agglut) and card (test, transfusion). abo.ts
+  (rules: antigens, antibodies, reacts, readGroup, compatible), bloodArt.tsx (Kit: face-on discs, A knobs / B cubes / D
+  beads, free and bridging Y antibodies), groups.tsx, agglut.tsx (anti-B vs anti-A side by side), card.tsx (4 wells,
+  dropper, stirring, grains), transfusion.tsx (bag → recipient's vessel, clumping or not), cardState.ts + cardPanel.tsx
+  (bench: a group or an unknown sample, Test / Keep / Show the group, results table; donor/recipient, Give the blood,
+  ABO grid; both tables go to exams). Scene words: `Texts.put(..., stroke=false)` for words printed on something light
+  (kept with the scene in exam pictures, not inked); `bloodWord` keeps "A Rh+" whole in Arabic lines.
+  **Polished 2026-12-02**: body view lower (labels clear of the step chip); graft results fill when the scene shows the
+  verdict (rows appear when each graft starts); CMH labels beside the molecules (the falling peptides crossed them);
+  antigen labels only once antigens show; the serum's antibodies grow in nearby; bead-cluster minis (β2m, α3), plasma
+  mini with antibodies; Rh+/Rh− inside Arabic strings wrapped in ⁦…⁩; the card window's test ids are
+  `bio-abo-*` (`bio-card` is the element window's).
+  **Realistic body 2026-12-02** (from the user's reference picture): lessons/self/anatomy.ts models the body as ~30
+  blended shapes (signed distance, mirrored in x) meshed by surface nets (h 0.15, ~40k vertices, ~0.5 s once; a coarse
+  0.75 pass drawn as a faint wire mesh, hidden in exam pictures); brain, lungs, heart, liver, stomach, gut (context,
+  pick "body"), skeleton (spine, ribs, collarbones, shins, forearms); marrow bones (femurs, humeri, sternum, pelvis) turn
+  orange and solid when lit; immune organs, nodes and vessels placed in the new anatomy. __tests__/anatomy.test.ts.
+  **Graft surgery 2026-12-02** (user's request): each graft step starts with an operation (OP_LEN 5.5 s; graft steps
+  16/18/16/18 s, lesson 210 s): a scalpel cuts a rounded square into the receiver's back (shapes in self/surgery.ts follow
+  the haunch ellipsoid), the piece is thrown aside leaving a red bed; the same cut on the donor; the donor's piece peels
+  up, is carried and laid flush in the bed (its fur colour, no extra layer) and 16 blue stitches go in. Accepted: short
+  fur across the seam, stitches out after day 9. Rejected: graft + skin round it swell (sheets re-laid with a raised
+  profile, skirt reddened by vertex colour), scab, falls with its stitches; the wound heals pink. Elements scalpel, suture.
+
+**Program check 2026-12-02** (the user's sheet I-4-1, «الذات واللاذات»): missing were the membrane (fluid mosaic,
+immunofluorescence, chemistry, cell fusion, glycoprotein destruction), a B cell with CMH II, gene → CMH on the membrane,
+the allele table, grafts tied to the CMH. Done one item at a time, the user giving how and references.
+- M1. **The fluid mosaic model, built 2026-12-02** from the user's reference picture (lesson now 230 s): phase membrane
+  (step mosaic, 20 s) after the grafts, level membrane (nm). membraneArt.ts (shapes: packed lipids with heads + wavy
+  tails, one tail bent in some; cholesterol; crumpled globules; integral capsule with fluted columns and a seam; channel
+  of two ribbed halves round a pore; bead chains from branch specs; cytoskeleton filaments), membrane.tsx (instanced
+  bilayer moving a little, a dark core behind the cut edges so only the first rows of tails show, parts coming in one
+  after the other: bilayer sweep, cholesterol, integral, channel, peripheral, glycoprotein, sugar chains growing bead by
+  bead, glycolipid, filaments growing; outside/inside words). Elements bilayer, cholesterol, integral, channel,
+  peripheral, glycoprotein, sugarchain, glycolipid, cytoskeleton with minis.
+- M2. **The zoom, built 2026-12-02**: phase membrane now 36 s, steps cellview (6, level cell: membraneCell.tsx, a whole
+  body cell in µm, glowing membrane, nucleus, mitochondria, vesicles, a ring where the view goes in), mosaic (20), lipid
+  (10, level lipid: lipid.tsx, one phospholipid rising out of the dimmed bilayer: head, glycerol, two fatty acids as
+  carbon zigzags, one bent at its double bond; named in turn). Levels body › cell › membrane › lipid; double-click the
+  cell's membrane → membrane, the bilayer → lipid. Elements nucleus, lipidhead, glycerol, fattyacid, doublebond.
+  BiologyApp: the view now follows the phase when the time is moved while paused too (after 250 ms; waits for a dive
+  still on its way).
+
+- M3. **Immune labelling, built 2026-12-02** (researched: the Algerian lesson's «تجربة الوسم المناعي», lymphocytes +
+  fluorescent antibodies against membrane proteins → fluorescence on the outer surface; capping from the classic papers
+  for fluidity). Phase labelling (40 s) before the membrane: labelprep (level labelbench, cm: slide, drop of
+  lymphocytes, dropper from the vial, 30 min 4 °C, rinsed, coverslip), fluo (level fluofield, µm: eyepiece field, white
+  light → fluorescence rings), labelmol (level labelmol, nm: the membrane model + 3 IgG from immunity/antibody BEADS
+  with a fluorescein tag binding to outer proteins), capping (fluofield: patches then a cap at 37 °C). labelling.tsx;
+  elements slide, fluoab, fluorescein, dropper, coverslip, fluoring, cap. Per-frame materials live outside React
+  (module getters) for the React-compiler lint.
+
+- M4. **The membrane's chemistry, built 2026-12-02** (researched: haemolysis → ghosts; dry mass ≈ 52 % proteins, 40 %
+  lipids, 8 % sugars; Gorter and Grendel). Phase chemistry (33 s) after the labelling: ghosts (level ghosts, µm: 9 red
+  cells, Evans–Fung biconcave lathe morphing to a sphere, burst: haemoglobin points out, pale ghosts), analysis (level
+  analysis: extruded donut chart, proteins left / lipids right / sugars back, a molecule beside each), gorter (level
+  trough: lipid film spreading on water to 2 S, then its right half folds over: a bilayer of area S). chemistry.tsx;
+  elements ghost, haemoglobin, memproteins, memlipids, memsugars, lipidfilm, cellsurface. Gotcha: a morph-target
+  geometry given to an R3F mesh needs `onUpdate={(m) => m.updateMorphTargets()}` (three sets the weights only in the
+  constructor).
+
+- M5. **Cell fusion, built 2026-12-02** (researched: Frye and Edidin 1970 — mouse cells labelled green, human red,
+  Sendai virus, heterokaryon; mixed in 40 min at 37 °C, blocked by cold; the Algerian sheets: "بعد 40 دقيقة اختلاط
+  الفلورة الخضراء مع الحمراء"). Phase fusion (30 s) after the membrane model (the sheet's order): fusecells + mixing
+  (level fusionfield, µm: two pairs fuse into two hybrids with two nuclei, labelled dots (normal blending, vertex
+  colours) on halves → mixed at 37 °C, still apart at 4 °C, a minutes word), lateral (level fusionmol, nm: a bilayer
+  of instanced lipids pushed aside by 12 drifting marked integral proteins). fusion.tsx; elements mousecell, humancell,
+  sendai, hybrid, labelled, mouseprotein, humanprotein.
+
+- M6. **Destroying the glycoproteins, built 2026-12-03** (researched: the Algerian course — lymphocytes taken from a
+  mouse, glycoproteins destroyed with glycosidase, put back into the same mouse: its macrophages engulf them). Built
+  one element at a time, each polished (the user's way of working): bench (glycolab, cm: mouse, rack, tubes, pink
+  glycosidase vial), syringe draw + fill, dropper adds the enzyme to tube B, reinjection; glycomol (membrane model with
+  `cut` per chain, CHAIN_BASES; 4 glycosidases dock with a flash, chains float away); glycoblood (macrophage reused,
+  moving lymphocytes with/without a sugar coat; the untreated touched and let go, the treated wrapped and pulled in).
+  glyco.tsx; elements glycomouse, untreated, treated, glycosyringe, glycodropper, glycosidase, selfcell, nonselfcell.
+
+- M7. **B lymphocyte with CMH II, built 2026-12-03**: markers scene re-spaced for four cells (body cell CMH I,
+  macrophage and B lymphocyte CMH I + II, red cell none); the shared Lymphocyte now takes children and
+  `receptors={false}`; the cmhcells step lights each cell in turn (cellLit/cellsShown) with its words; step name names
+  the presenting cells.
+
+- M8. **The HLA genes expressed, built 2026-12-03**: a step genes (14 s) opens the family phase, level expression
+  (expression.tsx, a diagram): the nucleus with the two chromosomes 6 (a blue, b green) and DP DQ DR B C A; gene by
+  gene (A, C, B, DR, DQ, DP) both copies glow, two messengers curve out to the membrane, a CMH molecule rises in the
+  haplotype's colour (class I round head, class II two lobes); then "codominance" and "each person's own set".
+  Element hlagene.
+
+- M9. **The alleles table, built 2026-12-03** (counts from IMGT/HLA 2012, Cold Spring Harbor Perspectives: A 1601,
+  B 2125, C 1102, DRB1 928, DQB1 153, DPB1 149; the source shown in the scene; swap in the textbook's numbers if
+  wanted): step alleles (12 s) in the family phase after genes, level alleles (alleles.tsx: bars rising in turn, counts,
+  class words, then "possible haplotypes ≈ 8 × 10¹⁶" and "each one is unique"), allelesPanel.tsx (side table filling,
+  exam table, blankable). Element alleles. Gotcha: the single letter "B" drew damaged at a distance (its texture's
+  mipmaps); padded with a hair space ( ) it draws clean.
+
+- M10. **Grafts tied to the CMH, built 2026-12-04** (the last missing item of the sheet): phase graftwhy (15 s) after
+  the family, level graftcells (graftcells.tsx, µm): a same-strain graft cell (orange CMH, like the receiver's) and
+  another strain's (pink CMH); the receiver's T lymphocytes touch them: green flash, left alone; red flash, the foreign
+  cell breaks into pieces; "the CMH molecules decide whether a graft is accepted or rejected". Markers got a `tint`.
+  Element othercmh. With M1–M10 the lesson follows the whole sheet I-4-1.
+
+## 3AS — immunity, lesson 2: the humoral response (decided 2026-12-02)
+
+Decided with the user (one question at a time):
+1. **All four parts**, built **one phase at a time**, each polished, the look richer (the user's reference pictures):
+   serum transfer in mice; the Ouchterlony test; the antibody and the immune complex; B cells → plasma cells, memory.
+2. **Ouchterlony: a bench you control** (serum in the centre well, chosen antigens round it; arcs of identity, partial
+   identity, none; results to exams).
+3. **Serum transfer with tetanus toxin** (diphtheria toxin as the specificity control).
+4. **Primary / secondary response curves drawn in the 3D scene** (not a side window).
+5. **The immune complex: tetanus toxin** bound into a network by antibodies, then engulfed by a macrophage.
+
+Build (the user tests each):
+- H1. Lesson `humoral` + the lab: four mice on a bench, syringes, vials (tetanus toxin, anatoxin, diphtheria toxin), a
+  centrifuge separating serum; 1 toxin → dies (tetanus: trembling, stiff, then on its side); 2 anatoxin, toxin on day
+  15 → survives; 3 serum of 2, then toxin → survives; 4 serum of 2, then diphtheria toxin → dies. Results window (exam).
+  **Built 2026-12-02** (lessons/humoral: timing.ts with the syringe's keyframes per step (shot / bleed), dayIn, mouseAt,
+  knownAt, tubeAt; transfer.tsx (bench, blue pads, vials, syringe, tube + centrifuge, mice ill → dull coat, nose up,
+  trembling → on their side), transferPanel.tsx, minis, index; lesson after `self` in LESSONS; __tests__/humoral.test.ts).
+  Phase "transfer" 64 s (toxin 12, anatoxin 17, serum 20, specific 15); camera [0,14.6,31] → [0,2.9,2.8] (the results
+  window covers the top left).
+- H2. The Ouchterlony bench.
+  **Built 2026-12-02**: ouch.ts (antigens as sets of determinants, sera as sets of antibodies; arc where they share one;
+  neighbours: identity = same recognised set (fused), non-identity = nothing shared (crossed, both run on 12°), partial =
+  one has more (its arc runs on: the spur); arcs lie round the centre, ±30° per well, meeting on the bisectors);
+  plate.tsx (glass dish, amber agar, wells cut then filled by a micropipette, halos over 48 h, white arcs growing from
+  their middles, relations named at the junctions); ouchState.ts + ouchPanel.tsx (serum, six wells, Run, Lesson's plate;
+  the plate read as a table, to exams). Lesson's plate: tetanus+diphtheria serum; toxin | anatoxin | diphtheria | saline
+  | fragment | toxin (identity, non-identity, control, partial). Phase 32 s (fill, diffuse, arcs, read).
+- H3. The antibody (prototype's space-filling IgG) and the complex with tetanus toxin; phagocytosis.
+- H4. Lymph node: clonal selection, plasma cell (RER), memory cells; response curves in the scene.
+- H3. **The antibody and the immune complex, built 2026-12-04** (one element at a time, each polished): phase complex
+  (35 s): antibody (level antibody, Å: the prototype's space-filling IgG, BEADS/DOMAINS/BRIDGES exported; heavy chains,
+  light chains, disulfide bridges, variable regions, constant region named in turn, the rest dimmed by module-level
+  materials), binding (level complex, nm: 7 tetanus toxin molecules (3 domains, about the antibody's size) and 9
+  antibodies binding two toxins each into a network; the toxin dims, neutralised), engulf (level complexcell, µm: 3
+  clumps wrapped and pulled into a macrophage, lysosomes, digested). antibody.tsx, complex.tsx; elements antibody,
+  heavychain, lightchain, disulfide, variable, constant, toxinmol, immunecomplex, macrophage. Next: H4 (B cells →
+  plasma cells, memory, primary/secondary curves in the scene).
+- H4. **B cells, plasma cells, memory, built 2026-12-04** (one element at a time): phase bcells (46 s): selection
+  (level lymphnode, µm: 7 B cells with their own receptor-tip colours (Lymphocyte got tip + receptorK), 12 toxin
+  molecules pass the others and settle on the matching one, lit), clone (same level: 1 → 2 → 4 → 8 daughters splitting
+  from their parent's place, the others make room), plasma (level plasmacell: a B cell grows into a plasma cell, nucleus
+  aside with chromatin clumps, RoughER from proteins/parts, antibodies streaming out; a memory cell beside), curves
+  (level response: a 3D graph, antibodyLevel(d) primary at day 0 / secondary at day 30, drawn with drawRange and a
+  moving dot, the two contacts, the two responses, "immunological memory"). bcells.tsx; elements lymphnode, bcell,
+  bcr, clone, plasmacell, memorycell, rer, antibodycurve. The humoral lesson's four parts are all built.
+
+## 3AS — immunity, lesson 3: the cell-mediated response (started 2026-12-04)
+
+Researched (Algerian course opening + adoptive transfer of immunity to tuberculosis): lesson `cellular`
+(lessons/cellular/), registered after humoral. Built one element at a time:
+- C1. **Lymphocyte transfer, built 2026-12-04**: phase transfer (42 s; steps bcg, split, infect, result), level bench
+  (cm): mice A, B, C (Rodent), BCG and virulent bacillus vials, serum and T-lymphocyte tubes (glyco's TestTube/Syringe,
+  its `along` keyframes now exported); A immunised (day counter, green aura); A's serum → B, A's T lymphocytes → C;
+  the bacillus into C and B; B ill (dull, trembling, red lesions), C protected (aura); transferPanel (exam table).
+  Gotcha: a step's own path must end exclusive (`u < dur`), else after the step it still holds the syringe.
+Next: recognition (LT8: peptide–CMH I), cooperation (macrophage CMH II → LT4, interleukins), LTc killing (perforin),
+HIV (structure, CD4), AIDS curves.
+- C2. **Recognition, built 2026-12-04** (one element at a time): phase recognition (34 s): infected + lt8 (level
+  infection, µm: viruses (own Virus model) enter a BodyCell, copies inside, red viral peptides on half its CMH I — drawn
+  inside the turning cell; a healthy cell; an LT8 (Lymphocyte T, bigger TCR) touches the healthy cell, then binds the
+  infected one with a flash), double (level synapse, diagram: two membrane strips, CMH I with viral peptide and one with
+  a self peptide, the T8 membrane comes down with TCR α/β and CD8; contact glow; parts named; "double recognition").
+  recognition.tsx; elements virus, infectedcell, healthycell, peptidecmh, cmh1, lt8, tcr, cd8, selfpeptide.
+- C3. **Cooperation, built 2026-12-04** (one element at a time): phase cooperation (61 s): present + lt4 + interleukins
+  (level presentation, µm: a Macrophage (lysosomes kept orange so the red peptides read) engulfs 3 viruses (wrap glow,
+  lysosomes, red pieces), CMH II on its real surface (macrophageSpots, from the shared macrophageBody geometry — it was
+  re-deformed on each mount before, now cloned once) get the peptides; an LT4 (Lymphocyte glow lavender) docks with a flash,
+  stays lit; LT8 and LB come in, 30 interleukins fly to the T4 itself, then the T8, then the B, which light up),
+  double4 (level synapse4: CMH II α/β chains with an open groove, TCR, CD4's four domains onto β2, self-peptide CMH II),
+  clones (level clones: three columns T4/T8/B divide 1 → 2 → 4, then helper T4s give off interleukins, LTc with perforin
+  granules + pink glow, plasma cells with rough reticulum give off antibodies). cooperation.tsx; recognition.tsx now
+  exports Strip, Tcr, blob, LOW/HIGH. Gotcha: a per-frame scale on a child overrides its own scale prop — wrap it.
+- C4. **LTc killing, built 2026-12-04** (one element at a time): phase killing (48 s): bind + lysis (level killing, µm:
+  TargetCell (BodyCell + CMH I with peptides + viruses inside; swells, bursts into 12 caps + spilled contents), Ltc
+  (Lymphocyte T + pink aura + perforin granules kept between nucleus and membrane — inside the nucleus they were hidden —
+  gathering with a glow on the side facing the target); the LTc docks with a flash, the cell swells and bursts, the LTc
+  moves on to a second infected cell), perforin (level pore, nm: LTc membrane, infected membrane with a patch that opens
+  where the pore forms; a granule fuses, 10 perforin rods released, inserted, slid into a ring; water + ions stream through),
+  specificity (level wells: three glass dishes, LTc of a mouse infected with X; X + same CMH → lysis, X + other CMH (blue)
+  and Y (green peptide) + same CMH → no lysis; specificityPanel table + exam export; camera set to the right of the scene
+  since the panel opens on the left). killing.tsx, specificityPanel.tsx.
+- C5. **HIV, built 2026-12-04**: phase hiv (52 s): structure (level hiv: the immunity prototype's model, now HivModel
+  with an `open` function — HivScene keeps its own loop — opened by hivOpenAt, drawn at 0.74 so it fits; the camera
+  cannot go past ~560, the far plane cuts it), entry + integrate + budding (level cycle, a diagram not to scale: a T4 as a
+  great membrane arc with CD4, nucleus with the cell's DNA (beads); a small HIV binds the top CD4 (flash), its envelope
+  flattens into the membrane, the capsid enters and opens; RNA (green) copied bead by bead into orange double DNA with
+  the reverse transcriptase running along; carried into the nucleus, the cell's DNA parts and it slides in (provirus);
+  viral RNA + proteins go to three bud sites, new HIV grow out with a membrane neck, leave; the T4 greys out). hiv.tsx;
+  elements hiv, envelope, gp120, bilayer, matrix, capsid, rna, rt, viraldna, celldna.
+- C6. **From infection to AIDS, built 2026-12-04**: phase aids (46 s): primo, silent, disease (level aids: one graph,
+  weeks then years on a broken axis, T4 count in /mm³ on the left, viral load and anti-HIV antibodies relative on the
+  right; curves drawn step by step through the primary infection, the seropositive years, AIDS below the dashed 200
+  line; opportunistic diseases named one by one; panel "HIV infection over time" filled as the curves are drawn, to
+  exams with the stage column blank), collapse (level collapse: the LT4 crossed out, viruses everywhere, no
+  interleukins, the LT8 and the B cell idle). Elements t4curve, viralload, hivantibodies, opportunistic.
+The cell-mediated response lesson is complete (C1–C6).
+
