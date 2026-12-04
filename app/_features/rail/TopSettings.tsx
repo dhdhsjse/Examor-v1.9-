@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronDown, Languages, Target } from "lucide-react";
+import { ChevronDown, Languages, Target, Trash2 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Row, Segmented, Stepper, Toggle } from "@/app/_components/inspector/fields";
 import type { Ctx } from "@/app/_features/core/types";
+import { iconBtn } from "@/app/_features/core/ui";
 import { Popover } from "@/app/_features/inspectors/format/ribbonUi";
 import { examFullMark } from "@/app/_lib/examMark";
 import { EXAM_LANGS } from "@/app/_lib/i18n";
@@ -72,5 +73,53 @@ export function PointsButton({ ctx }: { ctx: Ctx }) {
         <Toggle checked={!!doc.meta.hidePoints} onChange={(hidePoints) => shell.setMeta({ hidePoints })} label={t("Hide the points on the paper")} />
       </div>
     </SettingButton>
+  );
+}
+
+// The correction sheet shown: a trash button left of Undo that deletes it, after asking in a small box under it (as the ⋯ menu of its
+// settings does, which keeps its own item).
+export function DeleteSheetButton({ ctx }: { ctx: Ctx }) {
+  const { t, shell } = ctx;
+  const [sure, setSure] = useState(false);
+  const anchor = useRef<HTMLDivElement>(null);
+  if (!shell.sheet) return null;
+  const title = t("Delete the correction sheet…");
+  return (
+    <div ref={anchor} className="relative">
+      <button
+        type="button"
+        data-testid="delete-sheet"
+        aria-haspopup="dialog"
+        aria-expanded={sure}
+        aria-label={title}
+        title={title}
+        onClick={() => setSure((o) => !o)}
+        className={`${iconBtn} hover:!bg-red-50 hover:!text-red-600 ${sure ? "!bg-red-50 !text-red-600" : ""}`}
+      >
+        <Trash2 size={16} strokeWidth={1.7} aria-hidden />
+      </button>
+      {sure && (
+        <Popover anchor={anchor} onClose={() => setSure(false)} width={260}>
+          <div role="alertdialog" aria-label={title} data-testid="delete-sheet-bar" className="flex flex-col gap-2 p-1.5">
+            <p className="px-0.5 text-xs leading-snug text-ink">{t("Delete the correction sheet? Its pages and marks go (Ctrl+Z brings them back).")}</p>
+            <div className="flex justify-end gap-1.5">
+              <button type="button" onClick={() => setSure(false)} className="h-7 rounded-[8px] px-2.5 text-xs font-medium text-ink outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent">
+                {t("Cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSure(false);
+                  shell.deleteSheet();
+                }}
+                className="h-7 rounded-[8px] bg-red-600 px-2.5 text-xs font-medium text-white outline-none hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {t("Delete")}
+              </button>
+            </div>
+          </div>
+        </Popover>
+      )}
+    </div>
   );
 }

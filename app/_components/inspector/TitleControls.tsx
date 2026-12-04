@@ -88,7 +88,6 @@ export function TitlePoints({ b, total, lang, onChange }: { b: TextBlock; total:
   return (
     <Group title={t("Points")} label={t("Points")}>
       <Toggle checked={!!b.showPoints} onChange={(on) => onChange({ showPoints: on || undefined }, "showPoints")} label={t("Show on the paper")} />
-      <Toggle checked={auto} onChange={(on) => onChange({ points: on ? undefined : total }, "points")} label={t("Automatic")} hint={t("The total of the questions under this title, up to the next one.")} />
       <Row label={t("Points")}>
         <PointsStepper value={value} onChange={(points) => onChange({ points }, "points")} />
       </Row>

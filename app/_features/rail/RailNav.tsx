@@ -1,17 +1,18 @@
 "use client";
 
 import type { Ctx } from "@/app/_features/core/types";
-import { railItems } from "./items";
+import { railShown, shownRail } from "./items";
 
 // The far-left rail: one button per item (its icon over its name). Pressing one opens its panel on the left; pressing the one open
 // again closes the left panel.
 export default function RailNav({ ctx }: { ctx: Ctx }) {
   const { t, shell } = ctx;
   const leftOpen = !shell.hiddenBars.includes("bar.left-panel");
+  const current = shownRail(ctx).id;
   return (
     <nav aria-label={t("Tools")} className="flex flex-col items-center gap-1.5">
-      {railItems.map((item) => {
-        const on = leftOpen && shell.rail === item.id;
+      {railShown(ctx).map((item) => {
+        const on = leftOpen && current === item.id;
         return (
           <button
             key={item.id}

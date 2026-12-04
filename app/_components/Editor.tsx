@@ -240,6 +240,16 @@ export default function Editor({ start }: { start: Start }) {
   const fullDoc = exam.fullDoc; // the exam and its correction sheet (what is saved, kept in the history and exported)
   const scores = useMemo(() => (exam.part === "sheet" ? sheetScores(doc, doc.sheet?.autoTotals !== false) : null), [doc, exam.part]); // the marks of the correction sheet
   const sheetReport = useMemo(() => (exam.part === "sheet" ? linkReport(fullDoc) : null), [fullDoc, exam.part]); // the sheet against its exam
+  // The Correction view opened (the correction sheet shown): the left panel opens on the Correction item of the rail, its stickers and settings
+  const sheetShown = exam.part === "sheet" && !!doc.sheet;
+  const [wasSheetShown, setWasSheetShown] = useState(sheetShown);
+  if (sheetShown !== wasSheetShown) {
+    setWasSheetShown(sheetShown);
+    if (sheetShown) {
+      setRailId("correction");
+      setBarOpen(LEFT_PANEL, true);
+    }
+  }
   const stats = useMemo(() => {
     // The correction sheet: the rows that carry a mark, and what they add up to, out of the exam's full mark
     if (scores) return { questions: scores.rows.length, points: scores.total, pages: doc.pages.length, full: examFullMark(fullDoc), sheet: true };

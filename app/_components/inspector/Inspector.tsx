@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowDown, ArrowUp, X } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import type { ReactNode } from "react";
 import { blockLang, blockMeta } from "@/app/_lib/blockLayout";
-import { BLOCK_TYPE_NAMES, type BlockPreset } from "@/app/_lib/blocks";
+import type { BlockPreset } from "@/app/_lib/blocks";
 import type { BlockOrder } from "@/app/_lib/blockOrder";
 
 import type { SheetFix, SheetReport } from "@/app/_lib/sheet/links";
@@ -12,10 +12,8 @@ import type { SheetConfig } from "@/app/_lib/sheet/model";
 import type { Block, BlockType, ExamMeta } from "@/app/_lib/types";
 import { useT } from "@/app/_lib/uiLang";
 import type { BlockPatch } from "@/app/_lib/useExam";
-import { BookmarkIcon, CopyIcon, TrashIcon } from "../icons";
 import BlockPosition from "./BlockPosition";
 import { ContentEditorSwitch } from "./ContentEditorSwitch";
-import SheetSettings from "./SheetSettings";
 import { BlockFontControls, hasFontControls } from "./FontControls";
 import { iconBtn } from "@/app/_features/core/ui";
 import { Field, Group, Segmented } from "./fields";
@@ -65,56 +63,23 @@ export default function Inspector(props: Props) {
   const t = useT();
   const { block } = props;
 
-  if (!block && props.sheet && props.onSheet && props.onDeleteSheet) {
-    return (
-      <SheetSettings
-        sheet={props.sheet.config}
-        scores={props.sheet.scores}
-        full={props.stats.full ?? 20}
-        onFullMark={props.onFullMark}
-        onGoTo={props.onGoTo}
-        meta={props.meta}
-        report={props.sheetReport ?? null}
-        fix={props.sheetFix}
-        onChange={props.onSheet}
-        onMeta={props.onMeta}
-        onRemake={props.onRemakeSheet ?? (() => {})}
-        onDelete={props.onDeleteSheet}
-      />
-    );
-  }
+  // (the correction sheet's own settings are at the top of the Fields panel, under its stickers: see LeftDock)
   // (nothing selected: the panel waits for a block; the exam's own settings are in the top bar and the Page panel)
   if (!block) return <p data-testid="no-selection" className="px-4 pt-6 text-center text-xs text-faint">{t("Nothing selected")}</p>;
 
   return (
     <div className="flex flex-col">
-      <div className="flex h-9 items-center justify-between gap-2 border-b border-line ps-3 pe-1">
-        <h2 className="truncate text-xs font-semibold text-ink">{t(BLOCK_TYPE_NAMES[block.type])}</h2>
-        <div className="flex">
-          {props.inBox && (
-            <>
-              <HeaderButton label={t("Move up in the text box")} disabled={!props.inBox.up} onClick={() => props.onStepInBox(-1)}>
-                <ArrowUp size={15} strokeWidth={1.8} />
-              </HeaderButton>
-              <HeaderButton label={t("Move down in the text box")} disabled={!props.inBox.down} onClick={() => props.onStepInBox(1)}>
-                <ArrowDown size={15} strokeWidth={1.8} />
-              </HeaderButton>
-            </>
-          )}
-          <HeaderButton label={t("Save to my library (reuse it in other exams)")} onClick={() => props.onSaveToLibrary(block)}>
-            <BookmarkIcon />
+      {/* (no title bar: only a block in a text box keeps its two arrows, to move it among the box's blocks) */}
+      {props.inBox && (
+        <div className="flex h-9 items-center justify-end border-b border-line pe-1" data-inbox-arrows="">
+          <HeaderButton label={t("Move up in the text box")} disabled={!props.inBox.up} onClick={() => props.onStepInBox(-1)}>
+            <ArrowUp size={15} strokeWidth={1.8} />
           </HeaderButton>
-          <HeaderButton label={`${t("Duplicate")} (Ctrl+D)`} onClick={() => props.onDuplicate(block.id)}>
-            <CopyIcon />
-          </HeaderButton>
-          <HeaderButton danger label={`${t("Delete")} (Del)`} onClick={() => props.onDelete(block.id)}>
-            <TrashIcon />
-          </HeaderButton>
-          <HeaderButton label={t("Close")} onClick={props.onClose}>
-            <X size={15} strokeWidth={1.8} aria-hidden />
+          <HeaderButton label={t("Move down in the text box")} disabled={!props.inBox.down} onClick={() => props.onStepInBox(1)}>
+            <ArrowDown size={15} strokeWidth={1.8} />
           </HeaderButton>
         </div>
-      </div>
+      )}
       {/* The panel grid (fields.tsx): fields 8px apart, groups set off by a hairline */}
       <div className="flex min-w-0 flex-col gap-2 px-3 pt-2.5 pb-3">
       <ContentEditorSwitch

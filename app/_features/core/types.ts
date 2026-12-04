@@ -27,7 +27,7 @@ import type { OpenedTarget } from '@/app/_components/math-keyboard/FloatingKeybo
 export type RightTab = 'templates' | 'properties';
 
 // The items of the far-left rail: each opens its panel on the left.
-export type RailId = 'fields' | 'content' | 'shapes' | 'page' | 'lab' | 'library' | 'find';
+export type RailId = 'correction' | 'fields' | 'content' | 'shapes' | 'page' | 'lab' | 'library' | 'find';
 
 // The full-screen Studios: molecule (the generator), molecule-lab (drawing by hand), and the graph paper, table, chart, circuit,
 // probability and image Studios.

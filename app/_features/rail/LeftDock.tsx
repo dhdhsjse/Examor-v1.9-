@@ -10,8 +10,10 @@ import type { Ctx, Feature, Option } from "@/app/_features/core/types";
 import { subjectsGroup } from "@/app/_features/groups/group-subjects";
 import FindReplaceInspector from "@/app/_features/inspectors/home/FindReplaceInspector";
 import { libraryPanel } from "@/app/_features/panels/library-panel";
+import { sheetSettingsPanel } from "@/app/_features/panels/sheet-settings";
+import { stickersPanel } from "@/app/_features/panels/stickers";
 import DockRow from "./DockRow";
-import { railItem, type RailItem } from "./items";
+import { shownRail, type RailItem } from "./items";
 
 // A feature whose English or translated name, or one of its search tags, holds the search text.
 function matches(feature: Feature, ctx: Ctx, q: string) {
@@ -22,7 +24,7 @@ function matches(feature: Feature, ctx: Ctx, q: string) {
 // The left panel: the title of the rail item chosen, the search of this panel (it only looks through this panel), then its content.
 // Remade for each rail item, so its search starts empty.
 export default function LeftDock({ ctx }: { ctx: Ctx }) {
-  const item = railItem(ctx.shell.rail);
+  const item = shownRail(ctx);
   return <Dock key={item.id} ctx={ctx} item={item} />;
 }
 
@@ -34,7 +36,18 @@ function Dock({ ctx, item }: { ctx: Ctx; item: RailItem }) {
 
   return (
     <div role="region" aria-label={title} data-dock={item.id} className="flex min-h-0 flex-1 flex-col">
-      {item.view === "find" ? (
+      {item.view === "correction" ? (
+        // (the correction sheet: its stickers, then its settings; nothing to search)
+        <div data-dock-correction="" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3.5 pt-3.5 pb-3">
+          <h2 className="px-0.5 text-[15px] font-semibold tracking-[-0.015em] text-ink">{title}</h2>
+          <div className="rounded-[6px] bg-surface">
+            <FeatureRenderer feature={stickersPanel} ctx={ctx} />
+          </div>
+          <div className="overflow-hidden rounded-[6px] border border-line bg-surface">
+            <FeatureRenderer feature={sheetSettingsPanel} ctx={ctx} />
+          </div>
+        </div>
+      ) : item.view === "find" ? (
         // (its own title, find and replace boxes: no search of the panel above it)
         <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pt-3.5 pb-3">
           <FindReplaceInspector ctx={ctx} />
