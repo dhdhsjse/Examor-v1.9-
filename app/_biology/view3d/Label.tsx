@@ -27,7 +27,7 @@ function fontFamily(): string {
 const cache = new Map<string, { tex: THREE.CanvasTexture; w: number; h: number }>();
 const ARABIC = /[؀-ۿ]/;
 
-type Side = "above" | "left" | "right";
+type Side = "above" | "below" | "left" | "right";
 
 function labelTexture(text: string, color: string, on: boolean, side: Side = "above") {
   const key = `${on ? 1 : 0}|${color}|${side}|${text}`;
@@ -35,17 +35,19 @@ function labelTexture(text: string, color: string, on: boolean, side: Side = "ab
   if (hit) return hit;
   const k = 3;
   const px = 12;
-  const stem = side === "above" ? 12 : 22;
+  const vertical = side === "above" || side === "below";
+  const stem = vertical ? 12 : 22;
   const ph = 24;
   const font = `600 ${px}px ${fontFamily()}`;
   const cv = document.createElement("canvas");
   const g = cv.getContext("2d")!;
   g.font = font;
   const pw = Math.ceil(g.measureText(text).width + 26);
-  // above: the pill over a vertical stem; left / right: the pill beside a level stem
-  const w = side === "above" ? pw : pw + stem;
-  const h = side === "above" ? ph + stem : ph;
+  // above / below: the pill over / under a vertical stem; left / right: the pill beside a level stem
+  const w = vertical ? pw : pw + stem;
+  const h = vertical ? ph + stem : ph;
   const x0 = side === "right" ? stem : 0;
+  const y0 = side === "below" ? stem : 0;
   cv.width = w * k;
   cv.height = h * k;
   g.scale(k, k);
@@ -54,14 +56,14 @@ function labelTexture(text: string, color: string, on: boolean, side: Side = "ab
   g.strokeStyle = on ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.16)";
   g.lineWidth = 1;
   g.beginPath();
-  g.roundRect(x0 + 0.5, 0.5, pw - 1, ph - 1, ph / 2);
+  g.roundRect(x0 + 0.5, y0 + 0.5, pw - 1, ph - 1, ph / 2);
   g.fill();
   g.stroke();
   // the element's colour, a dot in the pill
   g.fillStyle = color;
   g.beginPath();
   const rtl = ARABIC.test(text);
-  g.arc(x0 + (rtl ? pw - 11 : 11), ph / 2, 3, 0, Math.PI * 2);
+  g.arc(x0 + (rtl ? pw - 11 : 11), y0 + ph / 2, 3, 0, Math.PI * 2);
   g.fill();
   // the name
   g.fillStyle = "#f5f5f7";
@@ -69,7 +71,7 @@ function labelTexture(text: string, color: string, on: boolean, side: Side = "ab
   g.textBaseline = "middle";
   g.textAlign = "center";
   g.direction = rtl ? "rtl" : "ltr";
-  g.fillText(text, x0 + pw / 2 + (rtl ? -4 : 4), ph / 2 + 0.5);
+  g.fillText(text, x0 + pw / 2 + (rtl ? -4 : 4), y0 + ph / 2 + 0.5);
   // the stem and the dot on the element
   g.strokeStyle = "rgba(255,255,255,0.55)";
   g.fillStyle = "#ffffff";
@@ -80,6 +82,12 @@ function labelTexture(text: string, color: string, on: boolean, side: Side = "ab
     g.stroke();
     g.beginPath();
     g.arc(w / 2, h - 2.5, 2.2, 0, Math.PI * 2);
+  } else if (side === "below") {
+    g.moveTo(w / 2, 3);
+    g.lineTo(w / 2, stem);
+    g.stroke();
+    g.beginPath();
+    g.arc(w / 2, 2.5, 2.2, 0, Math.PI * 2);
   } else if (side === "right") {
     g.moveTo(3, ph / 2);
     g.lineTo(stem, ph / 2);
@@ -142,7 +150,7 @@ export function Label({ id, at, visible = true, unscaled = false, side = "above"
       ref={spr}
       visible={!taking}
       scale={[tag.w * k, tag.h * k, 1]}
-      center={side === "above" ? [0.5, 0] : side === "right" ? [0, 0.5] : [1, 0.5]}
+      center={side === "above" ? [0.5, 0] : side === "below" ? [0.5, 1] : side === "right" ? [0, 0.5] : [1, 0.5]}
       renderOrder={20}
       onClick={(e) => {
         if (e.delta > 4 || view.get().moving) return;

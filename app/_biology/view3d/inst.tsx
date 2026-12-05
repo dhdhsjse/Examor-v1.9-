@@ -208,7 +208,7 @@ export function TextPool({ max, pool }: { max: number; pool: Texts }) {
 }
 
 /** a label that follows something moving */
-export function MovingLabel({ id, visible = true, unscaled = false, side, where }: { id: string; visible?: boolean; unscaled?: boolean; side?: "above" | "left" | "right"; where: (t: number, out: THREE.Vector3) => THREE.Vector3 }) {
+export function MovingLabel({ id, visible = true, unscaled = false, side, where }: { id: string; visible?: boolean; unscaled?: boolean; side?: "above" | "below" | "left" | "right"; where: (t: number, out: THREE.Vector3) => THREE.Vector3 }) {
   const ref = useRef<THREE.Group>(null);
   const v = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {

@@ -575,3 +575,280 @@ HIV (structure, CD4), AIDS curves.
   interleukins, the LT8 and the B cell idle). Elements t4curve, viralload, hivantibodies, opportunistic.
 The cell-mediated response lesson is complete (C1–C6).
 
+
+## 3AS — unit 5 «دور البروتينات في الاتصال العصبي» (decided 2026-12-04)
+
+Program as found (teacher notes + eddirasa video lessons; the user's own sheets settle details): the stretch reflex
+(circuit), the resting potential (−70 mV, Na⁺/K⁺ spread, leak channels, Na⁺/K⁺ pump: radioactive Na, ouabain), the
+action potential (phases, voltage-gated Na⁺/K⁺ channels, patch clamp, TTX/TEA, threshold, all-or-none, frequency coding,
+propagation bare vs myelinated), the synapse (structure, Ca²⁺ and exocytosis, acetylcholine and receptor-channels,
+immunofluorescence, acetylcholinesterase, excitatory EPSP vs inhibitory GABA/Cl⁻ IPSP), integration (spatial and temporal
+summation in the motor neuron), drugs (morphine/heroin and enkephalins).
+
+Decided with the user (one question at a time):
+1. **Three lessons**: (1) the nerve message; (2) the synapse and integration; (3) drugs and the synapse.
+2. Lesson 1 opens with the **stretch reflex on a see-through leg + spinal cord cut**: a hammer taps the knee tendon,
+   glowing pulses go up the sensory fibre into the cord and down the motor neuron; the quadriceps contracts, the leg
+   kicks, the hamstring relaxes through an inhibitory interneuron; EMG recordings in the results panel.
+3. **Bench, then zoom** for the potentials: giant squid axon in a dish, two microelectrodes, oscilloscope (−70 mV, then
+   the spike); then down into the membrane (Na⁺, K⁺, leak channels, Na⁺/K⁺ pump, voltage-gated channels) with the trace
+   kept in a corner in step with the ions.
+4. **Propagation as a side-by-side race**: a bare axon (local currents, creeping) and a myelinated one (node to node,
+   saltatory) start together; speeds written (~1 m/s vs up to 100 m/s); two recording points show the delay.
+5. **A stimulator bench the student controls** (like the blood-group card bench): intensity, duration, number of shocks,
+   on one fibre or the whole nerve: below threshold nothing, one fibre all-or-none, the nerve grows by recruitment, a
+   stronger stimulus on a receptor gives more spikes per second; recordings to the panel and exams.
+6. **The usual lab look**: black and glowing, translucent neurons, glowing axons and myelin, ions as small glowing balls
+   (Na⁺ orange, K⁺ purple, Cl⁻ green, Ca²⁺ white), channels and pumps as clusters of small spheres coloured by part, the
+   oscilloscope a clean dark screen with a bright trace.
+7. Lesson 2 **starts again from the reflex**: zoom into the cord onto the motor neuron covered in synapses: an excitatory
+   synapse (Na⁺ in, EPSP), the interneuron's inhibitory one (GABA, Cl⁻ in, IPSP), then the neuromuscular junction at the
+   quadriceps (acetylcholine, receptor-channels, acetylcholinesterase); integration on the motor neuron's body.
+8. Lesson 2 evidence: **the classic experiments scripted** (no Ca²⁺, ACh injected, receptor immunofluorescence,
+   curare/eserine) with recordings to the panel and exams, plus **an interactive summation bench** (two excitatory fibres
+   and one inhibitory, stimulated when and as often as the student likes; the motor neuron adds up and fires or not).
+9. Lesson 3: **morphine and enkephalins** (the program's core): the pain pathway in the cord, the substance P synapse,
+   the enkephalin neuron dampening it, morphine/heroin on the same opioid receptors; then dependence (tolerance, less
+   natural enkephalin) and withdrawal.
+
+Build: one element at a time, screenshot and polish each before the next; the user tests each phase.
+
+### Lesson 1, phase 1 — the stretch reflex (built 2026-12-04, not committed)
+Lesson id `nerve` (lessons/nerve: timing.ts, leg.ts, reflex.tsx, emgPanel.tsx, minis.tsx, index.ts), level `leg`
+(unit 0, a diagram). A seated person's see-through leg (surface-nets skin + faint wire mesh, bones, quadriceps and
+hamstring bellies, spindle with the sensory ending wound round it, tendons) and, beside the hip, the spinal cord's
+cross-section magnified (×1.3 through `cw`, white matter, grey butterfly, central canal, dorsal root + spinal ganglion,
+ventral root, the nerve and its two branches). Four neurons as glowing tubes (sensory, quadriceps motor neuron,
+inhibitory interneuron, hamstring motor neuron) with impulses as balls, synapse and end-plate flashes. The reflex runs
+three times (slowly step by step; again with both muscles; once more while the arc's five parts are named). Steps: tap,
+sensory, motor, inhibit, arc (50 s). Panel "Recordings of the reflex": live traces (sensory fibre, quadriceps EMG,
+hamstring EMG with its tone silenced) + exam table (blank: after the tap). 18 elements with minis. Checked EN/FR/AR.
+
+### Lesson 1, phase 2 — the resting potential (built 2026-12-04, not committed)
+Phase `resting` (54 s; steps axon, outside, inside at level `bench`; ions, pump at level `membrane`). Bench
+(lessons/nerve/bench.tsx, child of `leg`): a glassy squid with its giant axons lit, the isolated axon in a dish of
+seawater, two glass microelectrodes on micromanipulators (wires down the stands, along the back of the bench to the
+oscilloscope's side), the oscilloscope's screen a canvas texture (0 mV with both tips on the surface, −70 mV once the
+recording tip is in). Membrane (membrane.tsx, child of `bench`, the giant axon's "deeper"): bilayer, crowds of Na⁺
+(orange), K⁺ (purple), Cl⁻ (green), A⁻ (grey) on their sides, + and − faces, two K⁺ leak channels and one Na⁺ leak
+channel (sphere clusters lighting as an ion passes; K⁺ leaves ~3× as often as Na⁺ enters), the Na⁺/K⁺ pump cycling
+(3 Na⁺ in its cleft, ATP → ADP + P, turns, out; 2 K⁺ in), its sites drawn at the front of the cleft. Panel "Membrane
+potential" at both levels: the trace + the squid axon's concentrations (K⁺ 400/20, Na⁺ 50/440, Cl⁻ 52/560, A⁻ 385/≈0;
+exam table, blank: which side is more concentrated). 16 new elements with minis. Checked EN/FR/AR.
+
+### Lesson 1, phase 3 — the action potential (built 2026-12-04, not committed)
+Phase `action` (53 s; steps stimulator, spike at level `bench`; depol, repol, hyper at level `membrane`). Bench: a
+stimulator box (knob, red button lighting at the shock, a spark) wired to a holder whose two silver stimulating
+electrodes drop onto the axon; after the shock's artefact the oscilloscope draws one 5 ms sweep (+30/0/−70 lines,
+ms ticks, reading) while a glowing ring runs along the axon. Membrane: a voltage-gated Na⁺ channel (orange, left of the
+leaks) with its inactivation ball on a chain and a voltage-gated K⁺ channel (magenta, right of the pump), sphere
+clusters that open their pores (`gatesAt(ms)`: m, h, k); Na⁺ streams in from the crowd, down the pore and fans out
+inside during depolarisation, K⁺ the other way during repolarisation and (fewer) hyperpolarisation (`flowsAt`); the
+± faces flip with the potential. Time is slowed down in the membrane steps (`apMsAt`: 0.3 → 4.4 ms over 30 s). Panel
+"Action potential" replaces "Membrane potential" from the phase on (panel `until`): the curve with its phase bands,
+the threshold, the reading, and the table of phases (potential, channels open, ions; exam table, blank: channels and
+ions). 6 new elements with minis. Checked EN/FR/AR.
+
+### Lesson 1, phase 4 — the propagation (built 2026-12-04, not committed)
+Phase `propagation` (52 s; steps local, saltatory, race, speed, all at level `race` "Along the fibres", child of
+`bench`; race.tsx, racePanel.tsx). One scene, laid out by the step (`propLayout`): a bare fibre alone (active zone in
+cyan with its charges reversed, refractory zone behind in indigo, local currents as comet beads looping forward inside
+and back outside); a myelinated fibre alone (sheaths as rounded cushions, 5 nodes of Ranvier; the node firing lit, the
+one before refractory, the currents looping from node to node over the sheath); then both stacked and stimulated
+together, two recording electrodes R1/R2 30 mm apart on each, counters in real ms (the myelinated impulse shown slowed
+far more: 1.4 s against 11 s), then d, Δt and the speed written (30 ms → 1 m/s, 0.3 ms → 100 m/s). Panel "Conduction
+speed" (replaces "Action potential"): the race's results (R1 → R2, t, Δt, v) + a table of fibres (thin bare C, squid
+giant axon, thin myelinated Aδ, thick myelinated Aα: diameter, myelin, speed; exam table, blank: speeds). 6 new elements
+with minis (bare fibre, myelinated fibre, myelin sheath, node of Ranvier, local currents, refractory zone). Checked EN/FR/AR.
+
+### Lesson 1, phase 5 — the stimulation bench (built 2026-12-04, not committed)
+Phase `excitability` (60 s; steps threshold, allornone, refractory, recruitment, coding at level `stimbench`, child of
+`bench`; stim.ts model, stimState.ts, stimScene.tsx, stimPanel.tsx). A nerve chamber on a stand with one fibre, a frog
+sciatic nerve (its section magnified above, each fibre lighting when recruited, thick ones first) or a muscle strip with
+a spindle stretched by weights over a pulley; stimulating pair from the stimulator (its setting written over it),
+recording pair to the oscilloscope, whose canvas screen superimposes the sweeps (newest bright, older faint). Model:
+threshold = rheobase × (1 + chronaxie / length) (1 V, 0.25 ms), all-or-none, refractory (absolute < 1.5 ms, relative to
+4.5 ms: a smaller AP needing a stronger shock), 26 nerve fibres with thresholds 1.1–4.5 V (global potential up to 3 mV),
+receptor f = 1.75 × weight Hz. The lesson runs its own shocks; the window "Stimulation bench" (icon bench) lets the
+student choose what is in the chamber, the intensity, the length, one or two shocks and the gap, or the weight;
+Stimulate plays it (view.bench "stim", the student's runs replace the lesson's), Keep adds it to the results. A graph of
+the answers (step, recruitment curve, frequency line) with the lesson's points and the student's; results table to exams
+(blank: answers; the lesson's runs if none kept). Experiments menu: "The stimulation bench". 6 new elements with minis.
+Checked EN/FR/AR (Arabic captions keep "2 V" whole with ⁦…⁩); bench driven by scratchpad bio60.mjs.
+Next: lesson 1 is done (5 phases); lesson 2, the synapse and integration.
+
+### Lesson 2 — the synapse and integration (lessons/synapse, id `synapse`, started 2026-12-04)
+Planned phases: 1 synapses on the motor neuron; 2 the excitatory synapse (Ca²⁺, exocytosis, receptor-channels, Na⁺ in,
+EPSP, the neurotransmitter removed); 3 the inhibitory synapse (GABA, Cl⁻ in, IPSP); 4 the neuromuscular junction
+(acetylcholine, acetylcholinesterase); 5 the classic experiments (no Ca²⁺, ACh injected, immunofluorescence, curare,
+eserine); 6 integration + the interactive summation bench.
+
+### Lesson 2, phase 1 — synapses on the motor neuron (built 2026-12-04, not committed)
+Phase `synapses` (33 s; steps recall at level `leg`, motoneuron and buttons at level `motoneuron`, child of `leg`,
+anchored at the quadriceps motor neuron's body BODY_Q; the `motorq` element goes deeper to it). The recall replays the
+first lesson's reflex scene on this lesson's time line: ReflexScene now takes `map` (t → the nerve lesson's t),
+recallTime maps onto the nerve "arc" step. motoneuron.tsx: the cell body (blob, glow rim), nucleus with nucleolus,
+7 tapered dendrites with a side branch each (taperGeometry), the axon hillock, the myelinated axon going down; ~75
+buttons (excitatory blue = sensory neurons', inhibitory red = interneurons') on the cell body and the dendrites, each at
+the end of a fine branch coming in along the membrane. Volleys of impulses come down the branches and the buttons flash;
+after the big excitatory volley the hillock lights and an impulse runs down the axon (FIRE_AT). Labels per step,
+caption under the neuron. Elements: the 18 reflex ones (from NERVE_ELEMENTS) + myelin + cellbody, nucleusn, dendrite,
+hillock, motoraxon, button, excitatory, inhibitory (minis). No panel yet. Checked EN/FR/AR (scratchpad bio70.mjs
+shoots the lesson, bio74.mjs the cards).
+
+### Lesson 2, phase 2 — the excitatory synapse (built 2026-12-04, not committed)
+Phase `excitatory` (57 s; steps structure, calcium, exocytosis, binding, removal at level `synapse`, child of
+`motoneuron`, anchored at an excitatory button (EXC_ANCHOR); the `excitatory` element goes deeper to it).
+synapseScene.tsx: the button (a lathe dome, flattened front to back) with stored vesicles, mitochondria, the 5 vesicles
+waiting at the active zone; the presynaptic bilayer (redrawn each frame: it opens where a vesicle fuses, front rows
+too), 2 voltage-gated Ca²⁺ channels and a reuptake transporter in it; the cleft with Na⁺/Ca²⁺ crowds and 2 degrading
+enzymes; the postsynaptic bilayer with 4 receptor-channels (two binding sites each) and its charges. One impulse slowed
+down: the impulse comes down the neck, Ca²⁺ channels open and Ca²⁺ goes in, the vesicles fuse one after the other,
+30 molecules cross the cleft, 8 bind (2 per receptor), each receptor opens while both are bound and Na⁺ goes in (the
+charges near the receptors flip a little), then every molecule is broken in two by an enzyme or taken back, the channels
+close, two vesicles form again and fill. Panel "Synaptic transmission" (synPanel.tsx): the button's AP and the motor
+neuron's EPSP (−70 → −62 mV, magnified scale) on one ms axis with the synaptic delay marked, and the 5 events (the
+current one lit); exam table blank = the events. 13 new elements with minis (presyn, cleft, postsyn, vesicle,
+neurotransmitter — named glutamate here, acetylcholine at the junction —, mitochondrion, cachannel, ca, exocytosis,
+receptor, epsp, enzyme, reuptake) + na from lesson 1.
+Arabic: ion formulas inside Arabic text are wrapped in U+2066…U+2069 (else "Na⁺" shows as "⁺Na"); done in both lessons.
+
+### Lesson 2, phase 3 — the inhibitory synapse (built 2026-12-04, not committed)
+Phase `inhibitory` (44 s; steps inhstructure, inhrelease, chloride, ipsp at level `inhsynapse`, child of `motoneuron`,
+anchored at an inhibitory button (INH_ANCHOR); the `inhibitory` element goes deeper to it). The same SynapseScene with
+`kind="inh"` (inhScene.tsx): red button, GABA (yellow), GABA receptor-channels (blue) letting Cl⁻ in, Cl⁻ crowds; played
+on the excitatory synapse's time line through `inhTime` (structure 9 s, release compressed to 12 s, binding and removal
+as they are), so every event (Ca²⁺, exocytosis, binding, removal) is the same code. The charges near the receptors grow
+(the inside more negative). Panel "EPSP and IPSP" (inhPanel.tsx): the EPSP dashed (already seen) and the IPSP (−70 →
+≈ −75 mV) drawn live, threshold marked; a table comparing the two synapses (presynaptic neuron, neurotransmitter,
+channels, ions, membrane, effect), exam blank = the inhibitory column. New elements gaba, gabareceptor, ipsp (+ cl from
+lesson 1).
+
+### Lesson 2, phase 4 — the neuromuscular junction (built 2026-12-04, not committed)
+Phase `junction` (46 s; steps plate, achrelease, achbinding, ache at level `junction`, child of `leg`, anchored at the
+quadriceps end plate PLATE_Q; the `endplate` element goes deeper to it). SynapseScene `kind="nmj"` (nmjScene.tsx, map
+`nmjTime`): green terminal, acetylcholine (lilac), ACh receptor-channels (teal) letting Na⁺ in, every molecule split by
+acetylcholinesterase into choline (taken back through the choline transporter) and acetate (drifts off); under the
+sarcolemma two striped myofibrils (sarcomeres: Z line, A band, I bands) that shorten. The end-plate potential (EPP_MV 20)
+reaches the threshold, the muscle action potential (from MUSCLE_AP 2.5 ms) runs both ways along the fibre (two glowing
+fronts, the charges flipping where it is), then the fibre contracts (contractionAt) and relaxes. Panel "Neuromuscular
+junction" (nmjPanel.tsx): the terminal's AP and the fibre's EPP → muscle AP with the threshold; a table of what is special
+here (ACh, receptors, EPP, answer, AChE, choline), exam blank = the answers. 9 new elements (ach, achreceptor, ache,
+cholineup, choline, sarcolemma, myofibril, epp, muscleap).
+
+### Lesson 2, phase 5 — the classic experiments (built 2026-12-04, not committed)
+Phase `experiments` (96 s; steps noca 20, inject 18, immuno 14, curare 20, eserine 24, all at level `junction`). The
+junction level now plays `junctionTime` (nmjTime, then exptTime: each experiment replays the excitatory time line faster
+after a 2 s pause; the injection from just before the binding; the immunofluorescence still). SynapseScene reads the
+experiment from the raw clock (exptAt) and changes one thing through condition helpers in timing.ts (bindX, fateX, openX,
+naFlowsAt(t, x), exptFront, exptContraction): no Ca²⁺ — no Ca²⁺ crowd/flow, no fusion, no EPP; injection — no impulse, a
+glass micropipette puffs 30 ACh into the cleft, they bind, EPP + muscle AP + contraction; immunofluorescence — Y-shaped
+fluorescent antibodies settle on the receptor-channels only (3 find nothing near the terminal); curare — dumbbell
+molecules hold the ACh sites, ACh is released and split without binding, no EPP; eserine — blue molecules in AChE's
+groove, ACh stays bound, channels stay open, muscle APs every 4 ms, the fibre stays contracted. Each experiment has two
+captions (what is done, then what is seen at EXPT_RESULT). Panel "Experiments on the junction" (exptPanel.tsx, replaces
+"Neuromuscular junction" via `until`): the terminal's and the fibre's recordings (exptMv), or for the antibodies a
+fluorescence-microscope picture; a results table filled in as each result is seen (experiment, terminal, fibre,
+conclusion), exam blank = fibre + conclusion. 4 new elements (micropipette, antibody, curare, eserine); the 5 steps are
+listed as the lesson's experiments.
+
+### Lesson 2, phase 6 — integration + the summation bench (built 2026-12-04, not committed)
+User decisions: shocks are placed on a time line per fibre then played (not live buttons, not presets); a new bench
+level (not the phase 1 neuron, not a flat schema). Phase `integration` (61 s; steps sumsetup 9, single, temporal,
+spatial, inhibit 13 each) at level `summation` (child of `motoneuron`, anchored at its cell body). sumScene.tsx: the motor
+neuron seen closer (cell body, 8 dendrites, hillock, myelinated axon going right), fibres E1, E2 (excitatory, on two
+dendrites) and I (inhibitory, on the cell body by the hillock) from three stimulators, a recording microelectrode in the
+cell body. A shock: spark, impulse along the fibre, button flash, a ring spreading from the button; the cell body's
+glow follows the potential (yellow-green up, blue down); firing lights the hillock and sends an impulse down the axon.
+Model sum.ts: PSP alpha shape (τ 3 ms; EPSP +9, IPSP −7 mV; delay 2.1 ms), threshold −55, refractory 4.4 ms, an action
+potential resets the sum (the PSPs that made it fire are spent). Lesson runs: E1 then I alone; E1 far apart then close
+(fires); E2 alone then E1+E2 (fires); E1+E2 (fires) then E1+E2+I (does not). Two captions per step (what is done, then
+the result at RESULT_MS). Panel "Summation bench" (sumPanel.tsx, icon bench): three clickable time lines (0–26 ms, a
+click places or removes a shock), Stimulate / Keep / Clear, a magnified screen (−82…−40 mV, AP tops cut, "AP" marks,
+threshold, earlier runs faint), results table (shocks per fibre, outcome); off the bench the time lines follow the
+lesson's run. Student runs play in the `inhibit` step's stretch (sumState.ts, view.bench "sumbench"). Exam table: № ·
+E1 · E2 · I (ms) · motor neuron (blank: the answer), the lesson's 4 runs if none kept. Elements: efibre, ifibre,
+temporal, spatial, integration + stimulator, recelectrode, actionpotential from lesson 1. Experiment "integration".
+Driven by scratchpad bio76.mjs. Lesson 2 is complete; next: lesson 3 (drugs: morphine and enkephalins).
+
+### Lesson 3 — drugs and the synapse (lessons/drugs, id `drugs`, decided 2026-12-05)
+User decisions (one question at a time, all recommended options): opens on the **see-through leg + spinal cord** of
+lessons 1–2 (a pin pricks the shin, the pain fibre carries the message to the dorsal horn, a relay neuron crosses and
+climbs to a small brain; an enkephalin interneuron beside the synapse); the synapses in **the same look as lesson 2's
+synapse scene** (the pain fibre's button releasing substance P onto the relay neuron, the enkephalin button on the pain
+button — axo-axonic — with opioid receptors; fewer Ca²⁺ channels open, less substance P); dependence **scripted over a
+calendar of days, then a dose bench** (morphine or naloxone, chosen doses → substance P release, relay firing).
+Planned phases: 1 the pain pathway; 2 the substance P synapse; 3 the enkephalin synapse (presynaptic inhibition);
+4 morphine and heroin on the opioid receptors; 5 dependence: tolerance, less enkephalin, withdrawal (calendar);
+6 the dose bench.
+
+### Lesson 3, phase 1 — the pain pathway (built 2026-12-05, not committed)
+Files: lessons/drugs/{timing.ts, painScene.tsx, painPanel.tsx, minis.tsx, index.ts}; `LegAndCord` exported from
+nerve/reflex.tsx (the leg and cord standing still); `neuronMini` exported from nerve/minis.tsx. Phase `pain` (42 s;
+steps prick 9, ascend 10, relay 11, control 12), one level `leg` (camera [-45,12,222]). A pin pricks the shin
+(PRICK_AT), the pain fibre's impulses (one every 0.6 s, 14 s from the skin to the dorsal horn) pass the ganglion into
+the cord; a relay neuron crosses and climbs to a small brain (self/anatomy brainGeometry) whose pain area lights
+(brainAt); in `control` impulses come down the descending pathway from the brainstem and the enkephalin neuron lets
+only one pain impulse in four through (relayed). A magnifier bubble beside the cord shows the dorsal horn (pain
+button, relay neuron, enkephalin button). Panel "Pain pathway" (from `ascend`): two scrolling spike trains (pain fibre
+entering the cord, relay neuron) + the pathway table (exam export, blank = roles). Elements: the leg/cord ones from
+NERVE_ELEMENTS + pin, nociceptor, painfibre, dorsalhorn, relay, brain, enkneuron, descending. Tests
+__tests__/drugs.test.ts.
+
+### Lesson 3, phase 2 — the substance P synapse (built 2026-12-05, not committed)
+Phase `substancep` (52 s; steps spstructure 11, sprelease 18, spbinding 12, spremoval 11) at level `spsynapse` (child
+of `leg`, anchored at the dorsal horn HORN; the `dorsalhorn` element goes deeper to it). Lesson 2's SynapseScene got a
+fourth kind `sp` (lessons/synapse/synapseScene.tsx: PAINBUTTON_COLOR #ffcc00, SP_COLOR #ff4d6d, SPR_COLOR #c58cff;
+every molecule broken down by the enzyme, no reuptake transporter; words W_SP; labels per step), played through
+`spTime` (drugs/timing.ts, maps onto lesson 2's excitatory time line like inhTime/nmjTime). Panel "Substance P
+synapse" (spPanel.tsx): the button's AP and the relay neuron's EPSP + a table (exam export, blank = answers). Elements
+painbutton, substancep, spreceptor, postsyn/enzyme (definitions rewritten for the relay neuron) + lesson 2's synapse
+parts. `gated`, `Ending`, `Strip` exported from synapse/minis.tsx. Lesson 2's "every name drawn" test accepts the
+drugs lesson's ids in synapseScene.tsx.
+
+### Lesson 3, phase 3 — the enkephalin synapse (built 2026-12-05, not committed)
+Phase `enkephalin` (49 s; steps enkstructure 10, enkrelease 11, enkca 14, enkless 14), same level `spsynapse` (renamed
+"The synapse in the dorsal horn"; spScene.tsx switches to EnkSynapseScene from this phase on). Shared synapse timing got
+a condition `Cond = Expt | "enk"` (LESS_VES [2,3] fuse, LESS_REC [1,3] open, Ca²⁺ channels ×0.35, one Ca²⁺ in three,
+lessEpspMv = half), and SynapseScene props `cond` and `bare` (no caption, no step labels, the pre word moved right).
+drugs/enkScene.tsx draws over it: the enkephalin button on the pain button's left flank (contact at y 11.6, normal from
+domeR), its axon and impulse, two vesicles fusing, 12 enkephalin molecules (3 bind the opioid receptors, OPIOIDR_COLOR
+#5e9cff), a signal of sparks to the Ca²⁺ channels, teal halos on them; captions + labels per step. Timing helpers in
+drugs/timing.ts (enkTime, enkImpulseAt, enkFuseAt, enkOut, enkBindAt, enkSignalAt, enkDampAt). Panel "Enkephalin
+synapse" (enkPanel.tsx): EPSP without (dashed) and with enkephalin + table; the substance P panel ends at this phase.
+Elements enkbutton, enkephalin, opioidreceptor. Phase 4 (morphine/heroin) can reuse EnkButton with other molecules.
+
+### Lesson 3, phase 4 — morphine and heroin (built 2026-12-05, not committed)
+Choices made without asking (recommended defaults, reported): morphine injected, carried by the blood, binds the same
+opioid receptors while the enkephalin button rests; one pain impulse replayed with the "enk" condition (less substance
+P, half EPSP); heroin: the morphine wears off, then more heroin molecules arrive faster, shed their two acetyl groups
+(becoming morphine) and bind. Phase `morphine` (52 s; steps drugarrive 10, drugbind 10, drugpain 16, heroin 16) at level
+`spsynapse` (EnkSynapseScene with opioidTime = enkTime then morphTime). drugs/timing.ts: morphIn/morphBindAt/morphGone,
+herIn/herShedAt/herBindAt, opioidBound/opioidSignalAt/opioidDampAt (both phases), morphineBrain/heroinBrain curves.
+enkScene.tsx draws the drugs (MORPHINE_COLOR #c8ff5a ring of 5, ACETYL_COLOR grey groups) entering from the left (behind
+the panel). Panel "Morphine and heroin" (drugPanel.tsx): drug in the brain after an injection (morphine, then heroin
+drawn in its step) + a 3-column table enkephalin/morphine/heroin (exam export, blank = all answers). Elements morphine,
+heroin.
+
+### Lesson 3, phase 5 — dependence (built 2026-12-05, not committed)
+Explanation as in the textbook (chosen without asking, reported): daily morphine → the enkephalin neurons make less and
+less → bigger doses needed (tolerance) → dependence; stopped → no enkephalin, no morphine → much substance P (withdrawal).
+Phase `dependence` (54 s; steps depfirst 10, depdays 14, depneed 12, depwithdraw 18) at level `spsynapse`. drugs/timing.ts:
+dayAt (1 → 20 → 30, then 31…33), enkMade, doseOn, painFelt, depMolecules, depGone, depTime (rest, then one full pain
+impulse in withdrawal), withdrawing (EnkSynapseScene passes cond null then). enkScene.tsx: the enkephalin button dims
+and its vesicles go with enkMade, morphine molecules grow with the dose, a "Day N" word (red once stopped). Panel
+"Dependence" (depPanel.tsx): an 11-column calendar (dose bars, ✕ once stopped, today outlined; mirrored in Arabic),
+curves dose / enkephalin made / pain felt over the days, table of the words (exam export, blank = meanings).
+
+### Lesson 3, phase 6 — the dose bench (built 2026-12-05, not committed) — lesson 3 complete
+Choices made without asking (recommended defaults, reported): morphine 0–4 and naloxone 0–3 picked with segmented
+buttons, Run plays one pain impulse on the dorsal-horn synapse, Keep adds to results; the lesson's own runs: no drug,
+morphine 2, morphine 2 + naloxone 2. Phase `dosebench` (46 s; benchsetup 8, benchnone 12, benchmorph 13, benchnalox 13;
+the student's runs play in benchnalox like the summation bench). Model drugs/dose.ts (competition: occM = m/(m+1+n/0.3),
+Ca²⁺ open 1 − 0.8·occM, release = Ca², vesicles round(5·release) in the order 2,3,0,1,4, receptor-channels from
+BINDERS, rate 0 when no receptor opens). Store doseState.ts (DOSE_BENCH "dosebenchrun", doseRunAt, subscribeRun =
+clock + store + view). Shared synapse timing: Cond now also takes a Dose {ves, ca} (vesOn, recOn, caScale, condEpspMv;
+"enk" is the dose {2,3}, 0.35). enkScene.tsx draws the run's morphine and naloxone (NALOXONE_COLOR #e040fb) and passes
+the run's Dose as the synapse's cond; a student's run gets its own caption. Panel "Dose bench" (benchPanel.tsx, icon
+bench): pickers, Run/Keep, readout bars (Ca²⁺, substance P, EPSP, 1 s of impulses, pain), results (exam export, blank =
+what each run gives). Experiment "dosebench" in the Experiments menu. Driven by scratchpad bio86.mjs.
