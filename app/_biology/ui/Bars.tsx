@@ -254,12 +254,15 @@ export function LevelBar({ lesson }: { lesson: Lesson }) {
   const s = STRINGS[lang];
   const level = useView((v) => v.level);
   const path = levelPath(lesson, level);
-  // three levels deep: the first folded to "…" and the middle ones kept short, clear of the phase title
+  // three levels deep: the first folded to "…" and the middle ones kept short, clear of the phase title; five or more:
+  // only "…" (the top) and the last three are shown
   const deep = path.length >= 3;
+  const long = path.length >= 5;
   return (
     <nav aria-label={s.levels} className="bio-glass pointer-events-auto flex items-center gap-0.5 rounded-full p-1" data-testid="bio-levels">
       {path.map((l, i) => {
         const last = i === path.length - 1;
+        if (long && i > 0 && i < path.length - 3) return null;
         const folded = deep && i === 0;
         const name = tx(l.name, lang);
         return (

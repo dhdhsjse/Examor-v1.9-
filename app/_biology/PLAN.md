@@ -852,3 +852,57 @@ clock + store + view). Shared synapse timing: Cond now also takes a Dose {ves, c
 the run's Dose as the synapse's cond; a student's run gets its own caption. Panel "Dose bench" (benchPanel.tsx, icon
 bench): pickers, Run/Keep, readout bars (Ca²⁺, substance P, EPSP, 1 s of impulses, pain), results (exam export, blank =
 what each run gives). Experiment "dosebench" in the Experiments menu. Driven by scratchpad bio86.mjs.
+
+## 3AS — domain II, unit 1 «آليات تحويل الطاقة الضوئية إلى طاقة كيميائية كامنة» (photosynthesis, decided 2026-12-05)
+
+All choices were the recommended ones. The user's course sheets were not sent yet: ask for them when a detail is unsure.
+
+Three lessons:
+
+1. **Chloroplast and pigments.**
+   - Opens on a plant in sunlight → leaf cross-section (epidermis, palisade, spongy tissue, stomata) → palisade cell full of
+     chloroplasts → one chloroplast cut open (envelope, stroma, grana, thylakoids, starch, DNA, ribosomes).
+   - Pigments: extraction + paper chromatography as a scripted film (grind, filter, spot, bands rise: carotenes,
+     xanthophylls, chlorophyll a, b; Rf values), then ONE bench: light through a prism onto the extract (absorption
+     spectrum) or onto an alga with Engelmann's bacteria (action spectrum), the student picks colours, both spectra drawn.
+   - Ends inside the thylakoid membrane: a photosystem (antenna → reaction centre, energy passed pigment to pigment) and
+     one chlorophyll molecule (porphyrin ring with Mg, phytol tail).
+2. **Light phase.**
+   - Experiments first as scripted films, each leading to a part of the chain: Ruben ¹⁸O (O₂ comes from water) → Hill
+     (isolated chloroplasts + acceptor, O₂ released, DCPIP turns colourless) → Jagendorf (thylakoids pH 4 → pH 8 make ATP
+     in the dark). Then a Hill bench: light on/off, acceptor on/off, O₂ probe curve.
+   - Full named chain in the thylakoid membrane: PSII (P680) + water splitting → plastoquinone → cytochrome b6f →
+     plastocyanin → PSI (P700) → ferredoxin → NADP⁺ reductase, plus ATP synthase; electrons travel, H⁺ pile up in the
+     lumen, Z scheme (redox potentials) fills in on the side panel.
+3. **Dark phase.**
+   - Scripted ¹⁴C: Calvin's flat "lollipop" flask of Chlorella, ¹⁴CO₂ injected, samples into hot alcohol after 2 s, 5 s,
+     30 s, autoradiograms (APG first, then trioses, hexoses, RuBP). Then a bench: cut the light or the CO₂ at any moment,
+     RuBP and APG curves (the classic exam graph), the cycle slows.
+   - Calvin cycle in the stroma as carbon beads: 3 RuBP (C5) + 3 CO₂ → Rubisco (3D) → 6 APG (C3) → ATP + NADPH →
+     6 triose-P; 1 leaves (glucose/starch), 5 rebuild 3 RuBP with ATP; carbon counts visible, cycle diagram on the panel.
+   - Unit ends with the whole chloroplast: both phases running, ATP + NADPH into the stroma, ADP + NADP⁺ back; then out to
+     the leaf (CO₂ in through stomata, O₂ out, starch grains growing) and the overall equation; summary diagram to exams.
+
+Next unit after this: domain II unit 2, respiration and fermentation (reuses ATP synthase and the electron chain).
+
+Style preview built 2026-12-05 (not committed): lesson `photo-style` in lessons/photo — plant → leaf section → chloroplast cut open → thylakoid membrane chain, and the Calvin cycle as carbon beads (child of the chloroplast). Waiting for the user's verdict on the look before phase 1.
+
+### Lesson 1, phase 1 — where photosynthesis happens (built 2026-12-05, not committed)
+
+Lesson `photo1` (lessons/photo1, "Photosynthesis: the chloroplast and its pigments"), phase `site` (49 s): plantlight (plant level: the clay potted plant, leaves lit, the cut square appears) → leafcut (leaf level: tissues lit in turn) → gasflow (CO₂ in / O₂ out through the stoma, water rising in the glass xylem) → palisadecell (new level `cell`: one big glass palisade cell like the user's reference — wall, membrane, vacuole, nucleus, 28 chloroplasts with grana seen through, mitochondria with cristae, vesicles, cytoskeleton threads; light from above). The scenes are the preview's models (lessons/photo) with lesson props (lit, square, gases, light); glass highlight goes through a uHi uniform (Pick's highlight). Shots: scratchpad bio92.mjs.
+
+### Lesson 1, phase 2 — the chloroplast cut open (built 2026-12-05, not committed)
+
+Phase `chloroplast` (46 s, new level `chloroplast` under `cell`, anchored on the front-wall chloroplast A_CELL_CHLORO; the chloroplast opens the cell from the leaf and itself from the cell): chloroopen (whole glass chloroplast, its front half lifts off and fades; inner labels only once open) → envelope (outer membrane, the space between, inner membrane lit in turn: cut rings with their own uHi material so even the dark space lights) → stromaparts (stroma, ribosomes 70S, cpDNA, starch, plastoglobules) → thylakoids (the front granum, then its discs spread apart (`Still` got a per-frame `move`) while the thylakoids are lit, then the lamellae). ChloroplastScene props: lit, open, explode (preview: none, already open).
+
+### Lesson 1, phase 3 — separating the pigments (built 2026-12-05, not committed)
+
+Phase `pigments` (54 s, new level `chroma` under `plant`, unit 1 cm; experiment "chromatography"): lessons/photo1/chroma.tsx, a lab bench film computed from the lesson time. grind (acetone poured into the mortar, pestle grinds leaves + sand, the liquid turns green) → filter (mortar tipped over the funnel on its stand, green liquid through the filter paper, drops into the beaker: crude extract) → spot (capillary dips in the beaker, four drops on the pencil starting line of the strip lying on the bench) → migrate (strip lifted and hung in the tube over petroleum ether + acetone, stopper on, the wet front climbs, bands come apart) → bands (strip taken out to the front, front marked; carotene, xanthophylls, chlorophyll a, chlorophyll b lit in turn; Rf 0.95/0.71/0.53/0.36 as drawn, no numbers shown). Minis in photo1/minis.tsx.
+
+### Lesson 1, phase 4 — light and the pigments (built 2026-12-05, not committed)
+
+Phase `spectrum` (52 s): level `spectrum` (optical bench under `plant`, 1 cm; lessons/photo1/spectrum.tsx) — prism (lamp + slit, white light, glass prism, fan of colours onto a white screen, violet lowest) → absorb (cuvette of crude extract moved into the beam: the screen darkens in violet-blue and red, the beam after it tinted) → curve (board draws the extract's absorption spectrum, then chl a / chl b / carotenoids dashed); level `engelmann` (microscope, 5 µm, under `spectrum`; engelmann.tsx) — Spirogyra filament (glass cells, spiral chloroplast ribbons, nuclei) over a light spread into a spectrum, 320 aerobic bacteria swim then gather (violet/blue and red) → action (board: bacteria counted per colour band over the absorption curve). Model in spectra.ts (Gaussian peaks: chl a 430/662, chl b 455/644, carotenoids 425/450/478; extract = mix; deterministic bacteria per light). Spectrum bench window (specPanel.tsx + specState.ts): Absorption (cuvette: solvent/extract/chl a/chl b/carotenoids, wavelength slider, Measure, Whole curve) and Engelmann (light: spectrum/white/red/green/blue, Light on, Count); exam table per colour band (absorbance, bacteria). Experiment "spectra".
+
+### Lesson 1, phase 5 — pigments in the photosystems (built 2026-12-05, not committed) — lesson 1 done
+
+Phase `photosys` (47 s), three new levels under `chloroplast` (thylakoid opens psmembrane, photosystem opens itself, reaction centre / chl a open the molecule): inmembrane (lessons/photo1/psmembrane.tsx, 1 nm: lipid heads, 7 photosystems as bead clusters, core + antenna, light falling) → antenna (photosystem.tsx: one photosystem, glass proteins (4 LHC, 2 inner antenna, core pair), pigments inside as plates/rods: chl a, chl b, xanthophylls in LHC, carotene in the core, reaction centre pair, primary acceptor; lit in turn) → transfer (photon hits an outer pigment, energy hops inward pigment to pigment (HOPS, each closer to the centre) to the pair) → centre (pair excited, electron to the primary acceptor) → molecule (chlorophyll.tsx, 1 Å, balls and sticks: porphyrin with ring V and its O, Mg held by 4 N, ester + phytol tail; CH3 → CHO turns chl a into chl b, the label follows). Breadcrumb (ui/Bars.tsx): five levels or more show only "…" and the last three.

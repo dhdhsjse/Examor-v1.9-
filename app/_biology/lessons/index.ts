@@ -15,5 +15,7 @@ import { nerveMessage } from "./nerve";
 import { selfNonSelf } from "./self";
 import { synapseLesson } from "./synapse";
 import { drugsLesson } from "./drugs";
+import { photoStyle } from "./photo";
+import { photo1Lesson } from "./photo1";
 
-export const LESSONS: Lesson[] = [cellUnit, dnaUnity, proteinSynthesis, geneticCode, activation, proteinStructure, enzymeActivity, selfNonSelf, humoral, cellular, nerveMessage, synapseLesson, drugsLesson, immunityStyle];
+export const LESSONS: Lesson[] = [cellUnit, dnaUnity, proteinSynthesis, geneticCode, activation, proteinStructure, enzymeActivity, selfNonSelf, humoral, cellular, nerveMessage, synapseLesson, drugsLesson, photo1Lesson, photoStyle, immunityStyle];
