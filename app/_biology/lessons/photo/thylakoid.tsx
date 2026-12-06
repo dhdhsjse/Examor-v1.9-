@@ -39,13 +39,13 @@ import {
   cluster,
 } from "./shared";
 
-const HX = 64;
-const HZ = 17;
-const HEAD_Y = 2.4;
+export const HX = 64;
+export const HZ = 17;
+export const HEAD_Y = 2.4;
 /** the disc's other membrane, below the lumen */
-const FLOOR_Y = -19;
+export const FLOOR_Y = -19;
 
-const X = { psii: -44, b6f: -16, psi: 10, fnr: 25, atp: 45 };
+export const X = { psii: -44, b6f: -16, psi: 10, fnr: 25, atp: 45 };
 
 // ── the complexes (still): lobes filled with beads ──
 const L = (c: Vec3, r: Vec3, color: string): Lobe => ({ c, r, color });
@@ -67,7 +67,7 @@ const ATP_STILL: Lobe[] = [
   L([X.atp + 1.5, 19.2, 0], [2.4, 1.2, 2], "#ffe08a"),
 ];
 
-const BEADS = {
+export const BEADS = {
   psii: cluster(PSII, 1),
   lhc: [...cluster(LHCII, 2), ...cluster(LHCI, 3)],
   oec: cluster(OEC, 4),
@@ -89,7 +89,7 @@ const HOLES: { x: number; z: number; r: number }[] = [
   { x: X.atp, z: 0, r: 4.6 },
   { x: X.atp + 5.6, z: 0, r: 2.8 },
 ];
-const HEADS: Item[] = (() => {
+export const HEADS: Item[] = (() => {
   const out: Item[] = [];
   const s = 1.55;
   for (let x = -HX + s / 2; x < HX; x += s)
@@ -105,7 +105,7 @@ const HEADS: Item[] = (() => {
 })();
 
 /** the disc's other membrane, far below: only its face toward the lumen */
-const FLOOR: Item[] = (() => {
+export const FLOOR: Item[] = (() => {
   const out: Item[] = [];
   for (let x = -HX + 1; x < HX; x += 2.2) for (let z = -HZ + 1; z < HZ; z += 2.2) out.push({ p: [x, FLOOR_Y, z], s: [0.85, 0.85, 0.85], c: LIPID_COLOR });
   return out;

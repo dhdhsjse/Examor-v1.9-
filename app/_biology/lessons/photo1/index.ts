@@ -189,6 +189,7 @@ export const photo1Lesson: Lesson = {
   },
   elements: PHOTO1_ELEMENTS,
   phaseLevel: PHASE_LEVEL,
+  next: { lesson: "photo2" },
   experiments: [
     { id: "chromatography", name: CHROMA_NAME, phase: "pigments", level: "chroma" },
     { id: "spectra", name: { en: "Absorption and action spectra", fr: "Spectres d'absorption et d'action", ar: "طيفا الامتصاص والعمل" }, phase: "spectrum", level: "spectrum" },

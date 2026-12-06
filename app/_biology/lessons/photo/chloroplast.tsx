@@ -106,6 +106,9 @@ function build() {
 }
 
 const B = build();
+/** where the grana are (their centres), and the chloroplast's half-sizes */
+export const GRANA: Vec3[] = B.grana.map((g) => g.c);
+export const CHLORO_R = R;
 /** the granum the thylakoid is opened from: one of the front row, near the middle */
 const FRONT = B.grana.filter((g) => g.c[2] > -2).sort((a, b) => Math.abs(a.c[0] - 1) - Math.abs(b.c[0] - 1))[0] ?? B.grana[0];
 /** the front granum's discs (they spread apart to show the thylakoids), and all the others */
