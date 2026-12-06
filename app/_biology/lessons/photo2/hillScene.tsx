@@ -35,7 +35,7 @@ const C_YELLOW = new THREE.Color("#c3c934");
 let _liquid: THREE.MeshStandardMaterial | null = null;
 const liquidMaterial = () => (_liquid ??= new THREE.MeshStandardMaterial({ color: SUSPENSION_COLOR, transparent: true, opacity: 0.75, roughness: 0.2, emissive: SUSPENSION_COLOR, emissiveIntensity: 0.25, depthWrite: false }));
 let _lampHead: THREE.MeshStandardMaterial | null = null;
-const lampHeadMaterial = () => (_lampHead ??= new THREE.MeshStandardMaterial({ color: LAMP2_COLOR, emissive: LAMP2_COLOR, emissiveIntensity: 0.1, toneMapped: false }));
+const lampHeadMaterial = () => (_lampHead ??= new THREE.MeshStandardMaterial({ color: "#fff4d6", roughness: 0.3, emissive: LAMP2_COLOR, emissiveIntensity: 0.1, toneMapped: false }));
 let _screen: { cv: HTMLCanvasElement; tex: THREE.CanvasTexture } | null = null;
 function screen() {
   if (_screen) return _screen;
@@ -47,6 +47,101 @@ function screen() {
   tex.anisotropy = 4;
   _screen = { cv, tex };
   return _screen;
+}
+
+// ── the desk lamp (a soft, toy-like lamp: round base, dark knob joints, two grey arms, an orange shade with a bulb) ──
+const LAMP_BASE = "#6f8190";
+const LAMP_ARM = "#a7b4bd";
+const LAMP_JOINT = "#3f4d5a";
+const SHADE = "#e2690e";
+const SHADE_IN = "#ffb04f";
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const L_BASE = V3(VESSEL[0] - 7.5, 0, -3.5);
+const L_JOINT = V3(VESSEL[0] - 7.5, 1.4, -3.5);
+const L_ELBOW = V3(VESSEL[0] - 10.2, 8.2, -3);
+const L_HEAD = V3(VESSEL[0] - 6.4, 13.8, -0.6);
+/** the shade looks at the top of the vessel */
+const L_DIR = V3(VESSEL[0], BASE_H + 6, 0).sub(L_HEAD).normalize();
+const SHADE_Q = new THREE.Quaternion().setFromUnitVectors(V3(0, -1, 0), L_DIR);
+const SHADE_AT = L_HEAD.clone().addScaledVector(L_DIR, 0.9);
+const MOUTH = SHADE_AT.clone().addScaledVector(L_DIR, 3.1 * 0.85);
+const BEAM_H = 6.2;
+const BEAM_AT = MOUTH.clone().addScaledVector(L_DIR, BEAM_H / 2);
+const BEAM_Q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), L_DIR.clone().negate());
+const SHADE_GEO = new THREE.LatheGeometry(
+  [
+    [0.35, 0.55],
+    [0.95, 0.35],
+    [1.15, 0],
+    [1.7, -1.3],
+    [2.35, -2.75],
+    [2.5, -3.1],
+  ].map(([r, y]) => new THREE.Vector2(r, y)),
+  48,
+);
+const clay = (color: string) => <meshStandardMaterial color={color} roughness={0.55} emissive={color} emissiveIntensity={0.08} />;
+
+/** an arm of the lamp, a rounded rod from a to b */
+function Arm({ a, b }: { a: THREE.Vector3; b: THREE.Vector3 }) {
+  const d = b.clone().sub(a);
+  const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize());
+  return (
+    <mesh position={a.clone().add(b).multiplyScalar(0.5)} quaternion={q}>
+      <capsuleGeometry args={[0.34, d.length(), 6, 16]} />
+      {clay(LAMP_ARM)}
+    </mesh>
+  );
+}
+/** a joint: a dark rounded knob across the arm */
+function Knob({ at, r = 0.62 }: { at: THREE.Vector3; r?: number }) {
+  return (
+    <mesh position={at} rotation={[Math.PI / 2, 0, 0]}>
+      <capsuleGeometry args={[r, 0.75, 6, 18]} />
+      {clay(LAMP_JOINT)}
+    </mesh>
+  );
+}
+
+function DeskLamp() {
+  return (
+    <group>
+      {/* the base: a thick round disc with a soft edge */}
+      <mesh position={[L_BASE.x, 0.4, L_BASE.z]}>
+        <cylinderGeometry args={[2.5, 2.7, 0.8, 48]} />
+        {clay(LAMP_BASE)}
+      </mesh>
+      <mesh position={[L_BASE.x, 0.8, L_BASE.z]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.25, 0.25, 12, 48]} />
+        {clay(LAMP_BASE)}
+      </mesh>
+      <Knob at={L_JOINT} r={0.7} />
+      <Arm a={L_JOINT} b={L_ELBOW} />
+      <Knob at={L_ELBOW} />
+      <Arm a={L_ELBOW} b={L_HEAD} />
+      <Knob at={L_HEAD} />
+      <Knob at={L_HEAD.clone().add(V3(-0.55, 0.75, 0))} r={0.5} />
+      {/* the shade: orange outside, lighter inside, a thick rounded rim, the bulb in it */}
+      <group position={SHADE_AT} quaternion={SHADE_Q} scale={0.85}>
+        <mesh geometry={SHADE_GEO}>
+          <meshStandardMaterial color={SHADE} roughness={0.6} emissive={SHADE} emissiveIntensity={0.04} side={THREE.FrontSide} />
+        </mesh>
+        <mesh geometry={SHADE_GEO}>
+          <meshStandardMaterial color={SHADE_IN} roughness={0.6} emissive={SHADE_IN} emissiveIntensity={0.2} side={THREE.BackSide} />
+        </mesh>
+        <mesh position={[0, -3.1, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[2.5, 0.26, 12, 48]} />
+          {clay(SHADE)}
+        </mesh>
+        <mesh position={[0, 0.55, 0]}>
+          <sphereGeometry args={[0.55, 20, 14]} />
+          {clay(SHADE)}
+        </mesh>
+        <mesh position={[0, -2.05, 0]} material={lampHeadMaterial()}>
+          <sphereGeometry args={[1.0, 24, 16]} />
+        </mesh>
+      </group>
+    </group>
+  );
 }
 
 const MARK: Record<HillEvent["kind"], string> = { light: "☀", dark: "☾", fe: "Fe³⁺", co2: "CO₂" };
@@ -160,8 +255,8 @@ function Live() {
         <capsuleGeometry args={[0.22, 1.6, 6, 12]} />
         <meshStandardMaterial color="#f2f2f7" />
       </mesh>
-      <mesh ref={light} position={[VESSEL[0] - 2.3, 9.6, 1]} rotation={[0, 0, -0.5]}>
-        <coneGeometry args={[3.4, 6.4, 32, 1, true]} />
+      <mesh ref={light} position={BEAM_AT} quaternion={BEAM_Q}>
+        <coneGeometry args={[3.6, BEAM_H, 32, 1, true]} />
         <meshBasicMaterial color={LAMP2_COLOR} transparent opacity={0.12} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
       </mesh>
       <Instances kind="ball" max={14} pen={bubbles} emissive={0.4} opacity={0.8} />
@@ -238,21 +333,7 @@ export function HillScene({ lit }: { lit?: LitFn } = {}) {
       </Pick>
       <Pick id="lamp">
         <Glow id="lamp" lit={lit}>
-          <mesh position={[VESSEL[0] - 9, 0.3, 0]}>
-            <cylinderGeometry args={[2, 2.2, 0.6, 32]} />
-            <meshStandardMaterial color="#3a424c" roughness={0.4} />
-          </mesh>
-          <mesh position={[VESSEL[0] - 9, 5.8, 0]}>
-            <cylinderGeometry args={[0.25, 0.25, 11, 12]} />
-            <meshStandardMaterial color="#9aa3ad" />
-          </mesh>
-          <mesh position={[VESSEL[0] - 6.6, 11.9, 0.5]} rotation={[0, 0, Math.PI / 2 - 0.5]}>
-            <cylinderGeometry args={[0.25, 0.25, 6, 12]} />
-            <meshStandardMaterial color="#9aa3ad" />
-          </mesh>
-          <mesh position={[VESSEL[0] - 4.3, 13.1, 1]} rotation={[0, 0, -0.5]} material={lampHeadMaterial()}>
-            <cylinderGeometry args={[0.6, 1.7, 1.8, 32, 1, true]} />
-          </mesh>
+          <DeskLamp />
         </Glow>
       </Pick>
       <Pick id="o2curve">
@@ -278,7 +359,7 @@ export function HillScene({ lit }: { lit?: LitFn } = {}) {
       <Label id="o2probe" at={[VESSEL[0] - 1.6, 13, 0.6]} side="left" />
       <Label id="ferric" at={[SYRINGE.fe[0] - 0.5, SYRINGE.fe[1] + 2.4, SYRINGE.fe[2]]} side="above" />
       <Label id="bicarbonate" at={[SYRINGE.co2[0] + 0.5, SYRINGE.co2[1] + 1.6, SYRINGE.co2[2]]} side="right" />
-      <Label id="lamp" at={[VESSEL[0] - 5.2, 14, 1]} side="left" />
+      <Label id="lamp" at={[L_ELBOW.x - 0.6, L_ELBOW.y + 0.6, L_ELBOW.z]} side="left" />
       <Label id="o2curve" at={[LAPTOP[0] + 6, 9.6, -3.6]} side="right" />
     </group>
   );
